@@ -945,10 +945,11 @@ const StudentsV2 = () => {
           value: grade
         })),
       onFilter: (value, record) => {
+        const recordValue = String(record.grade_code || '')  // 强制转换为字符串
         if (Array.isArray(value)) {
-          return value.includes(record.grade_code)
+          return value.includes(recordValue)
         }
-        return record.grade_code === value
+        return recordValue === String(value)
       },
       filterMultiple: true
     },
@@ -976,10 +977,11 @@ const StudentsV2 = () => {
         value: cls.class_code
       })),
       onFilter: (value, record) => {
+        const recordValue = String(record.class_code || '')  // 强制转换为字符串
         if (Array.isArray(value)) {
-          return value.includes(record.class_code)
+          return value.includes(recordValue)
         }
-        return record.class_code === value
+        return recordValue === String(value)
       },
       filterMultiple: true
     },
