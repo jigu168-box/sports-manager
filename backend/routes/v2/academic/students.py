@@ -93,8 +93,20 @@ async def get_students(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(10, ge=1, le=100, description="每页数量"),
     search: Optional[str] = Query(None, description="搜索关键词"),
+    
+    # 原有参数（保持向后兼容）
     class_id: Optional[int] = Query(None, description="班级ID"),
     grade: Optional[str] = Query(None, description="年级"),
+    
+    # 新增参数 - 支持前端直接传递的参数名
+    grade_code: Optional[str] = Query(None, description="年级编号"),
+    class_code: Optional[str] = Query(None, description="班级编号"),
+    
+    # 多选支持
+    grade_codes: Optional[str] = Query(None, description="多个年级编号，逗号分隔"),
+    class_codes: Optional[str] = Query(None, description="多个班级编号，逗号分隔"),
+    
+    # 其他过滤参数
     gender: Optional[GenderEnum] = Query(None, description="性别"),
     status: Optional[StatusEnum] = Query(None, description="状态"),
     ethnicity: Optional[str] = Query(None, description="民族"),
@@ -105,7 +117,6 @@ async def get_students(
         query = db.query(models.Student)
         
         # 只有明确指定status参数时才进行状态过滤
-        # 这样可以让前端显示所有状态的学生，包括离校学生
         if status is not None:
             query = query.filter(models.Student.status == status.value)
         
@@ -123,21 +134,75 @@ async def get_students(
         if ethnicity:
             query = query.filter(models.Student.ethnicity == ethnicity)
         
-        if class_id:
+        # 处理班级过滤 - 支持多种参数格式
+        class_filter_applied = False
+        
+        # 1. 多个班级编号过滤（优先级最高）
+        if class_codes:
+            code_list = [code.strip() for code in class_codes.split(',') if code.strip()]
+            if code_list:
+                class_ids_subquery = db.query(Class.id).filter(Class.class_code.in_(code_list)).subquery()
+                student_ids = db.query(StudentClassRelation.student_id).filter(
+                    StudentClassRelation.class_id.in_(class_ids_subquery),
+                    StudentClassRelation.is_current == 1
+                ).subquery()
+                query = query.filter(models.Student.id.in_(student_ids))
+                class_filter_applied = True
+        
+        # 2. 单个班级编号过滤
+        elif class_code and not class_filter_applied:
+            class_obj = db.query(Class).filter(Class.class_code == class_code).first()
+            if class_obj:
+                student_ids = db.query(StudentClassRelation.student_id).filter(
+                    StudentClassRelation.class_id == class_obj.id,
+                    StudentClassRelation.is_current == 1
+                ).subquery()
+                query = query.filter(models.Student.id.in_(student_ids))
+                class_filter_applied = True
+        
+        # 3. 班级ID过滤（向后兼容）
+        elif class_id and not class_filter_applied:
             student_ids = db.query(StudentClassRelation.student_id).filter(
                 StudentClassRelation.class_id == class_id,
                 StudentClassRelation.is_current == 1
             ).subquery()
             query = query.filter(models.Student.id.in_(student_ids))
+            class_filter_applied = True
         
-        if grade:
+        # 处理年级过滤 - 支持多种参数格式
+        grade_filter_applied = False
+        
+        # 1. 多个年级编号过滤（优先级最高）
+        if grade_codes:
+            code_list = [code.strip() for code in grade_codes.split(',') if code.strip()]
+            if code_list:
+                class_ids_subquery = db.query(Class.id).filter(Class.grade_code.in_(code_list)).subquery()
+                student_ids = db.query(StudentClassRelation.student_id).filter(
+                    StudentClassRelation.class_id.in_(class_ids_subquery),
+                    StudentClassRelation.is_current == 1
+                ).subquery()
+                query = query.filter(models.Student.id.in_(student_ids))
+                grade_filter_applied = True
+        
+        # 2. 单个年级编号过滤
+        elif grade_code and not grade_filter_applied:
+            class_ids_subquery = db.query(Class.id).filter(Class.grade_code == grade_code).subquery()
+            student_ids = db.query(StudentClassRelation.student_id).filter(
+                StudentClassRelation.class_id.in_(class_ids_subquery),
+                StudentClassRelation.is_current == 1
+            ).subquery()
+            query = query.filter(models.Student.id.in_(student_ids))
+            grade_filter_applied = True
+        
+        # 3. 年级名称过滤（向后兼容）
+        elif grade and not grade_filter_applied:
             if grade.isdigit() and len(grade) == 2:
-                class_ids = db.query(Class.id).filter(Class.grade_code == grade).subquery()
+                class_ids_subquery = db.query(Class.id).filter(Class.grade_code == grade).subquery()
             else:
-                class_ids = db.query(Class.id).filter(Class.grade == grade).subquery()
+                class_ids_subquery = db.query(Class.id).filter(Class.grade == grade).subquery()
             
             student_ids = db.query(StudentClassRelation.student_id).filter(
-                StudentClassRelation.class_id.in_(class_ids),
+                StudentClassRelation.class_id.in_(class_ids_subquery),
                 StudentClassRelation.is_current == 1
             ).subquery()
             query = query.filter(models.Student.id.in_(student_ids))

@@ -1,0 +1,14 @@
+{
+  "backup_filename": "backup_20260111_190949_clear_all_data.db",
+  "operation_name": "clear_all_data",
+  "created_at": "2026-01-11T19:09:49.121860",
+  "original_db_path": "C:\\Users\\jigu\\AppData\\Local\\Temp\\tmp1t60ky6g\\test_sports_teaching.db",
+  "file_size": 32768,
+  "file_hash": "1f26b926232145b843bc639a175f239b",
+  "database_stats": {
+    "students_count": 3,
+    "classes_count": 2,
+    "student_class_relations_count": 3
+  },
+  "backup_manager_version": "1.0"
+}

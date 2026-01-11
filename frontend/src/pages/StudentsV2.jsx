@@ -919,13 +919,10 @@ const StudentsV2 = () => {
   const columns = [
     {
       title: (
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <div>年级编号</div>
-          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal' }}>
-            共{Object.keys(statistics.gradeStats).length}个年级 | 
-            {Object.entries(statistics.gradeStats).map(([grade, gradeInfo]) => 
-              `${grade}:${gradeInfo.count || gradeInfo}`
-            ).join(' ')}
+          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal', whiteSpace: 'nowrap' }}>
+            共{Object.keys(statistics.gradeStats).length}个年级
           </div>
         </div>
       ),
@@ -955,11 +952,10 @@ const StudentsV2 = () => {
     },
     {
       title: (
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <div>班级编号</div>
-          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal' }}>
-            共{Object.keys(statistics.classStats).length}个班级 | 
-            最多{Math.max(...Object.values(statistics.classStats).map(c => c.count || c), 0)}人
+          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal', whiteSpace: 'nowrap' }}>
+            共{Object.keys(statistics.classStats).length}个班级
           </div>
         </div>
       ),
@@ -1044,11 +1040,10 @@ const StudentsV2 = () => {
     },
     {
       title: (
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <div>民族</div>
-          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal' }}>
-            共{Object.keys(statistics.ethnicityStats).length}个民族 | 
-            汉族:{statistics.ethnicityStats['汉族'] || 0}
+          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal', whiteSpace: 'nowrap' }}>
+            共{Object.keys(statistics.ethnicityStats).length}个民族
           </div>
         </div>
       ),
@@ -1213,10 +1208,10 @@ const StudentsV2 = () => {
     },
     {
       title: (
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <div>性别</div>
-          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal' }}>
-            男:{statistics.genderStats.male} | 女:{statistics.genderStats.female}
+          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal', whiteSpace: 'nowrap' }}>
+            男:{statistics.genderStats?.male || 0} | 女:{statistics.genderStats?.female || 0}
           </div>
         </div>
       ),
@@ -1230,8 +1225,8 @@ const StudentsV2 = () => {
         </Tag>
       ),
       filters: [
-        { text: `男 (${statistics.genderStats.male}人)`, value: 'male' },
-        { text: `女 (${statistics.genderStats.female}人)`, value: 'female' }
+        { text: `男 (${statistics.genderStats?.male || 0}人)`, value: 'male' },
+        { text: `女 (${statistics.genderStats?.female || 0}人)`, value: 'female' }
       ],
       onFilter: (value, record) => {
         if (Array.isArray(value)) {
@@ -1322,10 +1317,10 @@ const StudentsV2 = () => {
     },
     {
       title: (
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <div>状态</div>
-          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal' }}>
-            在学:{statistics.statusStats.active} | 离校:{statistics.statusStats.inactive}
+          <div style={{ fontSize: '11px', color: '#999', fontWeight: 'normal', whiteSpace: 'nowrap' }}>
+            在学:{statistics.statusStats?.active || 0} | 离校:{statistics.statusStats?.inactive || 0}
           </div>
         </div>
       ),
@@ -1339,8 +1334,8 @@ const StudentsV2 = () => {
         </Tag>
       ),
       filters: [
-        { text: `在学 (${statistics.statusStats.active}人)`, value: 'active' },
-        { text: `离校 (${statistics.statusStats.inactive}人)`, value: 'inactive' }
+        { text: `在学 (${statistics.statusStats?.active || 0}人)`, value: 'active' },
+        { text: `离校 (${statistics.statusStats?.inactive || 0}人)`, value: 'inactive' }
       ],
       onFilter: (value, record) => {
         if (Array.isArray(value)) {
@@ -1561,21 +1556,38 @@ const StudentsV2 = () => {
       page_size: pagination.pageSize
     }
     
-    // 处理多选过滤器 - 支持数组格式
+    // 处理多选过滤器 - 现在后端完全支持
     if (filters.gender && filters.gender.length > 0) {
-      params.gender = Array.isArray(filters.gender) ? filters.gender.join(',') : filters.gender[0]
+      params.gender = Array.isArray(filters.gender) ? filters.gender.join(',') : filters.gender
     }
+    
+    // 年级过滤 - 支持多选
     if (filters.grade_code && filters.grade_code.length > 0) {
-      params.grade_code = Array.isArray(filters.grade_code) ? filters.grade_code.join(',') : filters.grade_code[0]
+      if (Array.isArray(filters.grade_code)) {
+        // 多选：使用grade_codes参数
+        params.grade_codes = filters.grade_code.join(',')
+      } else {
+        // 单选：使用grade_code参数
+        params.grade_code = filters.grade_code
+      }
     }
+    
+    // 班级过滤 - 支持多选
     if (filters.class_code && filters.class_code.length > 0) {
-      params.class_code = Array.isArray(filters.class_code) ? filters.class_code.join(',') : filters.class_code[0]
+      if (Array.isArray(filters.class_code)) {
+        // 多选：使用class_codes参数
+        params.class_codes = filters.class_code.join(',')
+      } else {
+        // 单选：使用class_code参数
+        params.class_code = filters.class_code
+      }
     }
+    
     if (filters.ethnicity && filters.ethnicity.length > 0) {
-      params.ethnicity = Array.isArray(filters.ethnicity) ? filters.ethnicity.join(',') : filters.ethnicity[0]
+      params.ethnicity = Array.isArray(filters.ethnicity) ? filters.ethnicity.join(',') : filters.ethnicity
     }
     if (filters.status && filters.status.length > 0) {
-      params.status = Array.isArray(filters.status) ? filters.status.join(',') : filters.status[0]
+      params.status = Array.isArray(filters.status) ? filters.status.join(',') : filters.status
     }
     
     // 处理排序
@@ -1750,39 +1762,6 @@ const StudentsV2 = () => {
                   {Object.keys(statistics.ethnicityStats).length}
                 </div>
                 <div style={{ color: '#666', marginTop: '4px' }}>民族数量</div>
-              </div>
-            </Col>
-          </Row>
-          
-          <Row gutter={[16, 16]} style={{ marginTop: '16px' }}>
-            <Col xs={24} sm={12}>
-              <div style={{ padding: '12px', background: '#fafafa', borderRadius: '6px' }}>
-                <div style={{ fontWeight: 'bold', marginBottom: '8px', color: '#1890ff' }}>性别分布</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>男生: <strong>{statistics.genderStats.male}</strong>人</span>
-                  <span>女生: <strong>{statistics.genderStats.female}</strong>人</span>
-                  <span>比例: <strong>
-                    {statistics.total > 0 ? 
-                      `${(statistics.genderStats.male / statistics.total * 100).toFixed(1)}% : ${(statistics.genderStats.female / statistics.total * 100).toFixed(1)}%` 
-                      : '0% : 0%'
-                    }
-                  </strong></span>
-                </div>
-              </div>
-            </Col>
-            <Col xs={24} sm={12}>
-              <div style={{ padding: '12px', background: '#fafafa', borderRadius: '6px' }}>
-                <div style={{ fontWeight: 'bold', marginBottom: '8px', color: '#52c41a' }}>学生状态</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>在学: <strong>{statistics.statusStats.active}</strong>人</span>
-                  <span>离校: <strong>{statistics.statusStats.inactive}</strong>人</span>
-                  <span>在学率: <strong>
-                    {statistics.total > 0 ? 
-                      `${(statistics.statusStats.active / statistics.total * 100).toFixed(1)}%` 
-                      : '0%'
-                    }
-                  </strong></span>
-                </div>
               </div>
             </Col>
           </Row>
