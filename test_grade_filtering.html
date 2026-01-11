@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>年级过滤功能测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+        select, input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+        .grade-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .grade-item {
+            padding: 8px 12px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 13px;
+        }
+        .grade-item.available {
+            background: #e6f7ff;
+            color: #1890ff;
+            border: 1px solid #91d5ff;
+        }
+        .info-box {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .info-box h3 {
+            margin: 0 0 10px 0;
+            color: #52c41a;
+        }
+        .class-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .class-option {
+            padding: 4px 8px;
+            background: #fff2e8;
+            border: 1px solid #ffbb96;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #fa541c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 学生管理年级过滤功能测试</h1>
+        <p>根据学校类型动态显示可用年级，优化界面资源使用</p>
+        
+        <div class="form-group">
+            <label for="schoolType">学校类型：</label>
+            <select id="schoolType" onchange="updateGrades()">
+                <option value="primary">小学</option>
+                <option value="middle">初中</option>
+                <option value="high">高中</option>
+                <option value="combined">九年一贯制</option>
+                <option value="complete">完全中学</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>可用年级：</label>
+            <div class="grade-list" id="gradeList">
+                <!-- 年级选项将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="selectedGrade">选择年级：</label>
+            <select id="selectedGrade" onchange="updateClassOptions()">
+                <option value="">请选择年级</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="selectedClass">选择班级：</label>
+            <select id="selectedClass">
+                <option value="">请选择班级</option>
+            </select>
+        </div>
+        
+        <div class="info-box">
+            <h3>📊 当前配置信息</h3>
+            <div id="configInfo">
+                <p><strong>学校类型：</strong><span id="currentSchoolType">小学</span></p>
+                <p><strong>可用年级数：</strong><span id="gradeCount">6</span></p>
+                <p><strong>选中年级：</strong><span id="currentGrade">未选择</span></p>
+                <p><strong>选中班级：</strong><span id="currentClass">未选择</span></p>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <strong>模拟班级选项：</strong>
+                <div class="class-options" id="classOptions">
+                    <!-- 班级选项将动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 年级配置
+        const GRADE_CONFIG = {
+            primary: {
+                name: '小学',
+                grades: [
+                    { value: '一年级', label: '一年级', code: '11' },
+                    { value: '二年级', label: '二年级', code: '12' },
+                    { value: '三年级', label: '三年级', code: '13' },
+                    { value: '四年级', label: '四年级', code: '14' },
+                    { value: '五年级', label: '五年级', code: '15' },
+                    { value: '六年级', label: '六年级', code: '16' }
+                ]
+            },
+            middle: {
+                name: '初中',
+                grades: [
+                    { value: '七年级', label: '七年级（初一）', code: '21' },
+                    { value: '八年级', label: '八年级（初二）', code: '22' },
+                    { value: '九年级', label: '九年级（初三）', code: '23' }
+                ]
+            },
+            high: {
+                name: '高中',
+                grades: [
+                    { value: '高一', label: '高一', code: '31' },
+                    { value: '高二', label: '高二', code: '32' },
+                    { value: '高三', label: '高三', code: '33' }
+                ]
+            },
+            combined: {
+                name: '九年一贯制',
+                grades: [
+                    { value: '一年级', label: '一年级', code: '11' },
+                    { value: '二年级', label: '二年级', code: '12' },
+                    { value: '三年级', label: '三年级', code: '13' },
+                    { value: '四年级', label: '四年级', code: '14' },
+                    { value: '五年级', label: '五年级', code: '15' },
+                    { value: '六年级', label: '六年级', code: '16' },
+                    { value: '七年级', label: '七年级（初一）', code: '21' },
+                    { value: '八年级', label: '八年级（初二）', code: '22' },
+                    { value: '九年级', label: '九年级（初三）', code: '23' }
+                ]
+            },
+            complete: {
+                name: '完全中学',
+                grades: [
+                    { value: '一年级', label: '一年级', code: '11' },
+                    { value: '二年级', label: '二年级', code: '12' },
+                    { value: '三年级', label: '三年级', code: '13' },
+                    { value: '四年级', label: '四年级', code: '14' },
+                    { value: '五年级', label: '五年级', code: '15' },
+                    { value: '六年级', label: '六年级', code: '16' },
+                    { value: '七年级', label: '七年级（初一）', code: '21' },
+                    { value: '八年级', label: '八年级（初二）', code: '22' },
+                    { value: '九年级', label: '九年级（初三）', code: '23' },
+                    { value: '高一', label: '高一', code: '31' },
+                    { value: '高二', label: '高二', code: '32' },
+                    { value: '高三', label: '高三', code: '33' }
+                ]
+            }
+        }
+        
+        // 模拟班级数据
+        const MOCK_CLASSES = {
+            '一年级': ['主校区1班', '主校区2班', '主校区3班'],
+            '二年级': ['主校区1班', '主校区2班', '主校区3班', '主校区4班'],
+            '三年级': ['主校区1班', '主校区2班', '主校区3班'],
+            '四年级': ['主校区1班', '主校区2班'],
+            '五年级': ['主校区1班', '主校区2班', '主校区3班'],
+            '六年级': ['主校区1班', '主校区2班'],
+            '七年级': ['主校区1班', '主校区2班', '主校区3班', '主校区4班'],
+            '八年级': ['主校区1班', '主校区2班', '主校区3班'],
+            '九年级': ['主校区1班', '主校区2班'],
+            '高一': ['主校区1班', '主校区2班', '主校区3班'],
+            '高二': ['主校区1班', '主校区2班'],
+            '高三': ['主校区1班', '主校区2班']
+        }
+        
+        function updateGrades() {
+            const schoolType = document.getElementById('schoolType').value
+            const config = GRADE_CONFIG[schoolType]
+            
+            // 更新年级列表显示
+            const gradeList = document.getElementById('gradeList')
+            gradeList.innerHTML = ''
+            
+            config.grades.forEach(grade => {
+                const gradeItem = document.createElement('div')
+                gradeItem.className = 'grade-item available'
+                gradeItem.textContent = grade.label
+                gradeList.appendChild(gradeItem)
+            })
+            
+            // 更新年级选择下拉框
+            const selectedGrade = document.getElementById('selectedGrade')
+            selectedGrade.innerHTML = '<option value="">请选择年级</option>'
+            
+            config.grades.forEach(grade => {
+                const option = document.createElement('option')
+                option.value = grade.value
+                option.textContent = grade.label
+                selectedGrade.appendChild(option)
+            })
+            
+            // 更新信息显示
+            document.getElementById('currentSchoolType').textContent = config.name
+            document.getElementById('gradeCount').textContent = config.grades.length
+            document.getElementById('currentGrade').textContent = '未选择'
+            document.getElementById('currentClass').textContent = '未选择'
+            
+            // 清空班级选择
+            document.getElementById('selectedClass').innerHTML = '<option value="">请选择班级</option>'
+            document.getElementById('classOptions').innerHTML = ''
+        }
+        
+        function updateClassOptions() {
+            const selectedGrade = document.getElementById('selectedGrade').value
+            const selectedClass = document.getElementById('selectedClass')
+            const classOptions = document.getElementById('classOptions')
+            
+            // 更新当前年级显示
+            document.getElementById('currentGrade').textContent = selectedGrade || '未选择'
+            
+            if (selectedGrade && MOCK_CLASSES[selectedGrade]) {
+                // 更新班级选择下拉框
+                selectedClass.innerHTML = '<option value="">请选择班级</option>'
+                
+                MOCK_CLASSES[selectedGrade].forEach(className => {
+                    const option = document.createElement('option')
+                    option.value = className
+                    option.textContent = className
+                    selectedClass.appendChild(option)
+                })
+                
+                // 更新班级选项显示
+                classOptions.innerHTML = ''
+                MOCK_CLASSES[selectedGrade].forEach(className => {
+                    const classOption = document.createElement('div')
+                    classOption.className = 'class-option'
+                    classOption.textContent = className
+                    classOptions.appendChild(classOption)
+                })
+            } else {
+                selectedClass.innerHTML = '<option value="">请选择班级</option>'
+                classOptions.innerHTML = '<span style="color: #999;">请先选择年级</span>'
+            }
+        }
+        
+        // 监听班级选择变化
+        document.getElementById('selectedClass').addEventListener('change', function() {
+            document.getElementById('currentClass').textContent = this.value || '未选择'
+        })
+        
+        // 初始化
+        updateGrades()
+    </script>
+</body>
+</html>

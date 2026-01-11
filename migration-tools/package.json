@@ -1,0 +1,23 @@
+{
+  "name": "api-v2-migration-tools",
+  "version": "1.0.0",
+  "description": "API V2迁移工具集",
+  "scripts": {
+    "create-services": "node create-v2-services.js",
+    "check-migration": "node migration-checker.js",
+    "test-compatibility": "node test-v2-compatibility.js",
+    "full-check": "npm run check-migration && npm run test-compatibility"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {},
+  "keywords": [
+    "api",
+    "migration",
+    "v2",
+    "tools"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

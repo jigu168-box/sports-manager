@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V2认证状态调试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+            background-color: #f8f9fa;
+        }
+        .success { border-left-color: #28a745; background-color: #d4edda; }
+        .error { border-left-color: #dc3545; background-color: #f8d7da; }
+        .warning { border-left-color: #ffc107; background-color: #fff3cd; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 V2认证状态调试工具</h1>
+        
+        <div class="test-section">
+            <h3>1. 本地存储检查</h3>
+            <button onclick="checkLocalStorage()">检查本地存储</button>
+            <div id="localStorage-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. V2登录测试</h3>
+            <button onclick="testV2Login()">测试V2登录</button>
+            <div id="login-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. Redux状态模拟</h3>
+            <button onclick="simulateReduxState()">模拟Redux状态检查</button>
+            <div id="redux-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. 路由逻辑测试</h3>
+            <button onclick="testRouteLogic()">测试路由保护逻辑</button>
+            <div id="route-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>5. 前端页面检查</h3>
+            <p>手动测试步骤：</p>
+            <ol>
+                <li>打开开发者工具 (F12)</li>
+                <li>访问: <a href="http://localhost:5173/login-v2-simple" target="_blank">http://localhost:5173/login-v2-simple</a></li>
+                <li>在Console中输入: <code>window.__REDUX_DEVTOOLS_EXTENSION__ && window.__REDUX_DEVTOOLS_EXTENSION__.connect()</code></li>
+                <li>登录后检查Redux状态</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function checkLocalStorage() {
+            const result = document.getElementById('localStorage-result');
+            
+            try {
+                const token = localStorage.getItem('access_token');
+                const userInfo = localStorage.getItem('user_info');
+                
+                let html = '<div class="status">';
+                html += '<h4>本地存储状态:</h4>';
+                html += `<p><strong>Token:</strong> ${token ? '✅ 存在' : '❌ 不存在'}</p>`;
+                if (token) {
+                    html += `<p><strong>Token值:</strong> ${token.substring(0, 50)}...</p>`;
+                }
+                html += `<p><strong>用户信息:</strong> ${userInfo ? '✅ 存在' : '❌ 不存在'}</p>`;
+                if (userInfo) {
+                    try {
+                        const user = JSON.parse(userInfo);
+                        html += `<p><strong>用户:</strong> ${user.username} (${user.real_name})</p>`;
+                    } catch (e) {
+                        html += `<p><strong>用户信息解析错误:</strong> ${e.message}</p>`;
+                    }
+                }
+                html += '</div>';
+                
+                result.innerHTML = html;
+            } catch (error) {
+                result.innerHTML = `<div class="status error">检查本地存储失败: ${error.message}</div>`;
+            }
+        }
+
+        async function testV2Login() {
+            const result = document.getElementById('login-result');
+            result.innerHTML = '<div class="status">正在测试V2登录...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:8001/api/v2/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // 模拟存储到localStorage
+                    localStorage.setItem('access_token', data.access_token);
+                    localStorage.setItem('user_info', JSON.stringify(data.user_info));
+                    
+                    result.innerHTML = `
+                        <div class="status success">
+                            <h4>✅ V2登录成功!</h4>
+                            <p><strong>用户:</strong> ${data.user_info.username} (${data.user_info.real_name})</p>
+                            <p><strong>Token:</strong> ${data.access_token.substring(0, 50)}...</p>
+                            <p><strong>过期时间:</strong> ${data.expires_in}秒</p>
+                        </div>
+                    `;
+                } else {
+                    const errorData = await response.json();
+                    result.innerHTML = `
+                        <div class="status error">
+                            <h4>❌ V2登录失败</h4>
+                            <p><strong>状态码:</strong> ${response.status}</p>
+                            <p><strong>错误:</strong> ${JSON.stringify(errorData, null, 2)}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                result.innerHTML = `
+                    <div class="status error">
+                        <h4>❌ 登录请求失败</h4>
+                        <p><strong>错误:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function simulateReduxState() {
+            const result = document.getElementById('redux-result');
+            
+            try {
+                const token = localStorage.getItem('access_token');
+                const userInfo = localStorage.getItem('user_info');
+                
+                // 模拟Redux状态
+                const mockState = {
+                    auth: {
+                        isAuthenticated: false,
+                        user: null,
+                        token: null,
+                        loading: false
+                    },
+                    authV2: {
+                        isAuthenticated: !!token,
+                        user: userInfo ? JSON.parse(userInfo) : null,
+                        token: token,
+                        loading: false,
+                        apiVersion: 'v2'
+                    }
+                };
+                
+                result.innerHTML = `
+                    <div class="status">
+                        <h4>模拟Redux状态:</h4>
+                        <pre>${JSON.stringify(mockState, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                result.innerHTML = `<div class="status error">模拟Redux状态失败: ${error.message}</div>`;
+            }
+        }
+
+        function testRouteLogic() {
+            const result = document.getElementById('route-result');
+            
+            try {
+                const token = localStorage.getItem('access_token');
+                const userInfo = localStorage.getItem('user_info');
+                
+                // 模拟路由保护逻辑
+                const authV1 = {
+                    isAuthenticated: false,
+                    token: null,
+                    loading: false
+                };
+                
+                const authV2 = {
+                    isAuthenticated: !!token,
+                    token: token,
+                    loading: false
+                };
+                
+                const loading = authV1?.loading || authV2?.loading;
+                const isV1Authenticated = authV1?.isAuthenticated && authV1?.token;
+                const isV2Authenticated = authV2?.isAuthenticated && authV2?.token;
+                
+                let html = '<div class="status">';
+                html += '<h4>路由保护逻辑测试:</h4>';
+                html += `<p><strong>Loading状态:</strong> ${loading ? '是' : '否'}</p>`;
+                html += `<p><strong>V1认证:</strong> ${isV1Authenticated ? '✅ 已认证' : '❌ 未认证'}</p>`;
+                html += `<p><strong>V2认证:</strong> ${isV2Authenticated ? '✅ 已认证' : '❌ 未认证'}</p>`;
+                
+                if (loading) {
+                    html += '<p><strong>路由结果:</strong> 🔄 显示加载状态</p>';
+                } else if (!isV1Authenticated && !isV2Authenticated) {
+                    html += '<p><strong>路由结果:</strong> 🔄 重定向到 /login</p>';
+                } else {
+                    html += '<p><strong>路由结果:</strong> ✅ 允许访问受保护页面</p>';
+                }
+                
+                // PublicRoute逻辑
+                html += '<hr>';
+                html += '<h4>公共路由逻辑测试:</h4>';
+                if (loading) {
+                    html += '<p><strong>公共路由结果:</strong> 🔄 显示加载状态</p>';
+                } else if (isV1Authenticated || isV2Authenticated) {
+                    html += '<p><strong>公共路由结果:</strong> 🔄 重定向到首页 /</p>';
+                } else {
+                    html += '<p><strong>公共路由结果:</strong> ✅ 显示登录页面</p>';
+                }
+                
+                html += '</div>';
+                result.innerHTML = html;
+            } catch (error) {
+                result.innerHTML = `<div class="status error">测试路由逻辑失败: ${error.message}</div>`;
+            }
+        }
+
+        // 页面加载时自动检查
+        window.onload = function() {
+            checkLocalStorage();
+        };
+    </script>
+</body>
+</html>

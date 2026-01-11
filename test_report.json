@@ -1,0 +1,98 @@
+{
+  "test_time": "2026-01-09T15:37:35.857686",
+  "total_tests": 15,
+  "passed": 15,
+  "failed": 0,
+  "results": [
+    {
+      "test": "后端健康检查",
+      "status": "✅ PASS",
+      "message": "版本: 1.0.0",
+      "timestamp": "2026-01-09T15:37:35.707688"
+    },
+    {
+      "test": "管理员登录",
+      "status": "✅ PASS",
+      "message": "用户: admin",
+      "timestamp": "2026-01-09T15:37:35.724894"
+    },
+    {
+      "test": "获取学校信息",
+      "status": "✅ PASS",
+      "message": "学校: ????, 类型: primary",
+      "timestamp": "2026-01-09T15:37:35.735692"
+    },
+    {
+      "test": "更新学校信息",
+      "status": "✅ PASS",
+      "message": "学校信息更新成功",
+      "timestamp": "2026-01-09T15:37:35.755573"
+    },
+    {
+      "test": "验证学校信息更新",
+      "status": "✅ PASS",
+      "message": "数据更新正确",
+      "timestamp": "2026-01-09T15:37:35.762092"
+    },
+    {
+      "test": "获取学生列表",
+      "status": "✅ PASS",
+      "message": "学生总数: 140",
+      "timestamp": "2026-01-09T15:37:35.800234"
+    },
+    {
+      "test": "创建测试学生",
+      "status": "✅ PASS",
+      "message": "学生ID: 141",
+      "timestamp": "2026-01-09T15:37:35.824111"
+    },
+    {
+      "test": "清理测试学生",
+      "status": "✅ PASS",
+      "message": "测试数据已清理",
+      "timestamp": "2026-01-09T15:37:35.840071"
+    },
+    {
+      "test": "年级配置-primary",
+      "status": "✅ PASS",
+      "message": "预期年级数: 6",
+      "timestamp": "2026-01-09T15:37:35.840800"
+    },
+    {
+      "test": "年级配置-middle",
+      "status": "✅ PASS",
+      "message": "预期年级数: 3",
+      "timestamp": "2026-01-09T15:37:35.840904"
+    },
+    {
+      "test": "年级配置-high",
+      "status": "✅ PASS",
+      "message": "预期年级数: 3",
+      "timestamp": "2026-01-09T15:37:35.840975"
+    },
+    {
+      "test": "年级配置-combined",
+      "status": "✅ PASS",
+      "message": "预期年级数: 9",
+      "timestamp": "2026-01-09T15:37:35.841077"
+    },
+    {
+      "test": "年级配置-complete",
+      "status": "✅ PASS",
+      "message": "预期年级数: 12",
+      "timestamp": "2026-01-09T15:37:35.841174"
+    },
+    {
+      "test": "数据库字段检查",
+      "status": "✅ PASS",
+      "message": "所有必要字段存在",
+      "timestamp": "2026-01-09T15:37:35.847670"
+    },
+    {
+      "test": "民族转换功能",
+      "status": "✅ PASS",
+      "message": "测试用例数: 10",
+      "timestamp": "2026-01-09T15:37:35.856476"
+    }
+  ]
+}

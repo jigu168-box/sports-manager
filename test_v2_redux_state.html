@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V2 Redux状态测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 4px; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        .warning { background-color: #fff3cd; border: 1px solid #ffeaa7; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>V2 Redux状态测试</h1>
+    
+    <div>
+        <button onclick="testV2Login()">1. 测试V2登录</button>
+        <button onclick="checkReduxState()">2. 检查Redux状态</button>
+        <button onclick="testRouteLogic()">3. 测试路由逻辑</button>
+        <button onclick="clearStorage()">4. 清除存储</button>
+    </div>
+    
+    <div id="results"></div>
+
+    <script>
+        let results = document.getElementById('results');
+        
+        function addResult(message, type = 'success') {
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.innerHTML = message;
+            results.appendChild(div);
+        }
+        
+        function clearResults() {
+            results.innerHTML = '';
+        }
+        
+        async function testV2Login() {
+            clearResults();
+            addResult('🔧 开始V2登录测试...', 'warning');
+            
+            try {
+                const response = await fetch('http://localhost:8001/api/v2/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: 'admin', password: 'admin123' })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // 存储到localStorage (模拟Redux persist)
+                    localStorage.setItem('access_token', data.access_token);
+                    localStorage.setItem('user_info', JSON.stringify(data.user_info));
+                    
+                    // 模拟Redux persist格式
+                    const persistData = {
+                        auth: JSON.stringify({
+                            isAuthenticated: false,
+                            user: null,
+                            token: null,
+                            loading: false
+                        }),
+                        authV2: JSON.stringify({
+                            isAuthenticated: true,
+                            user: data.user_info,
+                            token: data.access_token,
+                            loading: false,
+                            apiVersion: 'v2'
+                        }),
+                        _persist: JSON.stringify({
+                            version: -1,
+                            rehydrated: true
+                        })
+                    };
+                    
+                    localStorage.setItem('persist:root', JSON.stringify(persistData));
+                    
+                    addResult(`✅ V2登录成功! 用户: ${data.user_info.username}`, 'success');
+                    addResult(`🔑 Token: ${data.access_token.substring(0, 50)}...`, 'success');
+                    addResult('💾 已存储到localStorage和Redux persist格式', 'success');
+                } else {
+                    const errorData = await response.json();
+                    addResult(`❌ V2登录失败: ${response.status} - ${JSON.stringify(errorData)}`, 'error');
+                }
+            } catch (error) {
+                addResult(`❌ 登录请求失败: ${error.message}`, 'error');
+            }
+        }
+        
+        function checkReduxState() {
+            addResult('🔧 检查Redux状态...', 'warning');
+            
+            try {
+                const token = localStorage.getItem('access_token');
+                const userInfo = localStorage.getItem('user_info');
+                const persistRoot = localStorage.getItem('persist:root');
+                
+                addResult(`🔑 Token: ${token ? '存在' : '不存在'}`, token ? 'success' : 'error');
+                addResult(`👤 用户信息: ${userInfo ? '存在' : '不存在'}`, userInfo ? 'success' : 'error');
+                addResult(`💾 Redux persist: ${persistRoot ? '存在' : '不存在'}`, persistRoot ? 'success' : 'error');
+                
+                if (persistRoot) {
+                    try {
+                        const persist = JSON.parse(persistRoot);
+                        addResult('<pre>Redux persist数据:\n' + JSON.stringify(persist, null, 2) + '</pre>', 'success');
+                        
+                        if (persist.authV2) {
+                            const authV2 = JSON.parse(persist.authV2);
+                            addResult(`🔐 V2认证状态: ${authV2.isAuthenticated ? '已认证' : '未认证'}`, authV2.isAuthenticated ? 'success' : 'error');
+                        }
+                    } catch (e) {
+                        addResult(`❌ Redux persist解析失败: ${e.message}`, 'error');
+                    }
+                }
+            } catch (error) {
+                addResult(`❌ 检查状态失败: ${error.message}`, 'error');
+            }
+        }
+        
+        function testRouteLogic() {
+            addResult('🔧 测试路由保护逻辑...', 'warning');
+            
+            try {
+                const token = localStorage.getItem('access_token');
+                const persistRoot = localStorage.getItem('persist:root');
+                
+                let authV1 = { isAuthenticated: false, token: null, loading: false };
+                let authV2 = { isAuthenticated: !!token, token: token, loading: false };
+                
+                // 如果有persist数据，使用persist数据
+                if (persistRoot) {
+                    try {
+                        const persist = JSON.parse(persistRoot);
+                        if (persist.auth) {
+                            authV1 = JSON.parse(persist.auth);
+                        }
+                        if (persist.authV2) {
+                            authV2 = JSON.parse(persist.authV2);
+                        }
+                    } catch (e) {
+                        addResult(`⚠️ 使用fallback状态: ${e.message}`, 'warning');
+                    }
+                }
+                
+                addResult(`📊 V1状态: ${JSON.stringify(authV1)}`, 'success');
+                addResult(`📊 V2状态: ${JSON.stringify(authV2)}`, 'success');
+                
+                // 路由保护逻辑
+                const loading = authV1?.loading || authV2?.loading;
+                const isV1Authenticated = authV1?.isAuthenticated && authV1?.token;
+                const isV2Authenticated = authV2?.isAuthenticated && authV2?.token;
+                
+                addResult(`🔄 Loading: ${loading}`, 'success');
+                addResult(`🔐 V1认证: ${isV1Authenticated}`, isV1Authenticated ? 'success' : 'warning');
+                addResult(`🔐 V2认证: ${isV2Authenticated}`, isV2Authenticated ? 'success' : 'warning');
+                
+                if (loading) {
+                    addResult('➡️ 路由结果: 显示加载状态', 'warning');
+                } else if (!isV1Authenticated && !isV2Authenticated) {
+                    addResult('➡️ 路由结果: 重定向到 /login', 'error');
+                    addResult('❌ 问题: V2已登录但仍重定向!', 'error');
+                } else {
+                    addResult('➡️ 路由结果: 允许访问受保护页面', 'success');
+                    addResult('✅ 路由保护正常工作', 'success');
+                }
+            } catch (error) {
+                addResult(`❌ 测试路由逻辑失败: ${error.message}`, 'error');
+            }
+        }
+        
+        function clearStorage() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user_info');
+            localStorage.removeItem('persist:root');
+            addResult('🗑️ 已清除所有存储', 'warning');
+        }
+        
+        // 页面加载时检查当前状态
+        window.onload = function() {
+            checkReduxState();
+        };
+    </script>
+</body>
+</html>
