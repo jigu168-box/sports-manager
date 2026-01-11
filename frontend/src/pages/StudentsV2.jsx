@@ -24,6 +24,17 @@ import { academicV2Service } from '../services'
 const { Option } = Select
 const { TextArea } = Input
 
+// 年级代码到年级名称的映射
+const getGradeName = (gradeCode) => {
+  const gradeMap = {
+    '11': '一年级', '12': '二年级', '13': '三年级',
+    '14': '四年级', '15': '五年级', '16': '六年级',
+    '21': '初一', '22': '初二', '23': '初三',
+    '31': '高一', '32': '高二', '33': '高三'
+  }
+  return gradeMap[gradeCode] || `年级${gradeCode}`
+}
+
 // 解析班级编码的工具函数
 const parseClassCode = (code) => {
   if (!code || code.length !== 5) return code
@@ -927,20 +938,12 @@ const StudentsV2 = () => {
         if (!gradeCode) return <Tag color="default">未分配</Tag>
         return <span style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{gradeCode}</span>
       },
-      filters: [
-        { text: '11 (一年级)', value: '11' },
-        { text: '12 (二年级)', value: '12' },
-        { text: '13 (三年级)', value: '13' },
-        { text: '14 (四年级)', value: '14' },
-        { text: '15 (五年级)', value: '15' },
-        { text: '16 (六年级)', value: '16' },
-        { text: '21 (初一)', value: '21' },
-        { text: '22 (初二)', value: '22' },
-        { text: '23 (初三)', value: '23' },
-        { text: '31 (高一)', value: '31' },
-        { text: '32 (高二)', value: '32' },
-        { text: '33 (高三)', value: '33' }
-      ],
+      filters: Object.entries(statistics.gradeStats)
+        .sort(([a], [b]) => a.localeCompare(b)) // 按年级代码排序
+        .map(([grade, gradeInfo]) => ({
+          text: `${grade} (${getGradeName(grade)}) - ${gradeInfo.count || gradeInfo}人`,
+          value: grade
+        })),
       onFilter: (value, record) => {
         if (Array.isArray(value)) {
           return value.includes(record.grade_code)
