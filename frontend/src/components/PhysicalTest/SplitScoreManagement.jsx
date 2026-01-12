@@ -3,6 +3,7 @@ import { Table, Button, Modal, Form, Input, Select, message, Space, Typography, 
 import { EditOutlined, DeleteOutlined, SearchOutlined, ExportOutlined, UserOutlined } from '@ant-design/icons'
 import { useSelector, useDispatch } from 'react-redux'
 import { updateTestRecord, deleteTestRecord, addTestRecord, setTestRecords } from '../../store/physicalTestSlice'
+import { fetchStudentsV2 } from '../../store/dataSliceV2'
 import { getTestItemsForGrade } from '../../utils/gradeStageMapping'
 import PhysicalTestImportExport from './PhysicalTestImportExport'
 import dayjs from 'dayjs'
@@ -30,8 +31,23 @@ const SplitScoreManagement = () => {
   const [dragStartHeight, setDragStartHeight] = useState(50)
 
   const dispatch = useDispatch()
+  
+  // 加载学生数据
+  React.useEffect(() => {
+    console.log('体测成绩管理：开始加载学生数据')
+    dispatch(fetchStudentsV2())
+      .unwrap()
+      .then((data) => {
+        console.log('体测成绩管理：学生数据加载成功', data)
+      })
+      .catch((error) => {
+        console.error('体测成绩管理：学生数据加载失败', error)
+        message.error('加载学生数据失败: ' + error)
+      })
+  }, [dispatch])
+
   const { testRecords } = useSelector(state => state.physicalTest)
-  const { students, schoolInfo } = useSelector(state => state.data)
+  const { students, schoolInfo = {} } = useSelector(state => state.dataV2)
 
   // 同步学生数据和体测记录
   const synchronizedData = useMemo(() => {
@@ -40,7 +56,7 @@ const SplitScoreManagement = () => {
       testRecordsMap.set(record.educationId, record)
     })
     
-    return students.items.map(student => {
+    return (students.items || []).map(student => {
       const existingRecord = testRecordsMap.get(student.educationId)
       
       if (existingRecord) {
@@ -143,7 +159,8 @@ const SplitScoreManagement = () => {
     const primaryGrades = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级']
     const stage = primaryGrades.includes(grade) ? 'primary' : 'secondary'
     
-    const schoolLevel = schoolInfo.schoolLevel || 'primary-middle'
+    // 安全获取学校级别，默认为 'primary-middle'
+    const schoolLevel = schoolInfo?.schoolLevel || 'primary-middle'
     
     if (schoolLevel === 'primary' && stage !== 'primary') {
       return []
@@ -535,6 +552,40 @@ const SplitScoreManagement = () => {
     )
   }
 
+  // 如果学生数据正在加载，显示加载状态
+  if (students.loading) {
+    return (
+      <div style={{ 
+        height: 'calc(100vh - 120px)', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center' 
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 16, marginBottom: 16 }}>正在加载学生数据...</div>
+          <div style={{ color: '#999' }}>请稍候</div>
+        </div>
+      </div>
+    )
+  }
+
+  // 如果没有学生数据，显示提示
+  if (!students.items || students.items.length === 0) {
+    return (
+      <div style={{ 
+        height: 'calc(100vh - 120px)', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center' 
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 16, marginBottom: 16 }}>暂无学生数据</div>
+          <div style={{ color: '#999' }}>请先添加学生信息</div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div style={{ height: 'calc(100vh - 120px)', display: 'flex', flexDirection: 'column' }}>
       <Title level={3} style={{ margin: '0 0 16px 0' }}>体测成绩管理</Title>
@@ -737,7 +788,7 @@ const SplitScoreManagement = () => {
         onOk={handleOk}
         onCancel={handleCancel}
         confirmLoading={loading}
-        width={900}
+        width={800}
       >
         <Form
           form={form}
@@ -797,6 +848,7 @@ const SplitScoreManagement = () => {
           <Form.Item noStyle shouldUpdate>
             {() => {
               const isExempt = form.getFieldValue('isExempt') || false;
+              
               return (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
                   <Form.Item

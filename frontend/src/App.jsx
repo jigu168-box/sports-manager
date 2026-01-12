@@ -1,27 +1,19 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { initializeAuth } from './store/authSlice'
-import { initializeAuth as initializeAuthV2 } from './store/authSliceV2New'
+import { initializeAuth } from './store/authSliceV2New'
 import { Spin, ConfigProvider, App as AntdApp, message } from 'antd'
 import { antdTheme } from './styles/theme'
 import './styles/global.css'
 import './App.css'
-import Layout from './components/Layout/Layout'
+import MainLayoutV2 from './layouts/MainLayoutV2'
 import ErrorBoundary from './components/ErrorBoundary'
-import TestRedux from './TestRedux' // 测试组件
 
-// 页面组件
-import Login from './pages/Login'
-import LoginV2 from './pages/LoginV2' // 新增V2登录页面
-import LoginV2Simple from './pages/LoginV2Simple' // 简化版V2登录
+// V2页面组件
+import LoginV2 from './pages/LoginV2Simple'
 import Register from './pages/Register'
-import Dashboard from './pages/Dashboard'
-import DashboardV2 from './pages/DashboardV2' // V2仪表板
+import DashboardV2 from './pages/DashboardV2'
 import SchoolInfo from './pages/SchoolInfo'
-import Classes from './pages/Classes'
-import Students from './pages/Students'
-import Users from './pages/Users'
 import SchoolYearManagement from './pages/SchoolYearManagement'
 import StudentHistory from './pages/StudentHistory'
 
@@ -49,19 +41,15 @@ import ReportGenerationPage from './pages/SportsMeet/ReportGenerationPage'
 import RefereeManagement from './pages/SportsMeet/RefereeManagement'
 import VenueManagement from './pages/SportsMeet/VenueManagement'
 
-// 受保护路由组件
+// 受保护路由组件 - 仅V2认证
 const ProtectedRoute = ({ children }) => {
-  // 检查V1和V2认证状态
-  const authV1 = useSelector(state => state.auth)
   const authV2 = useSelector(state => state.authV2)
   
-  console.log('ProtectedRoute - authV1:', authV1)
-  console.log('ProtectedRoute - authV2:', authV2)
+  console.log('ProtectedRoute V2 - authV2:', authV2)
   
-  // 如果任一版本正在加载，显示加载状态
-  const loading = authV1?.loading || authV2?.loading
-  if (loading) {
-    console.log('ProtectedRoute - 显示加载状态')
+  // 如果正在加载，显示加载状态
+  if (authV2?.loading) {
+    console.log('ProtectedRoute V2 - 显示加载状态')
     return (
       <div style={{ 
         display: 'flex', 
@@ -74,35 +62,30 @@ const ProtectedRoute = ({ children }) => {
     )
   }
   
-  // 检查V1或V2认证状态和令牌有效性
-  const isV1Authenticated = authV1?.isAuthenticated && authV1?.token
-  const isV2Authenticated = authV2?.isAuthenticated && authV2?.token
+  // 检查V2认证状态和令牌有效性
+  const isAuthenticated = authV2?.isAuthenticated && authV2?.token
   
-  console.log('ProtectedRoute - isV1Authenticated:', isV1Authenticated)
-  console.log('ProtectedRoute - isV2Authenticated:', isV2Authenticated)
+  console.log('ProtectedRoute V2 - isAuthenticated:', isAuthenticated)
   
-  if (!isV1Authenticated && !isV2Authenticated) {
-    console.log('ProtectedRoute - 重定向到登录页面')
+  if (!isAuthenticated) {
+    console.log('ProtectedRoute V2 - 重定向到登录页面')
     return <Navigate to="/login" replace />
   }
   
-  console.log('ProtectedRoute - 允许访问')
+  console.log('ProtectedRoute V2 - 允许访问')
   return (
     <ErrorBoundary>
-      <Layout>{children}</Layout>
+      <MainLayoutV2>{children}</MainLayoutV2>
     </ErrorBoundary>
   )
 }
 
 // 公共路由组件（不需要认证）
 const PublicRoute = ({ children }) => {
-  // 检查V1和V2认证状态
-  const authV1 = useSelector(state => state.auth)
   const authV2 = useSelector(state => state.authV2)
   
-  // 如果任一版本正在加载，显示加载状态
-  const loading = authV1?.loading || authV2?.loading
-  if (loading) {
+  // 如果正在加载，显示加载状态
+  if (authV2?.loading) {
     return (
       <div style={{ 
         display: 'flex', 
@@ -115,11 +98,8 @@ const PublicRoute = ({ children }) => {
     )
   }
   
-  // 如果V1或V2已经登录，重定向到首页
-  const isV1Authenticated = authV1?.isAuthenticated
-  const isV2Authenticated = authV2?.isAuthenticated
-  
-  if (isV1Authenticated || isV2Authenticated) {
+  // 如果V2已经登录，重定向到首页
+  if (authV2?.isAuthenticated) {
     return <Navigate to="/" replace />
   }
   
@@ -133,11 +113,10 @@ const PublicRoute = ({ children }) => {
 function App() {
   const dispatch = useDispatch()
   
-  // 初始化认证状态
+  // 初始化V2认证状态
   useEffect(() => {
-    console.log('App组件初始化，开始恢复认证状态')
+    console.log('App V2组件初始化，开始恢复认证状态')
     dispatch(initializeAuth())
-    dispatch(initializeAuthV2()) // 同时初始化V2认证状态
   }, [dispatch])
 
   // 配置全局message
@@ -156,20 +135,12 @@ function App() {
           <div className="app">
             <Routes>
               {/* 公共路由 */}
-              <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-              <Route path="/login-v2" element={<PublicRoute><LoginV2 /></PublicRoute>} />
-              <Route path="/login-v2-simple" element={<PublicRoute><LoginV2Simple /></PublicRoute>} />
+              <Route path="/login" element={<PublicRoute><LoginV2 /></PublicRoute>} />
               <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-              <Route path="/test-redux" element={<TestRedux />} /> {/* 测试路由 */}
               
-              {/* 受保护路由 - 基础功能 */}
+              {/* 受保护路由 - 完全V2化 */}
               <Route path="/" element={<ProtectedRoute><DashboardV2 /></ProtectedRoute>} />
-              <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-              <Route path="/dashboard-v2" element={<ProtectedRoute><DashboardV2 /></ProtectedRoute>} />
               <Route path="/school-info" element={<ProtectedRoute><SchoolInfo /></ProtectedRoute>} />
-              <Route path="/classes" element={<ProtectedRoute><Classes /></ProtectedRoute>} />
-              <Route path="/students" element={<ProtectedRoute><Students /></ProtectedRoute>} />
-              <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
               <Route path="/school-year" element={<ProtectedRoute><SchoolYearManagement /></ProtectedRoute>} />
               <Route path="/student-history" element={<ProtectedRoute><StudentHistory /></ProtectedRoute>} />
               
