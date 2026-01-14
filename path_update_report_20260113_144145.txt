@@ -1,0 +1,1732 @@
+路径更新报告
+==================================================
+更新时间: 2026-01-13T14:41:45.043032
+成功更新: 431 个文件
+失败: 0 个文件
+
+成功更新的文件:
+------------------------------
+文件: ACADEMIC_YEAR_BACKEND_FIX_SUMMARY.md
+备份: ACADEMIC_YEAR_BACKEND_FIX_SUMMARY.md.backup_20260113_144142
+更改: 1 处
+
+文件: ACADEMIC_YEAR_DISPLAY_FIX_SUMMARY.md
+备份: ACADEMIC_YEAR_DISPLAY_FIX_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: ACADEMIC_YEAR_IMPLEMENTATION_SUCCESS_REPORT.md
+备份: ACADEMIC_YEAR_IMPLEMENTATION_SUCCESS_REPORT.md.backup_20260113_144142
+更改: 2 处
+
+文件: ACADEMIC_YEAR_MANAGEMENT_IMPLEMENTATION.md
+备份: ACADEMIC_YEAR_MANAGEMENT_IMPLEMENTATION.md.backup_20260113_144142
+更改: 13 处
+
+文件: ACADEMIC_YEAR_PRIORITY_MIGRATION_STRATEGY.md
+备份: ACADEMIC_YEAR_PRIORITY_MIGRATION_STRATEGY.md.backup_20260113_144142
+更改: 11 处
+
+文件: ACADEMIC_YEAR_STUDENT_PROMOTION_STRATEGY.md
+备份: ACADEMIC_YEAR_STUDENT_PROMOTION_STRATEGY.md.backup_20260113_144142
+更改: 1 处
+
+文件: add_sports_teacher_field.py
+备份: add_sports_teacher_field.py.backup_20260113_144142
+更改: 4 处
+
+文件: analyze_complete_class_data.py
+备份: analyze_complete_class_data.py.backup_20260113_144142
+更改: 2 处
+
+文件: analyze_complete_data_consistency.py
+备份: analyze_complete_data_consistency.py.backup_20260113_144142
+更改: 1 处
+
+文件: analyze_database_configuration.py
+备份: analyze_database_configuration.py.backup_20260113_144142
+更改: 4 处
+
+文件: analyze_import_system_completeness.py
+备份: analyze_import_system_completeness.py.backup_20260113_144142
+更改: 4 处
+
+文件: analyze_student_data_relationships.py
+备份: analyze_student_data_relationships.py.backup_20260113_144142
+更改: 1 处
+
+文件: ASYNC_IMPORT_OPTIMIZATION_SUMMARY.md
+备份: ASYNC_IMPORT_OPTIMIZATION_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: automated_folder_renamer.py
+备份: automated_folder_renamer.py.backup_20260113_144142
+更改: 13 处
+
+文件: BATCH_IMPORT_TIMEOUT_FIX_SUMMARY.md
+备份: BATCH_IMPORT_TIMEOUT_FIX_SUMMARY.md.backup_20260113_144142
+更改: 3 处
+
+文件: BATCH_SCRIPT_SYSTEM_COMPLETION.md
+备份: BATCH_SCRIPT_SYSTEM_COMPLETION.md.backup_20260113_144142
+更改: 2 处
+
+文件: check_admin_user.py
+备份: check_admin_user.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_backend_database.py
+备份: check_backend_database.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_classes_table_structure.py
+备份: check_classes_table_structure.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_class_names.py
+备份: check_class_names.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_class_table_structure.py
+备份: check_class_table_structure.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_database_files.py
+备份: check_database_files.py.backup_20260113_144142
+更改: 6 处
+
+文件: check_database_path_detailed.py
+备份: check_database_path_detailed.py.backup_20260113_144142
+更改: 3 处
+
+文件: check_database_schema.py
+备份: check_database_schema.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_database_uniqueness.py
+备份: check_database_uniqueness.py.backup_20260113_144142
+更改: 2 处
+
+文件: check_database_while_server_running.py
+备份: check_database_while_server_running.py.backup_20260113_144142
+更改: 2 处
+
+文件: check_import_function_detailed.py
+备份: check_import_function_detailed.py.backup_20260113_144142
+更改: 7 处
+
+文件: check_jsx_syntax.js
+备份: check_jsx_syntax.js.backup_20260113_144142
+更改: 1 处
+
+文件: check_student_class_assignment.py
+备份: check_student_class_assignment.py.backup_20260113_144142
+更改: 2 处
+
+文件: check_student_gender_data.py
+备份: check_student_gender_data.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_system_once.py
+备份: check_system_once.py.backup_20260113_144142
+更改: 36 处
+
+文件: check_user_status.py
+备份: check_user_status.py.backup_20260113_144142
+更改: 1 处
+
+文件: check_v2_pages.py
+备份: check_v2_pages.py.backup_20260113_144142
+更改: 1 处
+
+文件: CLASSROOM_FIELD_ANALYSIS_SUMMARY.md
+备份: CLASSROOM_FIELD_ANALYSIS_SUMMARY.md.backup_20260113_144142
+更改: 1 处
+
+文件: CLASSROOM_FIELD_FIX_COMPLETION_SUMMARY.md
+备份: CLASSROOM_FIELD_FIX_COMPLETION_SUMMARY.md.backup_20260113_144142
+更改: 2 处
+
+文件: CLASS_AUTO_IMPORT_FIX_SUMMARY.md
+备份: CLASS_AUTO_IMPORT_FIX_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: CLASS_AUTO_IMPORT_IMPLEMENTATION.md
+备份: CLASS_AUTO_IMPORT_IMPLEMENTATION.md.backup_20260113_144142
+更改: 8 处
+
+文件: CLASS_CODE_IMPLEMENTATION.md
+备份: CLASS_CODE_IMPLEMENTATION.md.backup_20260113_144142
+更改: 9 处
+
+文件: CLASS_CODE_UPDATE_SUMMARY.md
+备份: CLASS_CODE_UPDATE_SUMMARY.md.backup_20260113_144142
+更改: 7 处
+
+文件: CLASS_EDIT_FIELDS_FIX_SUMMARY.md
+备份: CLASS_EDIT_FIELDS_FIX_SUMMARY.md.backup_20260113_144142
+更改: 5 处
+
+文件: CLASS_EDIT_SPORTS_TEACHER_CLASSROOM_FIX_SUMMARY.md
+备份: CLASS_EDIT_SPORTS_TEACHER_CLASSROOM_FIX_SUMMARY.md.backup_20260113_144142
+更改: 5 处
+
+文件: CLASS_EDIT_UNDEFINED_ID_FIX_SUMMARY.md
+备份: CLASS_EDIT_UNDEFINED_ID_FIX_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: CLASS_FORMAT_IMPLEMENTATION_SUMMARY.md
+备份: CLASS_FORMAT_IMPLEMENTATION_SUMMARY.md.backup_20260113_144142
+更改: 3 处
+
+文件: CLASS_FORM_LAYOUT_OPTIMIZATION_SUMMARY.md
+备份: CLASS_FORM_LAYOUT_OPTIMIZATION_SUMMARY.md.backup_20260113_144142
+更改: 2 处
+
+文件: CLASS_GRADE_IMPORT_FIX.md
+备份: CLASS_GRADE_IMPORT_FIX.md.backup_20260113_144142
+更改: 3 处
+
+文件: CLASS_GRADE_STRUCTURE_REFACTOR_SUMMARY.md
+备份: CLASS_GRADE_STRUCTURE_REFACTOR_SUMMARY.md.backup_20260113_144142
+更改: 6 处
+
+文件: CLASS_MANAGEMENT_FIXES_SUMMARY.md
+备份: CLASS_MANAGEMENT_FIXES_SUMMARY.md.backup_20260113_144142
+更改: 5 处
+
+文件: CLASS_NAME_AND_ETHNICITY_FIX_COMPLETION_SUMMARY.md
+备份: CLASS_NAME_AND_ETHNICITY_FIX_COMPLETION_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: CLASS_OPTIONS_FIX_SUMMARY.md
+备份: CLASS_OPTIONS_FIX_SUMMARY.md.backup_20260113_144142
+更改: 1 处
+
+文件: CLASS_SPORTS_TEACHER_FIELD_IMPLEMENTATION.md
+备份: CLASS_SPORTS_TEACHER_FIELD_IMPLEMENTATION.md.backup_20260113_144142
+更改: 8 处
+
+文件: CLASS_TABLE_LAYOUT_FIX_SUMMARY.md
+备份: CLASS_TABLE_LAYOUT_FIX_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: cleanup_duplicate_databases.py
+备份: cleanup_duplicate_databases.py.backup_20260113_144142
+更改: 2 处
+
+文件: clean_database_completely.py
+备份: clean_database_completely.py.backup_20260113_144142
+更改: 1 处
+
+文件: clean_duplicate_relations.py
+备份: clean_duplicate_relations.py.backup_20260113_144142
+更改: 1 处
+
+文件: CLEAR_ALL_CLASSES_FIX_SUMMARY.md
+备份: CLEAR_ALL_CLASSES_FIX_SUMMARY.md.backup_20260113_144142
+更改: 1 处
+
+文件: COMMIT_SUCCESS_SUMMARY.md
+备份: COMMIT_SUCCESS_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: compare_databases.py
+备份: compare_databases.py.backup_20260113_144142
+更改: 1 处
+
+文件: COMPLETE_DATA_CONSISTENCY_REPORT.py
+备份: COMPLETE_DATA_CONSISTENCY_REPORT.py.backup_20260113_144142
+更改: 2 处
+
+文件: COMPREHENSIVE_SYSTEM_EVALUATION.md
+备份: COMPREHENSIVE_SYSTEM_EVALUATION.md.backup_20260113_144142
+更改: 2 处
+
+文件: comprehensive_system_evaluation.py
+备份: comprehensive_system_evaluation.py.backup_20260113_144142
+更改: 7 处
+
+文件: comprehensive_system_evaluation_report.json
+备份: comprehensive_system_evaluation_report.json.backup_20260113_144142
+更改: 3 处
+
+文件: create_admin.py
+备份: create_admin.py.backup_20260113_144142
+更改: 1 处
+
+文件: create_admin_user.py
+备份: create_admin_user.py.backup_20260113_144142
+更改: 1 处
+
+文件: create_sports_meet_tables.py
+备份: create_sports_meet_tables.py.backup_20260113_144142
+更改: 1 处
+
+文件: create_sports_meet_tables_fixed.py
+备份: create_sports_meet_tables_fixed.py.backup_20260113_144142
+更改: 1 处
+
+文件: create_working_admin.py
+备份: create_working_admin.py.backup_20260113_144142
+更改: 1 处
+
+文件: database_analysis_report.json
+备份: database_analysis_report.json.backup_20260113_144142
+更改: 12 处
+
+文件: database_conflict_report.json
+备份: database_conflict_report.json.backup_20260113_144142
+更改: 4 处
+
+文件: DATABASE_FIX_COMPLETION_SUMMARY.md
+备份: DATABASE_FIX_COMPLETION_SUMMARY.md.backup_20260113_144142
+更改: 2 处
+
+文件: database_merge_and_cleanup.py
+备份: database_merge_and_cleanup.py.backup_20260113_144142
+更改: 5 处
+
+文件: debug_database_path.py
+备份: debug_database_path.py.backup_20260113_144142
+更改: 2 处
+
+文件: debug_frontend_start.bat
+备份: debug_frontend_start.bat.backup_20260113_144142
+更改: 3 处
+
+文件: debug_login_direct.py
+备份: debug_login_direct.py.backup_20260113_144142
+更改: 1 处
+
+文件: debug_login_route.py
+备份: debug_login_route.py.backup_20260113_144142
+更改: 1 处
+
+文件: debug_login_server.py
+备份: debug_login_server.py.backup_20260113_144142
+更改: 1 处
+
+文件: debug_password_verification.py
+备份: debug_password_verification.py.backup_20260113_144142
+更改: 1 处
+
+文件: debug_v2_routes.py
+备份: debug_v2_routes.py.backup_20260113_144142
+更改: 1 处
+
+文件: DELIVERY_SUMMARY.md
+备份: DELIVERY_SUMMARY.md.backup_20260113_144142
+更改: 3 处
+
+文件: deploy.sh
+备份: deploy.sh.backup_20260113_144142
+更改: 2 处
+
+文件: diagnose_async_task_system.py
+备份: diagnose_async_task_system.py.backup_20260113_144142
+更改: 3 处
+
+文件: diagnose_database_issue.py
+备份: diagnose_database_issue.py.backup_20260113_144142
+更改: 4 处
+
+文件: diagnose_frontend_issues.bat
+备份: diagnose_frontend_issues.bat.backup_20260113_144142
+更改: 2 处
+
+文件: diagnose_frontend_win11.bat
+备份: diagnose_frontend_win11.bat.backup_20260113_144142
+更改: 4 处
+
+文件: diagnose_physical_test_student_list.py
+备份: diagnose_physical_test_student_list.py.backup_20260113_144142
+更改: 3 处
+
+文件: discover_all_v2_features.py
+备份: discover_all_v2_features.py.backup_20260113_144142
+更改: 2 处
+
+文件: docker-compose.development.yml
+备份: docker-compose.development.yml.backup_20260113_144142
+更改: 2 处
+
+文件: docker-compose.production.yml
+备份: docker-compose.production.yml.backup_20260113_144142
+更改: 2 处
+
+文件: docker-compose.yml
+备份: docker-compose.yml.backup_20260113_144142
+更改: 3 处
+
+文件: ENCODING_AND_PARSING_RULES_REFERENCE.md
+备份: ENCODING_AND_PARSING_RULES_REFERENCE.md.backup_20260113_144142
+更改: 3 处
+
+文件: ETHNICITY_DISPLAY_FIX.md
+备份: ETHNICITY_DISPLAY_FIX.md.backup_20260113_144142
+更改: 2 处
+
+文件: FIELD_NAME_UPDATE_SUMMARY.md
+备份: FIELD_NAME_UPDATE_SUMMARY.md.backup_20260113_144142
+更改: 3 处
+
+文件: FINAL_CLASS_CODE_SPECIFICATION.md
+备份: FINAL_CLASS_CODE_SPECIFICATION.md.backup_20260113_144142
+更改: 5 处
+
+文件: find_all_database_files.py
+备份: find_all_database_files.py.backup_20260113_144142
+更改: 8 处
+
+文件: FIXES_SUMMARY.md
+备份: FIXES_SUMMARY.md.backup_20260113_144142
+更改: 19 处
+
+文件: fix_admin_permissions.py
+备份: fix_admin_permissions.py.backup_20260113_144142
+更改: 1 处
+
+文件: fix_admin_permissions_simple.py
+备份: fix_admin_permissions_simple.py.backup_20260113_144142
+更改: 4 处
+
+文件: fix_async_import_issue.py
+备份: fix_async_import_issue.py.backup_20260113_144142
+更改: 3 处
+
+文件: fix_database_conflicts.py
+备份: fix_database_conflicts.py.backup_20260113_144142
+更改: 2 处
+
+文件: fix_database_conflicts_immediate.py
+备份: fix_database_conflicts_immediate.py.backup_20260113_144142
+更改: 2 处
+
+文件: fix_database_issues.py
+备份: fix_database_issues.py.backup_20260113_144142
+更改: 2 处
+
+文件: fix_database_transaction_issue.py
+备份: fix_database_transaction_issue.py.backup_20260113_144142
+更改: 1 处
+
+文件: fix_ethnicity_display.py
+备份: fix_ethnicity_display.py.backup_20260113_144142
+更改: 1 处
+
+文件: fix_import_system_v1_support.py
+备份: fix_import_system_v1_support.py.backup_20260113_144142
+更改: 3 处
+
+文件: fix_physical_test_student_list.py
+备份: fix_physical_test_student_list.py.backup_20260113_144142
+更改: 4 处
+
+文件: fix_student_class_relations.py
+备份: fix_student_class_relations.py.backup_20260113_144142
+更改: 1 处
+
+文件: fix_student_class_relations_complete.py
+备份: fix_student_class_relations_complete.py.backup_20260113_144142
+更改: 1 处
+
+文件: fix_v2_import_issues.py
+备份: fix_v2_import_issues.py.backup_20260113_144142
+更改: 5 处
+
+文件: folder_rename_analysis_20260113_140643.json
+备份: folder_rename_analysis_20260113_140643.json.backup_20260113_144142
+更改: 6617 处
+
+文件: folder_rename_analyzer.py
+备份: folder_rename_analyzer.py.backup_20260113_144142
+更改: 20 处
+
+文件: force_refresh_sqlalchemy_models.py
+备份: force_refresh_sqlalchemy_models.py.backup_20260113_144142
+更改: 2 处
+
+文件: force_rename.py
+备份: force_rename.py.backup_20260113_144142
+更改: 2 处
+
+文件: force_sqlalchemy_model_refresh.py
+备份: force_sqlalchemy_model_refresh.py.backup_20260113_144142
+更改: 2 处
+
+文件: force_sqlalchemy_refresh.py
+备份: force_sqlalchemy_refresh.py.backup_20260113_144142
+更改: 1 处
+
+文件: FRONTEND_FIXES_SUMMARY.md
+备份: FRONTEND_FIXES_SUMMARY.md.backup_20260113_144142
+更改: 8 处
+
+文件: frontend_launcher.bat
+备份: frontend_launcher.bat.backup_20260113_144142
+更改: 5 处
+
+文件: frontend_launcher_cn.bat
+备份: frontend_launcher_cn.bat.backup_20260113_144142
+更改: 6 处
+
+文件: frontend_login_fix_guide.md
+备份: frontend_login_fix_guide.md.backup_20260113_144142
+更改: 4 处
+
+文件: FRONTEND_V2_MIGRATION_ANALYSIS.md
+备份: FRONTEND_V2_MIGRATION_ANALYSIS.md.backup_20260113_144142
+更改: 5 处
+
+文件: frontend_v2_migration_tool.py
+备份: frontend_v2_migration_tool.py.backup_20260113_144142
+更改: 6 处
+
+文件: GRADE_DISPLAY_FIX_SUMMARY.md
+备份: GRADE_DISPLAY_FIX_SUMMARY.md.backup_20260113_144142
+更改: 1 处
+
+文件: GRADE_DISPLAY_FRONTEND_FIX_SUMMARY.md
+备份: GRADE_DISPLAY_FRONTEND_FIX_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: health_check.bat
+备份: health_check.bat.backup_20260113_144142
+更改: 8 处
+
+文件: ID_CARD_AUTO_FILL_IMPLEMENTATION_SUMMARY.md
+备份: ID_CARD_AUTO_FILL_IMPLEMENTATION_SUMMARY.md.backup_20260113_144142
+更改: 5 处
+
+文件: ID_CARD_EXTRACTION_SUMMARY.md
+备份: ID_CARD_EXTRACTION_SUMMARY.md.backup_20260113_144142
+更改: 3 处
+
+文件: IMAGE_UPLOAD_COMPLETION_SUMMARY.md
+备份: IMAGE_UPLOAD_COMPLETION_SUMMARY.md.backup_20260113_144142
+更改: 9 处
+
+文件: IMPORT_ERROR_FIX_SUMMARY.md
+备份: IMPORT_ERROR_FIX_SUMMARY.md.backup_20260113_144142
+更改: 6 处
+
+文件: IMPORT_SYSTEM_ANALYSIS_AND_CLEANUP_PLAN.md
+备份: IMPORT_SYSTEM_ANALYSIS_AND_CLEANUP_PLAN.md.backup_20260113_144142
+更改: 19 处
+
+文件: IMPORT_SYSTEM_CLEANUP_CHECKLIST.md
+备份: IMPORT_SYSTEM_CLEANUP_CHECKLIST.md.backup_20260113_144142
+更改: 13 处
+
+文件: IMPORT_SYSTEM_CONSOLIDATION_GUIDE.md
+备份: IMPORT_SYSTEM_CONSOLIDATION_GUIDE.md.backup_20260113_144142
+更改: 7 处
+
+文件: IMPORT_SYSTEM_UNIFICATION_COMPLETE.md
+备份: IMPORT_SYSTEM_UNIFICATION_COMPLETE.md.backup_20260113_144142
+更改: 17 处
+
+文件: IMPORT_SYSTEM_V1_ENCODING_ANALYSIS_FINAL.md
+备份: IMPORT_SYSTEM_V1_ENCODING_ANALYSIS_FINAL.md.backup_20260113_144142
+更改: 1 处
+
+文件: IMPORT_TIMEOUT_FIX_COMPLETION_SUMMARY.md
+备份: IMPORT_TIMEOUT_FIX_COMPLETION_SUMMARY.md.backup_20260113_144142
+更改: 3 处
+
+文件: JSX_ERROR_FIX.md
+备份: JSX_ERROR_FIX.md.backup_20260113_144142
+更改: 1 处
+
+文件: LOGIN_ISSUE_RESOLUTION_SUMMARY.md
+备份: LOGIN_ISSUE_RESOLUTION_SUMMARY.md.backup_20260113_144142
+更改: 4 处
+
+文件: NATIONAL_STANDARDS_INTEGRATION_SUCCESS_REPORT.md
+备份: NATIONAL_STANDARDS_INTEGRATION_SUCCESS_REPORT.md.backup_20260113_144142
+更改: 2 处
+
+文件: NATIONAL_STANDARDS_VERSION_MANAGEMENT_IMPLEMENTATION_SUMMARY.md
+备份: NATIONAL_STANDARDS_VERSION_MANAGEMENT_IMPLEMENTATION_SUMMARY.md.backup_20260113_144142
+更改: 8 处
+
+文件: NEXT_MIGRATION_STEPS.md
+备份: NEXT_MIGRATION_STEPS.md.backup_20260113_144142
+更改: 2 处
+
+文件: PERFORMANCE_OPTIMIZATION_IMPLEMENTATION_SUMMARY.md
+备份: PERFORMANCE_OPTIMIZATION_IMPLEMENTATION_SUMMARY.md.backup_20260113_144142
+更改: 5 处
+
+文件: performance_optimization_verification_20260112_233753.json
+备份: performance_optimization_verification_20260112_233753.json.backup_20260113_144142
+更改: 10 处
+
+文件: PERMANENT_DELETE_ROBUST_FIX_SUMMARY.md
+备份: PERMANENT_DELETE_ROBUST_FIX_SUMMARY.md.backup_20260113_144142
+更改: 1 处
+
+文件: physical_test_diagnosis_20260113_005107.json
+备份: physical_test_diagnosis_20260113_005107.json.backup_20260113_144142
+更改: 1 处
+
+文件: physical_test_fix_results_20260113_005509.json
+备份: physical_test_fix_results_20260113_005509.json.backup_20260113_144142
+更改: 3 处
+
+文件: physical_test_fix_verification_20260113_010112.json
+备份: physical_test_fix_verification_20260113_010112.json.backup_20260113_144142
+更改: 2 处
+
+文件: PHYSICAL_TEST_FIX_VERIFICATION_REPORT.md
+备份: PHYSICAL_TEST_FIX_VERIFICATION_REPORT.md.backup_20260113_144142
+更改: 2 处
+
+文件: PHYSICAL_TEST_SCHOOLINFO_ERROR_FIX_SUMMARY.md
+备份: PHYSICAL_TEST_SCHOOLINFO_ERROR_FIX_SUMMARY.md.backup_20260113_144142
+更改: 1 处
+
+文件: PHYSICAL_TEST_STUDENT_LIST_COMPLETION_SUMMARY.md
+备份: PHYSICAL_TEST_STUDENT_LIST_COMPLETION_SUMMARY.md.backup_20260113_144142
+更改: 5 处
+
+文件: PHYSICAL_TEST_STUDENT_LIST_DIAGNOSIS.md
+备份: PHYSICAL_TEST_STUDENT_LIST_DIAGNOSIS.md.backup_20260113_144142
+更改: 1 处
+
+文件: PHYSICAL_TEST_STUDENT_LIST_FIX_REPORT.md
+备份: PHYSICAL_TEST_STUDENT_LIST_FIX_REPORT.md.backup_20260113_144142
+更改: 5 处
+
+文件: PRODUCTION_DEPLOYMENT.md
+备份: PRODUCTION_DEPLOYMENT.md.backup_20260113_144142
+更改: 3 处
+
+文件: PRODUCTION_READY_TODO.md
+备份: PRODUCTION_READY_TODO.md.backup_20260113_144143
+更改: 2 处
+
+文件: PROJECT_COMPLETION_SUMMARY.md
+备份: PROJECT_COMPLETION_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: PROJECT_RENAME_STRATEGY.md
+备份: PROJECT_RENAME_STRATEGY.md.backup_20260113_144143
+更改: 4 处
+
+文件: quick_fix_database.py
+备份: quick_fix_database.py.backup_20260113_144143
+更改: 2 处
+
+文件: quick_fix_frontend.bat
+备份: quick_fix_frontend.bat.backup_20260113_144143
+更改: 2 处
+
+文件: QUICK_MIGRATION_STEPS.md
+备份: QUICK_MIGRATION_STEPS.md.backup_20260113_144143
+更改: 2 处
+
+文件: quick_rename_tool.py
+备份: quick_rename_tool.py.backup_20260113_144143
+更改: 19 处
+
+文件: quick_test.py
+备份: quick_test.py.backup_20260113_144143
+更改: 3 处
+
+文件: README_QUICK_START.md
+备份: README_QUICK_START.md.backup_20260113_144143
+更改: 2 处
+
+文件: rebuild_student_class_system.py
+备份: rebuild_student_class_system.py.backup_20260113_144143
+更改: 1 处
+
+文件: reencode_file.py
+备份: reencode_file.py.backup_20260113_144143
+更改: 1 处
+
+文件: reset_admin_password.py
+备份: reset_admin_password.py.backup_20260113_144143
+更改: 1 处
+
+文件: restart_all.bat
+备份: restart_all.bat.backup_20260113_144143
+更改: 6 处
+
+文件: restart_backend.bat
+备份: restart_backend.bat.backup_20260113_144143
+更改: 2 处
+
+文件: restart_backend.py
+备份: restart_backend.py.backup_20260113_144143
+更改: 2 处
+
+文件: restart_backend_optimized.py
+备份: restart_backend_optimized.py.backup_20260113_144143
+更改: 6 处
+
+文件: restart_complete_server.py
+备份: restart_complete_server.py.backup_20260113_144143
+更改: 1 处
+
+文件: restart_frontend.bat
+备份: restart_frontend.bat.backup_20260113_144143
+更改: 6 处
+
+文件: RESTART_GUIDE.md
+备份: RESTART_GUIDE.md.backup_20260113_144143
+更改: 3 处
+
+文件: run_data_validation.py
+备份: run_data_validation.py.backup_20260113_144143
+更改: 1 处
+
+文件: safe_path_updater.py
+备份: safe_path_updater.py.backup_20260113_144143
+更改: 12 处
+
+文件: SCHOOL_LEVEL_FIX_SUMMARY.md
+备份: SCHOOL_LEVEL_FIX_SUMMARY.md.backup_20260113_144143
+更改: 7 处
+
+文件: SERVER_CONFIG.md
+备份: SERVER_CONFIG.md.backup_20260113_144143
+更改: 7 处
+
+文件: SERVER_STARTUP_GUIDE.md
+备份: SERVER_STARTUP_GUIDE.md.backup_20260113_144143
+更改: 9 处
+
+文件: simple_classroom_fix.py
+备份: simple_classroom_fix.py.backup_20260113_144143
+更改: 3 处
+
+文件: simple_database_fix.py
+备份: simple_database_fix.py.backup_20260113_144143
+更改: 8 处
+
+文件: simple_fix_encoding.py
+备份: simple_fix_encoding.py.backup_20260113_144143
+更改: 1 处
+
+文件: simple_frontend_start.bat
+备份: simple_frontend_start.bat.backup_20260113_144143
+更改: 1 处
+
+文件: simple_id_test.py
+备份: simple_id_test.py.backup_20260113_144143
+更改: 1 处
+
+文件: simulate_v2_login.py
+备份: simulate_v2_login.py.backup_20260113_144143
+更改: 1 处
+
+文件: smart_database_merge.py
+备份: smart_database_merge.py.backup_20260113_144143
+更改: 6 处
+
+文件: SMART_IMPORT_IMPLEMENTATION.md
+备份: SMART_IMPORT_IMPLEMENTATION.md.backup_20260113_144143
+更改: 2 处
+
+文件: SMART_IMPORT_OPTIMIZATION_SUMMARY.md
+备份: SMART_IMPORT_OPTIMIZATION_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: SMART_IMPORT_V2_MIGRATION_SUMMARY.md
+备份: SMART_IMPORT_V2_MIGRATION_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: SPLIT_SCORE_MANAGEMENT_SUMMARY.md
+备份: SPLIT_SCORE_MANAGEMENT_SUMMARY.md.backup_20260113_144143
+更改: 1 处
+
+文件: SPORTS_MEET_REPORTS_API_IMPLEMENTATION_SUMMARY.md
+备份: SPORTS_MEET_REPORTS_API_IMPLEMENTATION_SUMMARY.md.backup_20260113_144143
+更改: 4 处
+
+文件: SPORTS_MEET_SYSTEM_COMPLETE_STATUS_REPORT.md
+备份: SPORTS_MEET_SYSTEM_COMPLETE_STATUS_REPORT.md.backup_20260113_144143
+更改: 2 处
+
+文件: SPORTS_TEACHER_FIELD_FINAL_FIX_SUMMARY.md
+备份: SPORTS_TEACHER_FIELD_FINAL_FIX_SUMMARY.md.backup_20260113_144143
+更改: 5 处
+
+文件: SQLALCHEMY_SPORTS_TEACHER_FIELD_FIX_SUMMARY.md
+备份: SQLALCHEMY_SPORTS_TEACHER_FIELD_FIX_SUMMARY.md.backup_20260113_144143
+更改: 6 处
+
+文件: start_academic_year_system.bat
+备份: start_academic_year_system.bat.backup_20260113_144143
+更改: 3 处
+
+文件: start_all.bat
+备份: start_all.bat.backup_20260113_144143
+更改: 2 处
+
+文件: start_backend.bat
+备份: start_backend.bat.backup_20260113_144143
+更改: 3 处
+
+文件: start_backend_8002.py
+备份: start_backend_8002.py.backup_20260113_144143
+更改: 1 处
+
+文件: start_backend_custom.bat
+备份: start_backend_custom.bat.backup_20260113_144143
+更改: 3 处
+
+文件: start_correct_server.bat
+备份: start_correct_server.bat.backup_20260113_144143
+更改: 1 处
+
+文件: start_dev_server.py
+备份: start_dev_server.py.backup_20260113_144143
+更改: 1 处
+
+文件: start_frontend.bat
+备份: start_frontend.bat.backup_20260113_144143
+更改: 3 处
+
+文件: start_frontend_clean.bat
+备份: start_frontend_clean.bat.backup_20260113_144143
+更改: 2 处
+
+文件: start_frontend_custom.bat
+备份: start_frontend_custom.bat.backup_20260113_144143
+更改: 3 处
+
+文件: start_frontend_monitored.bat
+备份: start_frontend_monitored.bat.backup_20260113_144143
+更改: 1 处
+
+文件: start_frontend_safe.bat
+备份: start_frontend_safe.bat.backup_20260113_144143
+更改: 1 处
+
+文件: start_frontend_simple.bat
+备份: start_frontend_simple.bat.backup_20260113_144143
+更改: 1 处
+
+文件: start_frontend_simple_win11.bat
+备份: start_frontend_simple_win11.bat.backup_20260113_144143
+更改: 2 处
+
+文件: start_menu.bat
+备份: start_menu.bat.backup_20260113_144143
+更改: 1 处
+
+文件: start_menu_enhanced.bat
+备份: start_menu_enhanced.bat.backup_20260113_144143
+更改: 7 处
+
+文件: start_menu_final.bat
+备份: start_menu_final.bat.backup_20260113_144143
+更改: 8 处
+
+文件: start_stable.bat
+备份: start_stable.bat.backup_20260113_144143
+更改: 1 处
+
+文件: STUDENT_COUNT_IMPLEMENTATION_SUMMARY.md
+备份: STUDENT_COUNT_IMPLEMENTATION_SUMMARY.md.backup_20260113_144143
+更改: 2 处
+
+文件: STUDENT_FORM_FIELD_SYNC_COMPLETION_SUMMARY.md
+备份: STUDENT_FORM_FIELD_SYNC_COMPLETION_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: STUDENT_MANAGEMENT_IMPLEMENTATION_STATUS.md
+备份: STUDENT_MANAGEMENT_IMPLEMENTATION_STATUS.md.backup_20260113_144143
+更改: 6 处
+
+文件: STUDENT_MANAGEMENT_OPTIMIZATION_SUMMARY.md
+备份: STUDENT_MANAGEMENT_OPTIMIZATION_SUMMARY.md.backup_20260113_144143
+更改: 4 处
+
+文件: STUDENT_ORIGIN_UI_FIX_SUMMARY.md
+备份: STUDENT_ORIGIN_UI_FIX_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: STUDENT_TABLE_FILTERS_REDESIGN_COMPLETION.md
+备份: STUDENT_TABLE_FILTERS_REDESIGN_COMPLETION.md.backup_20260113_144143
+更改: 1 处
+
+文件: SYNTAX_ERROR_FIX_SUMMARY.md
+备份: SYNTAX_ERROR_FIX_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: SYSTEM_CRITICAL_FIXES_SUMMARY.md
+备份: SYSTEM_CRITICAL_FIXES_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: SYSTEM_CURRENT_STATUS_AND_USAGE_GUIDE.md
+备份: SYSTEM_CURRENT_STATUS_AND_USAGE_GUIDE.md.backup_20260113_144143
+更改: 13 处
+
+文件: SYSTEM_DOCUMENTATION_INDEX.md
+备份: SYSTEM_DOCUMENTATION_INDEX.md.backup_20260113_144143
+更改: 4 处
+
+文件: SYSTEM_ROLLBACK_COMPLETE.md
+备份: SYSTEM_ROLLBACK_COMPLETE.md.backup_20260113_144143
+更改: 2 处
+
+文件: system_status.json
+备份: system_status.json.backup_20260113_144143
+更改: 2 处
+
+文件: system_status_final.json
+备份: system_status_final.json.backup_20260113_144143
+更改: 2 处
+
+文件: system_status_monitor.py
+备份: system_status_monitor.py.backup_20260113_144143
+更改: 34 处
+
+文件: TABLE_COLUMN_OPTIMIZATION_SUMMARY.md
+备份: TABLE_COLUMN_OPTIMIZATION_SUMMARY.md.backup_20260113_144143
+更改: 1 处
+
+文件: TABLE_LAYOUT_AND_SEARCH_FIX_SUMMARY.md
+备份: TABLE_LAYOUT_AND_SEARCH_FIX_SUMMARY.md.backup_20260113_144143
+更改: 4 处
+
+文件: TASK_9_3_PERFORMANCE_OPTIMIZATION_FINAL_SUMMARY.md
+备份: TASK_9_3_PERFORMANCE_OPTIMIZATION_FINAL_SUMMARY.md.backup_20260113_144143
+更改: 10 处
+
+文件: TASK_COMPLETION_SUMMARY.md
+备份: TASK_COMPLETION_SUMMARY.md.backup_20260113_144143
+更改: 1 处
+
+文件: test_academic_year_api_simple.py
+备份: test_academic_year_api_simple.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_academic_year_complete.py
+备份: test_academic_year_complete.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_academic_year_display_fix.py
+备份: test_academic_year_display_fix.py.backup_20260113_144143
+更改: 3 处
+
+文件: test_academic_year_promotion_complete.py
+备份: test_academic_year_promotion_complete.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_api_with_debug.py
+备份: test_api_with_debug.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_backend_db_join.py
+备份: test_backend_db_join.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_backup_manager.py
+备份: test_backup_manager.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_checkpoint_3_verification.py
+备份: test_checkpoint_3_verification.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_class_creation.py
+备份: test_class_creation.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_class_creation_direct.py
+备份: test_class_creation_direct.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_class_creation_direct_debug.py
+备份: test_class_creation_direct_debug.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_class_model.py
+备份: test_class_model.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_comprehensive_grade_display.py
+备份: test_comprehensive_grade_display.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_data_repair.py
+备份: test_data_repair.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_data_validator.py
+备份: test_data_validator.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_data_validator_properties.py
+备份: test_data_validator_properties.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_data_validator_simple.py
+备份: test_data_validator_simple.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_direct_auth.py
+备份: test_direct_auth.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_direct_db_query.py
+备份: test_direct_db_query.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_display_service.py
+备份: test_display_service.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_display_service_final.py
+备份: test_display_service_final.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_display_service_v1_format.py
+备份: test_display_service_v1_format.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_enhance_function_direct.py
+备份: test_enhance_function_direct.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_enhance_student_response.py
+备份: test_enhance_student_response.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_excel_upload_fix.py
+备份: test_excel_upload_fix.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_fixed_async_import.py
+备份: test_fixed_async_import.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_fixed_import_system.py
+备份: test_fixed_import_system.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_frontend_basic.bat
+备份: test_frontend_basic.bat.backup_20260113_144143
+更改: 1 处
+
+文件: test_frontend_browser.py
+备份: test_frontend_browser.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_frontend_custom_port.bat
+备份: test_frontend_custom_port.bat.backup_20260113_144143
+更改: 3 处
+
+文件: test_frontend_syntax.js
+备份: test_frontend_syntax.js.backup_20260113_144143
+更改: 1 处
+
+文件: test_full_system_integration.py
+备份: test_full_system_integration.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_id_card_auto_fill.py
+备份: test_id_card_auto_fill.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_id_card_extraction.py
+备份: test_id_card_extraction.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_import_direct.py
+备份: test_import_direct.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_import_system_v1_comprehensive.py
+备份: test_import_system_v1_comprehensive.py.backup_20260113_144143
+更改: 3 处
+
+文件: test_join_query_direct.py
+备份: test_join_query_direct.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_login_endpoint_direct.py
+备份: test_login_endpoint_direct.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_login_issue_diagnosis.py
+备份: test_login_issue_diagnosis.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_middleware_integration.py
+备份: test_middleware_integration.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_national_standards_version_management.py
+备份: test_national_standards_version_management.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_password_verification.py
+备份: test_password_verification.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_performance_middleware_unit.py
+备份: test_performance_middleware_unit.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_performance_optimization_implementation.py
+备份: test_performance_optimization_implementation.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_physical_test_academic_year_integration.py
+备份: test_physical_test_academic_year_integration.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_physical_test_schoolinfo_fix.py
+备份: test_physical_test_schoolinfo_fix.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_promotion_simple.py
+备份: test_promotion_simple.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_safe_delete_manager.py
+备份: test_safe_delete_manager.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_segment_graduation.py
+备份: test_segment_graduation.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_server_after_database_fix.py
+备份: test_server_after_database_fix.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_session_manager.py
+备份: test_session_manager.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_simple_api.py
+备份: test_simple_api.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_simple_v1.py
+备份: test_simple_v1.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_smart_import_component.js
+备份: test_smart_import_component.js.backup_20260113_144143
+更改: 2 处
+
+文件: test_sports_teacher_field_fix.py
+备份: test_sports_teacher_field_fix.py.backup_20260113_144143
+更改: 2 处
+
+文件: test_sqlalchemy_query.py
+备份: test_sqlalchemy_query.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_student_id_recognition_verification.py
+备份: test_student_id_recognition_verification.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_student_no_extraction.py
+备份: test_student_no_extraction.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_student_origin.py
+备份: test_student_origin.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_student_table_filters_fix.py
+备份: test_student_table_filters_fix.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_syntax_check.js
+备份: test_syntax_check.js.backup_20260113_144143
+更改: 1 处
+
+文件: test_system.py
+备份: test_system.py.backup_20260113_144143
+更改: 3 处
+
+文件: test_system_complete.py
+备份: test_system_complete.py.backup_20260113_144143
+更改: 3 处
+
+文件: test_unified_import_logic.py
+备份: test_unified_import_logic.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v1_class_name_fix.py
+备份: test_v1_class_name_fix.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v1_class_name_new.py
+备份: test_v1_class_name_new.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v1_fix_clean.py
+备份: test_v1_fix_clean.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v1_parser_fix.py
+备份: test_v1_parser_fix.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_architecture_simple.py
+备份: test_v2_architecture_simple.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_architecture_verification.py
+备份: test_v2_architecture_verification.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_auth_complete.py
+备份: test_v2_auth_complete.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_auth_components.py
+备份: test_v2_auth_components.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_auth_integration.py
+备份: test_v2_auth_integration.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_auth_sports_integration.py
+备份: test_v2_auth_sports_integration.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_auth_sports_integration_fixed.py
+备份: test_v2_auth_sports_integration_fixed.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_component_import.js
+备份: test_v2_component_import.js.backup_20260113_144143
+更改: 5 处
+
+文件: test_v2_frontend_components_integration.py
+备份: test_v2_frontend_components_integration.py.backup_20260113_144143
+更改: 7 处
+
+文件: test_v2_frontend_fix.py
+备份: test_v2_frontend_fix.py.backup_20260113_144143
+更改: 4 处
+
+文件: test_v2_integration_test_suite.py
+备份: test_v2_integration_test_suite.py.backup_20260113_144143
+更改: 12 处
+
+文件: test_v2_sports_api_implementation.py
+备份: test_v2_sports_api_implementation.py.backup_20260113_144143
+更改: 1 处
+
+文件: test_v2_system_integration_verification.py
+备份: test_v2_system_integration_verification.py.backup_20260113_144143
+更改: 1 处
+
+文件: thorough_fix_encoding.py
+备份: thorough_fix_encoding.py.backup_20260113_144143
+更改: 1 处
+
+文件: UI_ENHANCEMENT_SUMMARY.md
+备份: UI_ENHANCEMENT_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: UPDATED_SYSTEM_EVALUATION_SUMMARY.md
+备份: UPDATED_SYSTEM_EVALUATION_SUMMARY.md.backup_20260113_144143
+更改: 3 处
+
+文件: update_ethnicity_data.py
+备份: update_ethnicity_data.py.backup_20260113_144143
+更改: 1 处
+
+文件: USER_MANAGEMENT_EVALUATION.md
+备份: USER_MANAGEMENT_EVALUATION.md.backup_20260113_144143
+更改: 1 处
+
+文件: V1_ENCODING_DETAILED_RULES.md
+备份: V1_ENCODING_DETAILED_RULES.md.backup_20260113_144143
+更改: 2 处
+
+文件: V1_LOGIN_FIX_SUMMARY.md
+备份: V1_LOGIN_FIX_SUMMARY.md.backup_20260113_144143
+更改: 5 处
+
+文件: V1_ROUTE_CLEANUP_COMPLETION_SUMMARY.md
+备份: V1_ROUTE_CLEANUP_COMPLETION_SUMMARY.md.backup_20260113_144143
+更改: 4 处
+
+文件: V1_SCHOOL_INFO_FUNCTIONALITY_STATUS.md
+备份: V1_SCHOOL_INFO_FUNCTIONALITY_STATUS.md.backup_20260113_144144
+更改: 1 处
+
+文件: V1_SMART_IMPORT_MIGRATION_COMPLETE.md
+备份: V1_SMART_IMPORT_MIGRATION_COMPLETE.md.backup_20260113_144144
+更改: 3 处
+
+文件: V1_TO_V2_MIGRATION_EXECUTION_PLAN.md
+备份: V1_TO_V2_MIGRATION_EXECUTION_PLAN.md.backup_20260113_144144
+更改: 10 处
+
+文件: V1_V2_BACKEND_COMPREHENSIVE_ANALYSIS.md
+备份: V1_V2_BACKEND_COMPREHENSIVE_ANALYSIS.md.backup_20260113_144144
+更改: 22 处
+
+文件: V1_V2_CLASS_MANAGEMENT_ANALYSIS.md
+备份: V1_V2_CLASS_MANAGEMENT_ANALYSIS.md.backup_20260113_144144
+更改: 4 处
+
+文件: V1_V2_CLASS_MIGRATION_ROADMAP.md
+备份: V1_V2_CLASS_MIGRATION_ROADMAP.md.backup_20260113_144144
+更改: 15 处
+
+文件: V2_BATCH_DELETE_FUNCTIONS_SUMMARY.md
+备份: V2_BATCH_DELETE_FUNCTIONS_SUMMARY.md.backup_20260113_144144
+更改: 4 处
+
+文件: V2_BATCH_IMPORT_FIX_SUMMARY.md
+备份: V2_BATCH_IMPORT_FIX_SUMMARY.md.backup_20260113_144144
+更改: 6 处
+
+文件: V2_CLASS_CODE_CORRECTION_SUMMARY.md
+备份: V2_CLASS_CODE_CORRECTION_SUMMARY.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_CLASS_DISPLAY_FIX_SUMMARY.md
+备份: V2_CLASS_DISPLAY_FIX_SUMMARY.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_CLASS_MANAGEMENT_PERFECT_MIGRATION_SUMMARY.md
+备份: V2_CLASS_MANAGEMENT_PERFECT_MIGRATION_SUMMARY.md.backup_20260113_144144
+更改: 4 处
+
+文件: V2_CLASS_NAME_SIMPLIFICATION_COMPLETION.md
+备份: V2_CLASS_NAME_SIMPLIFICATION_COMPLETION.md.backup_20260113_144144
+更改: 3 处
+
+文件: V2_CLEANUP_COMPLETION_REPORT.md
+备份: V2_CLEANUP_COMPLETION_REPORT.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_COMPLETE_UPGRADE_IMPLEMENTATION_PLAN.md
+备份: V2_COMPLETE_UPGRADE_IMPLEMENTATION_PLAN.md.backup_20260113_144144
+更改: 4 处
+
+文件: V2_COMPLETE_UPGRADE_SUCCESS_REPORT.md
+备份: V2_COMPLETE_UPGRADE_SUCCESS_REPORT.md.backup_20260113_144144
+更改: 7 处
+
+文件: V2_DATA_SYNC_IMPLEMENTATION_SUMMARY.md
+备份: V2_DATA_SYNC_IMPLEMENTATION_SUMMARY.md.backup_20260113_144144
+更改: 4 处
+
+文件: v2_features_discovery_report.json
+备份: v2_features_discovery_report.json.backup_20260113_144144
+更改: 101 处
+
+文件: V2_FIELD_ORDER_COMPLETION_SUMMARY.md
+备份: V2_FIELD_ORDER_COMPLETION_SUMMARY.md.backup_20260113_144144
+更改: 4 处
+
+文件: V2_FIELD_ORDER_CORRECTION_SUMMARY.md
+备份: V2_FIELD_ORDER_CORRECTION_SUMMARY.md.backup_20260113_144144
+更改: 3 处
+
+文件: V2_FRONTEND_FIX_COMPLETION_SUMMARY.md
+备份: V2_FRONTEND_FIX_COMPLETION_SUMMARY.md.backup_20260113_144144
+更改: 4 处
+
+文件: V2_IMPORT_EXPORT_COMPLETE_FIX_SUMMARY.md
+备份: V2_IMPORT_EXPORT_COMPLETE_FIX_SUMMARY.md.backup_20260113_144144
+更改: 3 处
+
+文件: v2_integration_test_report_20260112_224342.json
+备份: v2_integration_test_report_20260112_224342.json.backup_20260113_144144
+更改: 10 处
+
+文件: V2_LOGIN_FINAL_FIX_SUMMARY.md
+备份: V2_LOGIN_FINAL_FIX_SUMMARY.md.backup_20260113_144144
+更改: 6 处
+
+文件: V2_LOGIN_ROUTE_FIX_SUMMARY.md
+备份: V2_LOGIN_ROUTE_FIX_SUMMARY.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_MIGRATION_DATA_ARCHITECTURE_ANALYSIS.md
+备份: V2_MIGRATION_DATA_ARCHITECTURE_ANALYSIS.md.backup_20260113_144144
+更改: 7 处
+
+文件: V2_MIGRATION_PLAN.md
+备份: V2_MIGRATION_PLAN.md.backup_20260113_144144
+更改: 16 处
+
+文件: v2_pages_check_report.json
+备份: v2_pages_check_report.json.backup_20260113_144144
+更改: 7 处
+
+文件: V2_PERFORMANCE_OPTIMIZATION_COMPLETION_REPORT.md
+备份: V2_PERFORMANCE_OPTIMIZATION_COMPLETION_REPORT.md.backup_20260113_144144
+更改: 6 处
+
+文件: V2_PERMANENT_DELETE_PERMISSION_FIX.md
+备份: V2_PERMANENT_DELETE_PERMISSION_FIX.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_PHYSICAL_TEST_IMPLEMENTATION_SUMMARY.md
+备份: V2_PHYSICAL_TEST_IMPLEMENTATION_SUMMARY.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_SMART_IMPORT_FINAL_COMPLETION.md
+备份: V2_SMART_IMPORT_FINAL_COMPLETION.md.backup_20260113_144144
+更改: 3 处
+
+文件: V2_SPORTS_MODULE_VERIFICATION_REPORT.md
+备份: V2_SPORTS_MODULE_VERIFICATION_REPORT.md.backup_20260113_144144
+更改: 3 处
+
+文件: V2_STUDENT_DATA_FIX_SUMMARY.md
+备份: V2_STUDENT_DATA_FIX_SUMMARY.md.backup_20260113_144144
+更改: 5 处
+
+文件: V2_STUDENT_EDIT_FIX_SUMMARY.md
+备份: V2_STUDENT_EDIT_FIX_SUMMARY.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_STUDENT_FIELD_MAPPING_FINAL_FIX.md
+备份: V2_STUDENT_FIELD_MAPPING_FINAL_FIX.md.backup_20260113_144144
+更改: 4 处
+
+文件: V2_STUDENT_MANAGEMENT_FIELD_FIXES_SUMMARY.md
+备份: V2_STUDENT_MANAGEMENT_FIELD_FIXES_SUMMARY.md.backup_20260113_144144
+更改: 4 处
+
+文件: V2_SYSTEM_FINAL_COMPLETION_REPORT.md
+备份: V2_SYSTEM_FINAL_COMPLETION_REPORT.md.backup_20260113_144144
+更改: 1 处
+
+文件: V2_UNIFIED_UPGRADE_MASTER_PLAN.md
+备份: V2_UNIFIED_UPGRADE_MASTER_PLAN.md.backup_20260113_144144
+更改: 7 处
+
+文件: v2_upgrade_executor.py
+备份: v2_upgrade_executor.py.backup_20260113_144144
+更改: 27 处
+
+文件: v2_upgrade_report_20260112_234828.json
+备份: v2_upgrade_report_20260112_234828.json.backup_20260113_144144
+更改: 12 处
+
+文件: v2_upgrade_verification_report.json
+备份: v2_upgrade_verification_report.json.backup_20260113_144144
+更改: 11 处
+
+文件: validate_system.py
+备份: validate_system.py.backup_20260113_144144
+更改: 15 处
+
+文件: verify_async_import_success.py
+备份: verify_async_import_success.py.backup_20260113_144144
+更改: 3 处
+
+文件: verify_classroom_fix.py
+备份: verify_classroom_fix.py.backup_20260113_144144
+更改: 1 处
+
+文件: verify_database_fix.py
+备份: verify_database_fix.py.backup_20260113_144144
+更改: 2 处
+
+文件: verify_database_fix_complete.py
+备份: verify_database_fix_complete.py.backup_20260113_144144
+更改: 1 处
+
+文件: verify_new_student_created.py
+备份: verify_new_student_created.py.backup_20260113_144144
+更改: 1 处
+
+文件: verify_performance_optimizations.py
+备份: verify_performance_optimizations.py.backup_20260113_144144
+更改: 7 处
+
+文件: verify_physical_test_fix.py
+备份: verify_physical_test_fix.py.backup_20260113_144144
+更改: 2 处
+
+文件: verify_student_class_fix_final.py
+备份: verify_student_class_fix_final.py.backup_20260113_144144
+更改: 1 处
+
+文件: verify_v2_data_sync_implementation.py
+备份: verify_v2_data_sync_implementation.py.backup_20260113_144144
+更改: 9 处
+
+文件: verify_v2_upgrade.py
+备份: verify_v2_upgrade.py.backup_20260113_144144
+更改: 12 处
+
+文件: 体育教学辅助系统前端框架.md
+备份: 体育教学辅助系统前端框架.md.backup_20260113_144144
+更改: 1 处
+
+文件: 体育课考勤管理系统结构设计.md
+备份: 体育课考勤管理系统结构设计.md.backup_20260113_144144
+更改: 1 处
+
+文件: 导入功能测试指南.md
+备份: 导入功能测试指南.md.backup_20260113_144144
+更改: 2 处
+
+文件: .kiro\settings\server_config.json
+备份: .kiro\settings\server_config.json.backup_20260113_144144
+更改: 5 处
+
+文件: .kiro\specs\implementation-guide.md
+备份: .kiro\specs\implementation-guide.md.backup_20260113_144144
+更改: 6 处
+
+文件: .kiro\specs\student-management-optimization.md
+备份: .kiro\specs\student-management-optimization.md.backup_20260113_144144
+更改: 8 处
+
+文件: .kiro\specs\sports-systems-v2-integration\tasks.md
+备份: .kiro\specs\sports-systems-v2-integration\tasks.md.backup_20260113_144144
+更改: 2 处
+
+文件: backend\database_manager.py
+备份: backend\database_manager.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\demo_database_manager.py
+备份: backend\demo_database_manager.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\fix_student_api_response.py
+备份: backend\fix_student_api_response.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\migrate_class_structure.py
+备份: backend\migrate_class_structure.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\NATIONAL_STANDARD_COMPLIANCE_TEST_SUMMARY.md
+备份: backend\NATIONAL_STANDARD_COMPLIANCE_TEST_SUMMARY.md.backup_20260113_144144
+更改: 5 处
+
+文件: backend\performance_optimizer.py
+备份: backend\performance_optimizer.py.backup_20260113_144144
+更改: 4 处
+
+文件: backend\SCORE_CALCULATION_ACCURACY_TEST_SUMMARY.md
+备份: backend\SCORE_CALCULATION_ACCURACY_TEST_SUMMARY.md.backup_20260113_144144
+更改: 3 处
+
+文件: backend\simple_fastapi.py
+备份: backend\simple_fastapi.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\simple_fastapi_backup.py
+备份: backend\simple_fastapi_backup.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\simple_fastapi_backup_20260111_214318.py
+备份: backend\simple_fastapi_backup_20260111_214318.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\test_authentication_session_consistency_properties.py
+备份: backend\test_authentication_session_consistency_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\test_data_export_filtering_properties.py
+备份: backend\test_data_export_filtering_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\test_display_service_properties.py
+备份: backend\test_display_service_properties.py.backup_20260113_144144
+更改: 2 处
+
+文件: backend\test_statistics_data_completeness_properties.py
+备份: backend\test_statistics_data_completeness_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend\test_system_data_sync_consistency_properties.py
+备份: backend\test_system_data_sync_consistency_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\database_manager.py
+备份: backend - 副本\database_manager.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\demo_database_manager.py
+备份: backend - 副本\demo_database_manager.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\fix_student_api_response.py
+备份: backend - 副本\fix_student_api_response.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\migrate_class_structure.py
+备份: backend - 副本\migrate_class_structure.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\simple_fastapi.py
+备份: backend - 副本\simple_fastapi.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\simple_fastapi_backup.py
+备份: backend - 副本\simple_fastapi_backup.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\simple_fastapi_backup_20260111_214318.py
+备份: backend - 副本\simple_fastapi_backup_20260111_214318.py.backup_20260113_144144
+更改: 1 处
+
+文件: backend - 副本\test_display_service_properties.py
+备份: backend - 副本\test_display_service_properties.py.backup_20260113_144144
+更改: 2 处
+
+文件: frontend\package-lock.json
+备份: frontend\package-lock.json.backup_20260113_144144
+更改: 2 处
+
+文件: frontend\package.json
+备份: frontend\package.json.backup_20260113_144144
+更改: 1 处
+
+文件: migration-tools\create-v2-services.js
+备份: migration-tools\create-v2-services.js.backup_20260113_144144
+更改: 1 处
+
+文件: migration-tools\migration-checker.js
+备份: migration-tools\migration-checker.js.backup_20260113_144144
+更改: 7 处
+
+文件: migration-tools\migration-report.json
+备份: migration-tools\migration-report.json.backup_20260113_144144
+更改: 10 处
+
+文件: migration-tools\README.md
+备份: migration-tools\README.md.backup_20260113_144144
+更改: 2 处
+
+文件: migration_reports\system_status_data.json
+备份: migration_reports\system_status_data.json.backup_20260113_144144
+更改: 1 处
+
+文件: migration_reports\system_status_report.md
+备份: migration_reports\system_status_report.md.backup_20260113_144144
+更改: 1 处
+
+文件: migration_tools\execute_migration.py
+备份: migration_tools\execute_migration.py.backup_20260113_144144
+更改: 1 处
+
+文件: migration_tools\migration_rollback.py
+备份: migration_tools\migration_rollback.py.backup_20260113_144144
+更改: 15 处
+
+文件: migration_tools\migration_status_checker.py
+备份: migration_tools\migration_status_checker.py.backup_20260113_144144
+更改: 1 处
+
+文件: monitoring\prometheus.yml
+备份: monitoring\prometheus.yml.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\database_manager.py
+备份: sports-api\database_manager.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\demo_database_manager.py
+备份: sports-api\demo_database_manager.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\fix_student_api_response.py
+备份: sports-api\fix_student_api_response.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\migrate_class_structure.py
+备份: sports-api\migrate_class_structure.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\NATIONAL_STANDARD_COMPLIANCE_TEST_SUMMARY.md
+备份: sports-api\NATIONAL_STANDARD_COMPLIANCE_TEST_SUMMARY.md.backup_20260113_144144
+更改: 5 处
+
+文件: sports-api\performance_optimizer.py
+备份: sports-api\performance_optimizer.py.backup_20260113_144144
+更改: 4 处
+
+文件: sports-api\SCORE_CALCULATION_ACCURACY_TEST_SUMMARY.md
+备份: sports-api\SCORE_CALCULATION_ACCURACY_TEST_SUMMARY.md.backup_20260113_144144
+更改: 3 处
+
+文件: sports-api\simple_fastapi.py
+备份: sports-api\simple_fastapi.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\simple_fastapi_backup.py
+备份: sports-api\simple_fastapi_backup.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\simple_fastapi_backup_20260111_214318.py
+备份: sports-api\simple_fastapi_backup_20260111_214318.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\test_authentication_session_consistency_properties.py
+备份: sports-api\test_authentication_session_consistency_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\test_data_export_filtering_properties.py
+备份: sports-api\test_data_export_filtering_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\test_display_service_properties.py
+备份: sports-api\test_display_service_properties.py.backup_20260113_144144
+更改: 2 处
+
+文件: sports-api\test_statistics_data_completeness_properties.py
+备份: sports-api\test_statistics_data_completeness_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-api\test_system_data_sync_consistency_properties.py
+备份: sports-api\test_system_data_sync_consistency_properties.py.backup_20260113_144144
+更改: 1 处
+
+文件: sports-web\package-lock.json
+备份: sports-web\package-lock.json.backup_20260113_144144
+更改: 2 处
+
+文件: sports-web\package.json
+备份: sports-web\package.json.backup_20260113_144144
+更改: 1 处
+
+文件: start-bat\check_status.bat
+备份: start-bat\check_status.bat.backup_20260113_144145
+更改: 2 处
+
+文件: start-bat\main_menu.bat
+备份: start-bat\main_menu.bat.backup_20260113_144145
+更改: 2 处
+
+文件: start-bat\start_backend_basic.bat
+备份: start-bat\start_backend_basic.bat.backup_20260113_144145
+更改: 1 处
+
+文件: start-bat\start_backend_fast.bat
+备份: start-bat\start_backend_fast.bat.backup_20260113_144145
+更改: 1 处
+
+文件: start-bat\start_backend_simple.bat
+备份: start-bat\start_backend_simple.bat.backup_20260113_144145
+更改: 1 处
+
+文件: start-bat\start_frontend_basic.bat
+备份: start-bat\start_frontend_basic.bat.backup_20260113_144145
+更改: 1 处
+
+文件: start-bat\start_frontend_fast.bat
+备份: start-bat\start_frontend_fast.bat.backup_20260113_144145
+更改: 1 处
+

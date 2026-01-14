@@ -1,0 +1,137 @@
+/* 响应式样式规范 */
+
+/* 统一组件间距标准 */
+:root {
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+}
+
+/* 大屏幕设备 (≥1200px) */
+@media (min-width: 1200px) {
+  .page-container {
+    height: calc(100vh - 128px);
+    padding: var(--spacing-lg);
+  }
+  
+  .enhanced-table .ant-table-container {
+    max-height: calc(100vh - 320px);
+  }
+}
+
+/* 中等屏幕设备 (992px-1199px) */
+@media (max-width: 1199px) and (min-width: 992px) {
+  .page-container {
+    height: calc(100vh - 120px);
+    padding: var(--spacing-md);
+  }
+  
+  .enhanced-table .ant-table-container {
+    max-height: calc(100vh - 280px);
+  }
+}
+
+/* 平板设备 (768px-991px) */
+@media (max-width: 991px) and (min-width: 768px) {
+  .page-container {
+    height: calc(100vh - 112px);
+    padding: var(--spacing-md);
+  }
+  
+  .enhanced-table .ant-table-container {
+    max-height: calc(100vh - 260px);
+  }
+  
+  .stats-row .ant-col {
+    margin-bottom: var(--spacing-sm);
+  }
+}
+
+/* 移动设备 (576px-767px) */
+@media (max-width: 767px) and (min-width: 576px) {
+  .page-container {
+    height: calc(100vh - 104px);
+    padding: var(--spacing-sm);
+  }
+  
+  .enhanced-table .ant-table-container {
+    max-height: calc(100vh - 240px);
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+  
+  .action-buttons .ant-btn {
+    width: 100%;
+  }
+  
+  .ant-form-item-label {
+    text-align: left !important;
+  }
+  
+  .ant-modal {
+    margin: 10px;
+    max-width: calc(100vw - 20px);
+  }
+}
+
+/* 小屏幕设备 (<576px) */
+@media (max-width: 575px) {
+  .page-container {
+    height: calc(100vh - 96px);
+    padding: var(--spacing-xs);
+  }
+  
+  .enhanced-table .ant-table-container {
+    max-height: calc(100vh - 220px);
+  }
+  
+  .stats-row .ant-col {
+    margin-bottom: var(--spacing-xs);
+  }
+  
+  .search-form .ant-form-item {
+    margin-bottom: var(--spacing-xs);
+  }
+  
+  .ant-modal {
+    margin: 5px;
+    max-width: calc(100vw - 10px);
+  }
+}
+
+/* 横屏模式优化 */
+@media (max-height: 600px) and (orientation: landscape) {
+  .page-container {
+    height: calc(100vh - 80px);
+  }
+  
+  .enhanced-table .ant-table-container {
+    max-height: calc(100vh - 180px);
+  }
+}
+
+/* 高分辨率屏幕优化 */
+@media (min-width: 1600px) {
+  .page-container {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+}
+
+/* 打印样式 */
+@media print {
+  .page-container {
+    height: auto;
+    overflow: visible;
+  }
+  
+  .action-buttons,
+  .ant-pagination {
+    display: none;
+  }
+}

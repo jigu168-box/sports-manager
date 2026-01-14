@@ -63,7 +63,7 @@ chmod +x deploy.sh
 
 ### 1. 创建必要目录
 ```bash
-mkdir -p backups nginx/logs backend/logs backend/uploads
+mkdir -p backups nginx/logs sports-api/logs sports-api/uploads
 mkdir -p monitoring/grafana/{dashboards,datasources}
 ```
 
@@ -202,7 +202,7 @@ docker-compose -f docker-compose.production.yml logs postgres
 ./deploy.sh backup
 
 # 文件备份
-tar -czf backup_$(date +%Y%m%d).tar.gz backend/uploads
+tar -czf backup_$(date +%Y%m%d).tar.gz sports-api/uploads
 ```
 
 ### 数据恢复

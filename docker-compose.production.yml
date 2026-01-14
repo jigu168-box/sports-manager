@@ -83,8 +83,8 @@ services:
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     volumes:
-      - ./backend/uploads:/app/uploads
-      - ./backend/logs:/app/logs
+      - ./sports-api/uploads:/app/uploads
+      - ./sports-api/logs:/app/logs
     networks:
       - sporttools-network
     restart: unless-stopped

@@ -77,8 +77,8 @@ create_directories() {
     
     mkdir -p backups
     mkdir -p nginx/logs
-    mkdir -p backend/logs
-    mkdir -p backend/uploads
+    mkdir -p sports-api/logs
+    mkdir -p sports-api/uploads
     mkdir -p monitoring/grafana/dashboards
     mkdir -p monitoring/grafana/datasources
     

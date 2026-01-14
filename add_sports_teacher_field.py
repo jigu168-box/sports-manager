@@ -130,10 +130,10 @@ def check_api_compatibility():
     print("\n=== API兼容性检查 ===")
     
     print("需要更新的文件:")
-    print("1. backend/models.py - 添加sports_teacher_name字段")
-    print("2. backend/schemas.py - 更新ClassCreate和ClassUpdate模式")
-    print("3. backend/routes/v2/academic/classes.py - 处理新字段")
-    print("4. frontend/src/pages/ClassesV2.jsx - 添加体育教师列和表单字段")
+    print("1. sports-api/models.py - 添加sports_teacher_name字段")
+    print("2. sports-api/schemas.py - 更新ClassCreate和ClassUpdate模式")
+    print("3. sports-api/routes/v2/academic/classes.py - 处理新字段")
+    print("4. sports-web/src/pages/ClassesV2.jsx - 添加体育教师列和表单字段")
     
     print("\n可能的422错误原因:")
     print("- 前端提交的字段与后端模式不匹配")

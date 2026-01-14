@@ -147,8 +147,8 @@ echo 3. Check system status (option 4) to verify environment
 echo 4. Ensure you have Node.js 18+ and Python 3.8+ installed
 echo.
 echo [File Locations]
-echo - Frontend code: ../frontend/
-echo - Backend code: ../backend/
+echo - Frontend code: ../sports-web/
+echo - Backend code: ../sports-api/
 echo - This menu: start-bat/main_menu.bat
 echo.
 echo ================================================================

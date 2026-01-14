@@ -29,9 +29,9 @@ services:
       - PYTHONUNBUFFERED=1
     volumes:
       - ./backend:/app
-      - ./backend/sports_teaching.db:/app/sports_teaching.db
-      - ./backend/uploads:/app/uploads
-      - ./backend/logs:/app/logs
+      - ./sports-api/sports_teaching.db:/app/sports_teaching.db
+      - ./sports-api/uploads:/app/uploads
+      - ./sports-api/logs:/app/logs
     networks:
       - sporttools-network
     restart: unless-stopped

@@ -15,7 +15,7 @@ scrape_configs:
       - targets: ['localhost:9090']
 
   # 后端应用监控
-  - job_name: 'backend'
+  - job_name: 'sports-api'
     static_configs:
       - targets: ['backend:8000']
     metrics_path: '/metrics'

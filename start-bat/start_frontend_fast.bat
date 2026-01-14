@@ -36,7 +36,7 @@ if not exist "..\frontend" (
     exit /b 1
 )
 
-if not exist "..\frontend\package.json" (
+if not exist "..\sports-web\package.json" (
     echo [ERROR] package.json not found
     pause
     exit /b 1

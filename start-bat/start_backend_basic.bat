@@ -27,7 +27,7 @@ if not exist "..\backend" (
     exit /b 1
 )
 
-if not exist "..\backend\main.py" (
+if not exist "..\sports-api\main.py" (
     echo [ERROR] main.py not found
     pause
     exit /b 1

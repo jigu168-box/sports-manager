@@ -63,7 +63,7 @@ function checkJSXSyntax(filePath) {
 }
 
 // 检查ClassesV2.jsx文件
-const filePath = 'frontend/src/pages/ClassesV2.jsx';
+const filePath = 'sports-web/src/pages/ClassesV2.jsx';
 const isValid = checkJSXSyntax(filePath);
 
 if (isValid) {

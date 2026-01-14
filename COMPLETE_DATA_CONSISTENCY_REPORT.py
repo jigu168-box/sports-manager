@@ -7,7 +7,7 @@
 
 import sqlite3
 import sys
-sys.path.append('backend')
+sys.path.append('sports-api')
 
 def generate_complete_data_report():
     """生成完整数据一致性报告"""
@@ -16,7 +16,7 @@ def generate_complete_data_report():
     print("完整数据一致性报告")
     print("=" * 80)
     
-    db_path = "backend/sports_teaching.db"
+    db_path = "sports-api/sports_teaching.db"
     
     try:
         conn = sqlite3.connect(db_path)

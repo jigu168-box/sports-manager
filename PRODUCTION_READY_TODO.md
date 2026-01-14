@@ -12,8 +12,8 @@
 ## 🔴 阶段一：紧急修复（必须完成）
 
 ### 1. 后端架构统一 ⏰ 优先级：最高
-- [x] 1.1 停用Node.js简单服务器 (backend/server.js)
-- [x] 1.2 完善FastAPI后端 (backend/simple_fastapi.py)
+- [x] 1.1 停用Node.js简单服务器 (sports-api/server.js)
+- [x] 1.2 完善FastAPI后端 (sports-api/simple_fastapi.py)
 - [x] 1.3 集成SQLAlchemy ORM和数据库模型
 - [x] 1.4 实现数据库迁移和初始化
 - [x] 1.5 配置PostgreSQL连接和连接池

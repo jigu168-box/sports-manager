@@ -70,10 +70,10 @@ npm run dev
 
 ### 项目结构
 ```
-├── backend/                 # 后端代码
+├── sports-api/                 # 后端代码
 │   ├── simple_fastapi.py   # 主服务器文件
 │   └── requirements.txt    # Python依赖
-├── frontend/               # 前端代码
+├── sports-web/               # 前端代码
 │   ├── src/               # 源代码
 │   ├── package.json       # Node.js依赖
 │   └── vite.config.js     # Vite配置

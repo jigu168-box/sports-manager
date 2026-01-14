@@ -52,14 +52,14 @@ if exist "..\backend" (
     echo   [X] backend directory missing
 )
 
-if exist "..\frontend\package.json" (
+if exist "..\sports-web\package.json" (
     echo   [OK] package.json exists
 ) else (
     echo   [X] package.json missing
 )
 
 :: Check dependencies
-if exist "..\frontend\node_modules" (
+if exist "..\sports-web\node_modules" (
     echo   [OK] node_modules exists
 ) else (
     echo   [X] node_modules missing
