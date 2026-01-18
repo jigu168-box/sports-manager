@@ -1,5 +1,4 @@
-# API v2 路由主入口
-# 新的分类结构：认证、管理员、学术、体育
+# API 路由主入口
 
 from fastapi import APIRouter
 
@@ -14,90 +13,97 @@ from .academic.students import router as academic_students_router
 from .academic.classes import router as academic_classes_router
 from .sports import router as sports_router
 from .academic_year_simple import router as academic_year_router
+from .academic_year_promotion import router as academic_year_promotion_router
 from .api_standards import router as api_standards_router
 
-# 创建v2主路由器
-v2_router = APIRouter(prefix="/api/v2")
+# 创建主路由器
+v2_router = APIRouter(prefix="/api")
 
 # 注册认证模块路由
 v2_router.include_router(
     auth_router, 
     prefix="/auth", 
-    tags=["v2-认证"]
+    tags=["认证"]
 )
 
 # 注册认证会话管理路由
 v2_router.include_router(
     auth_sessions_router, 
     prefix="/auth", 
-    tags=["v2-认证-会话管理"]
+    tags=["认证-会话管理"]
 )
 
 # 注册认证个人资料路由
 v2_router.include_router(
     auth_profile_router, 
     prefix="/auth", 
-    tags=["v2-认证-个人资料"]
+    tags=["认证-个人资料"]
 )
 
 # 注册管理员模块路由
 v2_router.include_router(
     admin_users_router, 
     prefix="/admin/users", 
-    tags=["v2-管理员-用户管理"]
+    tags=["管理员-用户管理"]
 )
 
 v2_router.include_router(
     admin_system_router, 
     prefix="/admin/system", 
-    tags=["v2-管理员-系统管理"]
+    tags=["管理员-系统管理"]
 )
 
 # 注册学校信息管理路由
 v2_router.include_router(
     admin_school_router, 
     prefix="/school", 
-    tags=["v2-管理员-学校信息"]
+    tags=["管理员-学校信息"]
 )
 
 # 注册学术管理模块路由
 v2_router.include_router(
     academic_students_router, 
     prefix="/academic/students", 
-    tags=["v2-学术-学生管理"]
+    tags=["学术-学生管理"]
 )
 
 v2_router.include_router(
     academic_classes_router, 
     prefix="/academic/classes", 
-    tags=["v2-学术-班级管理"]
+    tags=["学术-班级管理"]
 )
 
 # 注册学年管理模块路由
 v2_router.include_router(
     academic_year_router, 
     prefix="/academic-year", 
-    tags=["v2-学术-学年管理"]
+    tags=["学术-学年管理"]
+)
+
+# 注册学年升级管理路由
+v2_router.include_router(
+    academic_year_promotion_router
+    # prefix已在router定义中设置
 )
 
 # 注册体育管理模块路由（包含体测和数据同步）
 v2_router.include_router(
     sports_router, 
     prefix="/sports", 
-    tags=["v2-体育管理"]
+    tags=["体育管理"]
 )
 
 # 注册标准化API接口路由
 v2_router.include_router(
     api_standards_router, 
     prefix="/api-standards", 
-    tags=["v2-API标准化"]
+    tags=["API标准化"]
 )
 
-# v2版本信息端点
+# API版本信息端点
 @v2_router.get("/")
-async def v2_info():
-    """API v2版本信息"""
+async def api_info():
+    """API版本信息"""
     return {
         "version": "2.0.0",
         "message": "体育教学辅助系统 API v2",

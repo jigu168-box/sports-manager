@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 简化的V2认证中间件
 用于体育系统的认证和权限控制
@@ -22,18 +22,18 @@ class SimpleV2AuthMiddleware(BaseHTTPMiddleware):
         
         # 需要认证的路径
         self.protected_paths = [
-            "/api/v2/sports/tests",
-            "/api/v2/admin",
-            "/api/v2/academic"
+            "/api/sports/tests",
+            "/api/admin",
+            "/api/academic"
         ]
         
         # 公开路径
         self.public_paths = [
-            "/api/v2/auth/login",
-            "/api/v2/auth/register", 
-            "/api/v2/",
-            "/api/v2/sports/tests/health",
-            "/api/v2/sports/tests/debug",
+            "/api/auth/login",
+            "/api/auth/register", 
+            "/api/",
+            "/api/sports/tests/health",
+            "/api/sports/tests/debug",
             "/health",
             "/docs",
             "/openapi.json"

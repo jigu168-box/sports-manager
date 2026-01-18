@@ -9,6 +9,12 @@ export const academicService = {
       return response.data;
     },
 
+    // 设置当前学年（供Context使用）
+    setCurrent: async (academicYear) => {
+      const response = await api.put('/admin/system/academic-year', { academic_year: academicYear });
+      return response.data;
+    },
+
     // 更新当前学年（管理员）
     updateCurrent: async (academicYear) => {
       const response = await api.put('/admin/system/academic-year', { academic_year: academicYear });
@@ -20,7 +26,7 @@ export const academicService = {
   students: {
     // 获取学生列表
     getList: async (params = {}) => {
-      const response = await api.get('/academic/students/', { params });
+      const response = await api.get('/academic/students', { params });
       return response.data;
     },
 
@@ -32,7 +38,7 @@ export const academicService = {
 
     // 创建学生
     create: async (studentData) => {
-      const response = await api.post('/academic/students/', studentData);
+      const response = await api.post('/academic/students', studentData);
       return response.data;
     },
 
@@ -50,7 +56,7 @@ export const academicService = {
 
     // 清空所有学生（软删除）
     deleteAll: async () => {
-      const response = await api.delete('/academic/students/');
+      const response = await api.delete('/academic/students');
       return response.data;
     },
 
@@ -87,8 +93,7 @@ export const academicService = {
     // 导出学生数据
     export: async (format = 'excel') => {
       const response = await api.get('/academic/students/export', {
-        params: { format },
-        responseType: 'blob'
+        params: { format }
       });
       return response;
     },
@@ -122,7 +127,7 @@ export const academicService = {
   classes: {
     // 获取班级列表
     getList: async (params = {}) => {
-      const response = await api.get('/academic/classes/', { params });
+      const response = await api.get('/academic/classes', { params });
       return response.data;
     },
 
@@ -140,7 +145,7 @@ export const academicService = {
 
     // 创建班级
     create: async (classData) => {
-      const response = await api.post('/academic/classes/', classData);
+      const response = await api.post('/academic/classes', classData);
       return response.data;
     },
 
@@ -171,8 +176,7 @@ export const academicService = {
     // 导出班级数据
     export: async (format = 'excel') => {
       const response = await api.get('/academic/classes/export', {
-        params: { format },
-        responseType: 'blob'
+        params: { format }
       });
       return response;
     },

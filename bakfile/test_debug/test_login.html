@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>登录测试</title>
+</head>
+<body>
+    <h2>登录测试</h2>
+    <input type="text" id="username" placeholder="用户名" value="admin">
+    <input type="password" id="password" placeholder="密码" value="admin123">
+    <button onclick="testLogin()">登录</button>
+    <pre id="result"></pre>
+
+    <script>
+    async function testLogin() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const resultEl = document.getElementById('result');
+        
+        resultEl.textContent = '正在登录...';
+        
+        try {
+            const response = await fetch('http://localhost:8002/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ username, password })
+            });
+            
+            const data = await response.json();
+            resultEl.textContent = JSON.stringify(data, null, 2);
+            
+            if (data.access_token) {
+                console.log('登录成功！Token:', data.access_token);
+            }
+        } catch (error) {
+            resultEl.textContent = '错误: ' + error.message;
+            console.error('登录失败:', error);
+        }
+    }
+    </script>
+</body>
+</html>

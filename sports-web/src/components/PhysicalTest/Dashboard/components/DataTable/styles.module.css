@@ -1,0 +1,225 @@
+/* 数据表格样式 */
+
+.tableSection {
+  margin-bottom: 24px;
+}
+
+.tableCard {
+  border-radius: 12px !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden !important;
+}
+
+/* 移除 Card 默认的头部边框 */
+.tableCard :global(.ant-card-head) {
+  border-bottom: none !important;
+  /* 去掉灰色边框 */
+  font-weight: 600;
+  font-size: 16px;
+  border-radius: 12px 12px 0 0 !important;
+  min-height: 40px !important;
+  /* 减小头部最小高度 */
+  padding: 0 16px !important;
+  /* 减小内边距 */
+}
+
+.tableCard :global(.ant-card-head-title) {
+  padding: 8px 0 !important;
+  /* 减小标题内边距 */
+}
+
+/* 确保 Card body 没有多余的 padding 影响圆角 */
+.tableCard :global(.ant-card-body) {
+  padding: 0 16px 16px 16px !important;
+  /* 增加左右内边距，让卡片不贴边 */
+  border-radius: 0 0 12px 12px !important;
+  overflow: visible !important;
+  /* 允许阴影溢出 */
+}
+
+.dataTable {
+  font-size: 13px;
+}
+
+/* 移除表格默认边框和圆角，让它适应 Card 的圆角 */
+.dataTable :global(.ant-table) {
+  border-radius: 0 !important;
+  background: transparent !important;
+  table-layout: fixed !important;
+  /* 强制等宽分配 */
+  width: 100% !important;
+}
+
+.dataTable :global(.ant-table-container) {
+  border-radius: 0 !important;
+  border: none !important;
+  /* 确保无边框 */
+  width: 100% !important;
+}
+
+/* 确保表头行背景透明，防止透出灰色 */
+.dataTable :global(.ant-table-thead > tr) {
+  background: transparent !important;
+}
+
+/* 表头样式 - 仿KPI卡片设计 */
+.dataTable :global(.ant-table-thead > tr > th) {
+  background: #ffffff !important;
+  /* 纯白背景 */
+  color: #1e293b !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  text-align: center !important;
+
+  /* 卡片圆角 - 增大以使效果明显 */
+  border-radius: 12px !important;
+
+  /* 移除默认边框 */
+  border: none !important;
+
+  /* 使用透明边框模拟间距 - 左右各8px，总间距16px */
+  border-left: 8px solid transparent !important;
+  border-right: 8px solid transparent !important;
+
+  /* 确保背景色只渲染在内容和内边距区域，不延伸到透明边框 */
+  background-clip: padding-box !important;
+
+  /* 关键：去除内边距，让React组件控制内容和顶部条的位置 */
+  padding: 0 !important;
+
+  vertical-align: middle !important;
+  position: relative !important;
+
+  /* 卡片阴影 */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+
+  height: 48px !important;
+  transition: all 0.3s ease !important;
+  z-index: 1;
+}
+
+
+
+/* 悬停效果 */
+.dataTable :global(.ant-table-thead > tr > th:hover) {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1) !important;
+  background: #ffffff !important;
+  z-index: 10;
+}
+
+/* 移除之前的伪元素 */
+
+.dataTable :global(.ant-table-thead > tr > th::before) {
+  display: none !important;
+}
+
+/* 修复排序列的对齐问题 */
+.dataTable :global(.ant-table-column-sorters) {
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 100% !important;
+  width: 100% !important;
+  /* 强制填满宽度 */
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  position: relative !important;
+}
+
+/* 确保标题容器充满高度和宽度，以便我们的自定义组件可以定位 */
+.dataTable :global(.ant-table-column-title) {
+  flex: 1;
+  height: 100%;
+  width: 100% !important;
+  /* 强制填满宽度 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+/* 将排序图标设置为绝对定位，不占用标题线条的空间 */
+.dataTable :global(.ant-table-column-sorter) {
+  position: absolute !important;
+  right: 12px !important;
+  /* 靠右显示 */
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+.dataTable :global(.ant-table-container) {
+  /* 移除容器圆角裁剪，以免切掉阴影 */
+  overflow: visible !important;
+}
+
+/* 调整表格背景透明，显示底层颜色 */
+.dataTable :global(.ant-table) {
+  background: transparent !important;
+}
+
+.dataTable :global(.ant-table-tbody > tr:hover > td) {
+  background: #f0f5ff;
+}
+
+.dataTable :global(.ant-table-tbody > tr > td) {
+  text-align: center;
+  padding: 8px 8px !important;
+  /* 显著减小上下边距，紧凑显示 */
+  border-bottom: 1px solid #f8fafc !important;
+  font-size: 14px;
+  color: #475569;
+}
+
+.numberCell {
+  font-weight: 500;
+  color: #262626;
+}
+
+.rateTag {
+  font-weight: 500;
+  min-width: 50px;
+  text-align: center;
+}
+
+.rankCell {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .dataTable {
+    font-size: 12px;
+  }
+
+  .tableCard :global(.ant-card-head) {
+    font-size: 14px;
+  }
+
+  .rankCell {
+    font-size: 16px;
+  }
+}
+
+/* 打印样式 */
+@media print {
+  .tableCard {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .dataTable :global(.ant-table-thead > tr > th) {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .dataTable :global(.ant-table-thead > tr > th::before) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

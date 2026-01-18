@@ -1,12 +1,10 @@
 import React, { useState } from 'react'
-import { Table, Button, Modal, Form, Input, DatePicker, Select, Space, Typography, message } from 'antd'
+import { Table, Button, Modal, Form, Input, Select, Space, Typography, message } from 'antd'
 import { EditOutlined, DeleteOutlined, PlusOutlined, EyeOutlined } from '@ant-design/icons'
 import { useSelector, useDispatch } from 'react-redux'
 import { setSportsMeets, addSportsMeet, updateSportsMeet, deleteSportsMeet } from '../../store/sportsMeetSlice'
-import dayjs from 'dayjs'
 
 const { Title } = Typography
-const { RangePicker } = DatePicker
 
 const SportsMeetList = () => {
   const [form] = Form.useForm()
@@ -47,7 +45,8 @@ const SportsMeetList = () => {
       setEditingId(record.id)
       form.setFieldsValue({
         name: record.name,
-        dateRange: [dayjs(record.startDate), dayjs(record.endDate)],
+        startDate: record.startDate,
+        endDate: record.endDate,
         status: record.status
       })
     } else {
@@ -68,21 +67,25 @@ const SportsMeetList = () => {
   const handleOk = () => {
     form.validateFields()
       .then(values => {
+        console.log('表单数据:', values)
+        
         const sportsMeetData = {
           name: values.name,
-          startDate: values.dateRange[0].format('YYYY-MM-DD'),
-          endDate: values.dateRange[1].format('YYYY-MM-DD'),
+          startDate: values.startDate,
+          endDate: values.endDate,
           status: values.status || '筹备中'
         }
         
         if (editingId) {
           // 更新运动会
           const updatedSportsMeet = { ...sportsMeetData, id: editingId }
+          console.log('更新运动会:', updatedSportsMeet)
           dispatch(updateSportsMeet(updatedSportsMeet))
           message.success('运动会更新成功')
         } else {
           // 创建运动会
           const newSportsMeet = { ...sportsMeetData, id: Date.now().toString() }
+          console.log('创建运动会:', newSportsMeet)
           dispatch(addSportsMeet(newSportsMeet))
           message.success('运动会创建成功')
         }
@@ -93,6 +96,7 @@ const SportsMeetList = () => {
       })
       .catch(info => {
         console.log('表单验证失败:', info)
+        message.error('表单验证失败，请检查输入')
       })
   }
   
@@ -210,11 +214,19 @@ const SportsMeetList = () => {
           </Form.Item>
           
           <Form.Item
-            name="dateRange"
-            label="日期范围"
-            rules={[{ required: true, message: '请选择日期范围!' }]}
+            name="startDate"
+            label="开始日期"
+            rules={[{ required: true, message: '请选择开始日期!' }]}
           >
-            <RangePicker style={{ width: '100%' }} />
+            <Input type="date" placeholder="请选择开始日期" />
+          </Form.Item>
+          
+          <Form.Item
+            name="endDate"
+            label="结束日期"
+            rules={[{ required: true, message: '请选择结束日期!' }]}
+          >
+            <Input type="date" placeholder="请选择结束日期" />
           </Form.Item>
           
           <Form.Item

@@ -87,12 +87,20 @@ class Settings(BaseSettings):
         if not os.getenv("DEBUG"):
             self.debug = True  # 只有在没有环境变量时才设置默认值
         if not os.getenv("DATABASE_URL"):
-            self.database_url = "sqlite:///./sports_teaching.db"
+            # 使用绝对路径，确保数据库在sports-api目录下
+            import pathlib
+            db_path = pathlib.Path(__file__).parent / "sports_teaching.db"
+            # 转换为绝对路径并使用正斜杠（SQLite需要）
+            db_path_str = str(db_path.absolute()).replace("\\", "/")
+            self.database_url = f"sqlite:///{db_path_str}"
         if not os.getenv("CORS_ORIGINS"):
             self.cors_origins = [
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
-                "http://localhost:5173"
+                "http://localhost:5173",
+                "http://localhost:5174",
+                "http://127.0.0.1:5173",
+                "http://127.0.0.1:5174"
             ]
         self.secure_cookies = False
         self.session_cookie_secure = False

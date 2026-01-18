@@ -397,6 +397,7 @@ class NationalStandardsService:
                     return 0
                 
                 bmi = weight / ((height / 100) ** 2)
+                bmi = round(bmi, 1)  # 保留一位小数，与前端一致
                 
                 for level in ["excellent", "good", "pass"]:
                     if level in criteria:

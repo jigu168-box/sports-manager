@@ -1,7 +1,7 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
+﻿import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
 
 // API基础URL
-const API_BASE_URL = 'http://localhost:8002/api/v2'
+const API_BASE_URL = '/api'
 
 // 异步thunks - 运动会管理
 export const fetchSportsMeets = createAsyncThunk(
@@ -12,9 +12,9 @@ export const fetchSportsMeets = createAsyncThunk(
       if (params.status) queryParams.append('status', params.status)
       if (params.year) queryParams.append('year', params.year)
       
-      const response = await fetch(`${API_BASE_URL}/sports-meet/meets?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/meets?${queryParams}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         }
       })
@@ -34,10 +34,10 @@ export const createSportsMeet = createAsyncThunk(
   'sportsMeet/createSportsMeet',
   async (meetData, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/meets`, {
+      const response = await fetch(`${API_BASE_URL}/sports/meets`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(meetData)
@@ -54,14 +54,14 @@ export const createSportsMeet = createAsyncThunk(
   }
 )
 
-export const updateSportsMeet = createAsyncThunk(
-  'sportsMeet/updateSportsMeet',
+export const updateSportsMeetAsync = createAsyncThunk(
+  'sportsMeet/updateSportsMeetAsync',
   async ({ meetId, meetData }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/meets/${meetId}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/meets/${meetId}`, {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(meetData)
@@ -88,9 +88,9 @@ export const fetchEventsV2 = createAsyncThunk(
       if (params.category) queryParams.append('category', params.category)
       if (params.gender) queryParams.append('gender', params.gender)
       
-      const response = await fetch(`${API_BASE_URL}/sports-meet/events?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/events?${queryParams}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         }
       })
@@ -110,10 +110,10 @@ export const createEventV2 = createAsyncThunk(
   'sportsMeet/createEvent',
   async (eventData, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/events`, {
+      const response = await fetch(`${API_BASE_URL}/sports/events`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(eventData)
@@ -143,9 +143,9 @@ export const fetchRegistrations = createAsyncThunk(
       if (params.status) queryParams.append('status', params.status)
       if (params.grade) queryParams.append('grade', params.grade)
       
-      const response = await fetch(`${API_BASE_URL}/sports-meet/registrations?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/registrations?${queryParams}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         }
       })
@@ -165,10 +165,10 @@ export const createRegistration = createAsyncThunk(
   'sportsMeet/createRegistration',
   async (registrationData, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/registrations`, {
+      const response = await fetch(`${API_BASE_URL}/sports/registrations`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(registrationData)
@@ -189,10 +189,10 @@ export const batchRegistrationV2 = createAsyncThunk(
   'sportsMeet/batchRegistration',
   async (batchData, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/registrations/batch`, {
+      const response = await fetch(`${API_BASE_URL}/sports/registrations/batch`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(batchData)
@@ -213,10 +213,10 @@ export const approveRegistrationsV2 = createAsyncThunk(
   'sportsMeet/approveRegistrations',
   async (registrationIds, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/registrations/approve`, {
+      const response = await fetch(`${API_BASE_URL}/sports/registrations/approve`, {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ registrationIds })
@@ -233,6 +233,7 @@ export const approveRegistrationsV2 = createAsyncThunk(
   }
 )
 
+
 // 异步thunks - 赛程管理
 export const fetchSchedulesV2 = createAsyncThunk(
   'sportsMeet/fetchSchedules',
@@ -243,9 +244,9 @@ export const fetchSchedulesV2 = createAsyncThunk(
       if (params.eventId) queryParams.append('eventId', params.eventId)
       if (params.date) queryParams.append('date', params.date)
       
-      const response = await fetch(`${API_BASE_URL}/sports-meet/schedules?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/schedules?${queryParams}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         }
       })
@@ -265,10 +266,10 @@ export const autoScheduleV2 = createAsyncThunk(
   'sportsMeet/autoSchedule',
   async (scheduleParams, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/schedules/auto`, {
+      const response = await fetch(`${API_BASE_URL}/sports/schedules/auto`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(scheduleParams)
@@ -296,9 +297,9 @@ export const fetchResultsV2 = createAsyncThunk(
       if (params.scheduleId) queryParams.append('scheduleId', params.scheduleId)
       if (params.verified !== undefined) queryParams.append('verified', params.verified)
       
-      const response = await fetch(`${API_BASE_URL}/sports-meet/results?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/results?${queryParams}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         }
       })
@@ -318,10 +319,10 @@ export const createResultV2 = createAsyncThunk(
   'sportsMeet/createResult',
   async (resultData, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/results`, {
+      const response = await fetch(`${API_BASE_URL}/sports/results`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(resultData)
@@ -347,9 +348,9 @@ export const fetchRankingsV2 = createAsyncThunk(
       if (params.eventId) queryParams.append('eventId', params.eventId)
       if (params.category) queryParams.append('category', params.category)
       
-      const response = await fetch(`${API_BASE_URL}/sports-meet/results/rankings?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/results/rankings?${queryParams}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         }
       })
@@ -370,10 +371,10 @@ export const generateReportV2 = createAsyncThunk(
   'sportsMeet/generateReport',
   async (reportParams, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/reports`, {
+      const response = await fetch(`${API_BASE_URL}/sports/reports`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(reportParams)
@@ -394,10 +395,10 @@ export const exportData = createAsyncThunk(
   'sportsMeet/exportData',
   async (exportParams, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports-meet/export`, {
+      const response = await fetch(`${API_BASE_URL}/sports/export`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('v2_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(exportParams)
@@ -414,7 +415,8 @@ export const exportData = createAsyncThunk(
   }
 )
 
-//初始状态
+
+// 初始状态
 const initialState = {
   // 运动会
   sportsMeets: {
@@ -512,6 +514,132 @@ export const sportsMeetSlice = createSlice({
   name: 'sportsMeet',
   initialState,
   reducers: {
+    // 运动会管理 - 同步actions
+    setSportsMeets: (state, action) => {
+      state.sportsMeets.items = action.payload
+    },
+    addSportsMeet: (state, action) => {
+      state.sportsMeets.items.push(action.payload)
+    },
+    updateSportsMeet: (state, action) => {
+      const index = state.sportsMeets.items.findIndex(meet => meet.id === action.payload.id)
+      if (index !== -1) {
+        state.sportsMeets.items[index] = action.payload
+      }
+      if (state.sportsMeets.current?.id === action.payload.id) {
+        state.sportsMeets.current = action.payload
+      }
+    },
+    deleteSportsMeet: (state, action) => {
+      state.sportsMeets.items = state.sportsMeets.items.filter(meet => meet.id !== action.payload)
+      if (state.sportsMeets.current?.id === action.payload) {
+        state.sportsMeets.current = null
+      }
+    },
+    
+    // 比赛项目管理 - 同步actions
+    setEvents: (state, action) => {
+      state.events.items = action.payload
+    },
+    addEvent: (state, action) => {
+      state.events.items.push(action.payload)
+    },
+    updateEvent: (state, action) => {
+      const index = state.events.items.findIndex(event => event.id === action.payload.id)
+      if (index !== -1) {
+        state.events.items[index] = action.payload
+      }
+    },
+    deleteEvent: (state, action) => {
+      state.events.items = state.events.items.filter(event => event.id !== action.payload)
+    },
+    
+    // 场馆管理 - 同步actions
+    setVenues: (state, action) => {
+      state.venues = { items: action.payload }
+    },
+    addVenue: (state, action) => {
+      if (!state.venues) state.venues = { items: [] }
+      state.venues.items.push(action.payload)
+    },
+    updateVenue: (state, action) => {
+      if (!state.venues) state.venues = { items: [] }
+      const index = state.venues.items.findIndex(venue => venue.id === action.payload.id)
+      if (index !== -1) {
+        state.venues.items[index] = action.payload
+      }
+    },
+    deleteVenue: (state, action) => {
+      if (!state.venues) state.venues = { items: [] }
+      state.venues.items = state.venues.items.filter(venue => venue.id !== action.payload)
+    },
+    
+    // 报名管理 - 同步actions
+    setRegistrations: (state, action) => {
+      state.registrations.items = action.payload
+      state.registrations.total = action.payload.length
+    },
+    updateRegistration: (state, action) => {
+      const index = state.registrations.items.findIndex(reg => reg.id === action.payload.id)
+      if (index !== -1) {
+        state.registrations.items[index] = action.payload
+      }
+    },
+    
+    // 裁判管理 - 同步actions
+    setReferees: (state, action) => {
+      state.referees = { items: action.payload }
+    },
+    addReferee: (state, action) => {
+      if (!state.referees) state.referees = { items: [] }
+      state.referees.items.push(action.payload)
+    },
+    updateReferee: (state, action) => {
+      if (!state.referees) state.referees = { items: [] }
+      const index = state.referees.items.findIndex(referee => referee.id === action.payload.id)
+      if (index !== -1) {
+        state.referees.items[index] = action.payload
+      }
+    },
+    deleteReferee: (state, action) => {
+      if (!state.referees) state.referees = { items: [] }
+      state.referees.items = state.referees.items.filter(referee => referee.id !== action.payload)
+    },
+    
+    // 赛程管理 - 同步actions
+    setSchedules: (state, action) => {
+      state.schedules.items = action.payload
+    },
+    addSchedule: (state, action) => {
+      state.schedules.items.push(action.payload)
+    },
+    updateSchedule: (state, action) => {
+      const index = state.schedules.items.findIndex(schedule => schedule.id === action.payload.id)
+      if (index !== -1) {
+        state.schedules.items[index] = action.payload
+      }
+    },
+    deleteSchedule: (state, action) => {
+      state.schedules.items = state.schedules.items.filter(schedule => schedule.id !== action.payload)
+    },
+    
+    // 成绩管理 - 同步actions
+    setResults: (state, action) => {
+      state.results.items = action.payload
+    },
+    addResult: (state, action) => {
+      state.results.items.push(action.payload)
+    },
+    updateResult: (state, action) => {
+      const index = state.results.items.findIndex(result => result.id === action.payload.id)
+      if (index !== -1) {
+        state.results.items[index] = action.payload
+      }
+    },
+    deleteResult: (state, action) => {
+      state.results.items = state.results.items.filter(result => result.id !== action.payload)
+    },
+    
     // 运动会管理
     setCurrentSportsMeet: (state, action) => {
       state.sportsMeets.current = action.payload
@@ -609,7 +737,7 @@ export const sportsMeetSlice = createSlice({
     
     // 更新运动会
     builder
-      .addCase(updateSportsMeet.fulfilled, (state, action) => {
+      .addCase(updateSportsMeetAsync.fulfilled, (state, action) => {
         const index = state.sportsMeets.items.findIndex(meet => meet.id === action.payload.id)
         if (index !== -1) {
           state.sportsMeets.items[index] = action.payload
@@ -780,9 +908,51 @@ export const sportsMeetSlice = createSlice({
   }
 })
 
+
 // 导出action creators
 export const {
+  // 运动会管理
+  setSportsMeets,
+  addSportsMeet,
+  updateSportsMeet,
+  deleteSportsMeet,
   setCurrentSportsMeet,
+  
+  // 比赛项目管理
+  setEvents,
+  addEvent,
+  updateEvent,
+  deleteEvent,
+  
+  // 场馆管理
+  setVenues,
+  addVenue,
+  updateVenue,
+  deleteVenue,
+  
+  // 报名管理
+  setRegistrations,
+  updateRegistration,
+  
+  // 裁判管理
+  setReferees,
+  addReferee,
+  updateReferee,
+  deleteReferee,
+  
+  // 赛程管理
+  setSchedules,
+  addSchedule,
+  updateSchedule,
+  deleteSchedule,
+  
+  // 成绩管理
+  setResults,
+  addResult,
+  updateResult,
+  deleteResult,
+  
+  // UI状态管理
   setSelectedRegistrations,
   setSelectedResults,
   updateFilters,
@@ -811,39 +981,6 @@ export const batchRegistration = batchRegistrationV2
 export const approveRegistrations = approveRegistrationsV2
 export const fetchRankings = fetchRankingsV2
 export const generateReport = generateReportV2
-
-// 简化的同步action creators（为了兼容旧组件）
-export const setSportsMeets = (payload) => ({ type: 'sportsMeet/setSportsMeets', payload })
-export const addSportsMeet = (payload) => ({ type: 'sportsMeet/addSportsMeet', payload })
-export const deleteSportsMeet = (payload) => ({ type: 'sportsMeet/deleteSportsMeet', payload })
-
-export const setEvents = (payload) => ({ type: 'sportsMeet/setEvents', payload })
-export const addEvent = (payload) => ({ type: 'sportsMeet/addEvent', payload })
-export const updateEvent = (payload) => ({ type: 'sportsMeet/updateEvent', payload })
-export const deleteEvent = (payload) => ({ type: 'sportsMeet/deleteEvent', payload })
-
-export const setVenues = (payload) => ({ type: 'sportsMeet/setVenues', payload })
-export const addVenue = (payload) => ({ type: 'sportsMeet/addVenue', payload })
-export const updateVenue = (payload) => ({ type: 'sportsMeet/updateVenue', payload })
-export const deleteVenue = (payload) => ({ type: 'sportsMeet/deleteVenue', payload })
-
-export const setResults = (payload) => ({ type: 'sportsMeet/setResults', payload })
-export const addResult = (payload) => ({ type: 'sportsMeet/addResult', payload })
-export const updateResult = (payload) => ({ type: 'sportsMeet/updateResult', payload })
-export const deleteResult = (payload) => ({ type: 'sportsMeet/deleteResult', payload })
-
-export const setRegistrations = (payload) => ({ type: 'sportsMeet/setRegistrations', payload })
-export const updateRegistration = (payload) => ({ type: 'sportsMeet/updateRegistration', payload })
-
-export const setReferees = (payload) => ({ type: 'sportsMeet/setReferees', payload })
-export const addReferee = (payload) => ({ type: 'sportsMeet/addReferee', payload })
-export const updateReferee = (payload) => ({ type: 'sportsMeet/updateReferee', payload })
-export const deleteReferee = (payload) => ({ type: 'sportsMeet/deleteReferee', payload })
-
-export const setSchedules = (payload) => ({ type: 'sportsMeet/setSchedules', payload })
-export const addSchedule = (payload) => ({ type: 'sportsMeet/addSchedule', payload })
-export const updateSchedule = (payload) => ({ type: 'sportsMeet/updateSchedule', payload })
-export const deleteSchedule = (payload) => ({ type: 'sportsMeet/deleteSchedule', payload })
 
 // 导出reducer
 export default sportsMeetSlice.reducer

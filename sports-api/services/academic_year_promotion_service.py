@@ -22,31 +22,31 @@ class AcademicYearPromotionService:
         self.logger = logging.getLogger(__name__)
     
     # 年级升级映射 - 根据实际学制调整
+    # 注意：小学六年级毕业，不升入七年级
     GRADE_PROMOTION_MAP = {
-        # 小学
+        # 小学（六年制）
         "一年级": "二年级",
         "二年级": "三年级", 
         "三年级": "四年级",
         "四年级": "五年级",
         "五年级": "六年级",
-        "六年级": "七年级",  # 小升初
+        "六年级": "毕业",  # 小学毕业
         
-        # 初中
-        "七年级": "八年级",
-        "八年级": "九年级", 
-        "九年级": "高一",   # 初升高
-        
-        # 高中
-        "高一": "高二",
-        "高二": "高三",
-        "高三": "毕业"
+        # 如果是九年一贯制学校，可以取消注释以下映射
+        # "六年级": "七年级",  # 小升初
+        # "七年级": "八年级",
+        # "八年级": "九年级", 
+        # "九年级": "毕业",   # 初中毕业
     }
     
     # 年级编码升级映射
+    # 11-16: 小学一到六年级, 16(六年级)毕业时编码为99
     GRADE_CODE_PROMOTION_MAP = {
         "11": "12", "12": "13", "13": "14", "14": "15", "15": "16",
-        "16": "21", "21": "22", "22": "23", "23": "31", 
-        "31": "32", "32": "33", "33": "99"
+        "16": "99",  # 六年级毕业
+        # 如需扩展初中高中，取消以下注释
+        # "21": "22", "22": "23", "23": "99",  # 初中
+        # "31": "32", "32": "33", "33": "99"   # 高中
     }
     
     def analyze_current_situation(self) -> Dict:
@@ -250,11 +250,23 @@ class AcademicYearPromotionService:
             """), {'current_year': current_year}).fetchall()
             
             new_classes_created = []
+            first_grade_templates = []  # 保存一年级班级模板，用于创建新一年级
             
             # 为每个年级创建升级后的班级
             for class_info in current_classes:
                 (class_id, class_name, class_code, grade, grade_code, 
                  teacher_name, sports_teacher, classroom, max_count, current_count) = class_info
+                
+                # 保存一年级班级作为模板（用于创建新的空一年级）
+                if grade == '一年级' or grade_code == '11':
+                    first_grade_templates.append({
+                        'class_name': class_name,
+                        'class_code': class_code,
+                        'teacher_name': teacher_name,
+                        'sports_teacher': sports_teacher,
+                        'classroom': classroom,
+                        'max_count': max_count
+                    })
                 
                 # 确定升级后的年级
                 next_grade = self.GRADE_PROMOTION_MAP.get(grade)
@@ -291,13 +303,56 @@ class AcademicYearPromotionService:
                             'expected_students': current_count or 0
                         })
             
+            # 创建新的空一年级班级（给新入学学生用）
+            new_first_grade_classes = []
+            for template in first_grade_templates:
+                # 提取班级序号
+                original_code = template['class_code']
+                if len(original_code) >= 5:
+                    class_number = original_code[-3:]
+                else:
+                    class_number = original_code
+                
+                # 新一年级班级编码: 11 + 班级序号
+                new_first_grade_code = f"11{class_number}"
+                
+                # 检查是否已存在
+                existing = self.db.execute(text("""
+                    SELECT COUNT(*) FROM classes 
+                    WHERE class_code = :code AND academic_year = :year
+                """), {'code': new_first_grade_code, 'year': new_year}).scalar()
+                
+                if existing == 0:
+                    new_class_id = self._create_new_class(
+                        new_year=new_year,
+                        class_name=template['class_name'],  # 保持班级名称不变（如"一年级11011班"）
+                        class_code=new_first_grade_code,
+                        grade='一年级',
+                        grade_code='11',
+                        teacher_name=None,  # 新班级暂不分配老师
+                        sports_teacher=None,
+                        classroom=None,
+                        max_count=template['max_count']
+                    )
+                    
+                    if new_class_id:
+                        new_first_grade_classes.append({
+                            'new_class_id': new_class_id,
+                            'new_class_code': new_first_grade_code,
+                            'class_name': template['class_name'],
+                            'grade': '一年级',
+                            'grade_code': '11'
+                        })
+            
             self.db.commit()
             
             return {
                 'success': True,
                 'new_academic_year': new_year,
                 'classes_created': len(new_classes_created),
-                'new_classes': new_classes_created
+                'new_classes': new_classes_created,
+                'new_first_grade_classes': new_first_grade_classes,
+                'new_first_grade_count': len(new_first_grade_classes)
             }
             
         except Exception as e:
@@ -305,41 +360,65 @@ class AcademicYearPromotionService:
             self.logger.error(f"创建新学年结构失败: {str(e)}")
             return {'success': False, 'error': str(e)}
     
-    def _generate_unique_class_code(self, new_year: str, grade_code: str, original_code: str) -> str:
-        """为新学年生成唯一的班级编码"""
+    def _generate_unique_class_code(self, new_year: str, new_grade_code: str, original_code: str) -> str:
+        """
+        为新学年生成班级编码
+        
+        V1编码规则：年级编码(2位) + 班级序号(3位)
+        例如：11011 = 年级11（一年级）+ 班级序号011
+        升级后：12011 = 年级12（二年级）+ 班级序号011
+        
+        Args:
+            new_year: 新学年（未使用，保留兼容性）
+            new_grade_code: 新年级编码（如 "12"）
+            original_code: 原班级编码（如 "11011"）
+        
+        Returns:
+            新班级编码（如 "12011"）
+        """
         try:
-            # 方案1: 使用学年前缀 + 原编码
-            year_prefix = new_year.split('-')[0][-2:]  # 取学年开始年份的后两位
-            new_code = f"{year_prefix}{grade_code}{original_code}"
+            # 从原班级编码中提取班级序号
+            # 原编码格式: 年级编码(2位) + 班级序号(3位)
+            if len(original_code) >= 5:
+                # 取后3位作为班级序号
+                class_number = original_code[-3:]
+            else:
+                # 如果格式不对，使用整个编码作为序号
+                class_number = original_code
             
-            # 检查是否已存在
+            # 生成新编码：新年级编码 + 原班级序号
+            new_code = f"{new_grade_code}{class_number}"
+            
+            # 检查是否已存在（同一学年内不应重复）
             existing = self.db.execute(text("""
-                SELECT COUNT(*) FROM classes WHERE class_code = :code
-            """), {'code': new_code}).scalar()
+                SELECT COUNT(*) FROM classes 
+                WHERE class_code = :code AND academic_year = :year
+            """), {'code': new_code, 'year': new_year}).scalar()
             
             if existing == 0:
                 return new_code
             
-            # 方案2: 如果冲突，添加序号
+            # 如果冲突，添加序号后缀
             for i in range(1, 100):
-                new_code = f"{year_prefix}{grade_code}{original_code}{i:02d}"
+                new_code_with_suffix = f"{new_grade_code}{class_number}{i:02d}"
                 existing = self.db.execute(text("""
-                    SELECT COUNT(*) FROM classes WHERE class_code = :code
-                """), {'code': new_code}).scalar()
+                    SELECT COUNT(*) FROM classes 
+                    WHERE class_code = :code AND academic_year = :year
+                """), {'code': new_code_with_suffix, 'year': new_year}).scalar()
                 
                 if existing == 0:
-                    return new_code
+                    return new_code_with_suffix
             
-            # 方案3: 最后的备选方案
+            # 最后的备选方案
             import time
             timestamp = str(int(time.time()))[-4:]
-            return f"{year_prefix}{grade_code}{timestamp}"
+            return f"{new_grade_code}{timestamp}"
             
         except Exception as e:
-            self.logger.error(f"生成唯一班级编码失败: {str(e)}")
-            # 返回一个基于时间戳的编码
+            self.logger.error(f"生成班级编码失败: {str(e)}")
+            # 返回基于时间戳的编码
             import time
-            return f"C{int(time.time())}"
+            return f"{new_grade_code}{int(time.time()) % 1000:03d}"
     
     def _create_new_class(self, new_year: str, class_name: str, class_code: str,
                          grade: str, grade_code: str, teacher_name: str = None,

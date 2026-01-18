@@ -1,0 +1,106 @@
+/* 体测数据驾驶舱样式 */
+
+.dashboard {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  padding: 24px;
+}
+
+.loadingContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 60vh;
+}
+
+/* 头部 */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  margin: 8px 0 0 0;
+  color: #8c8c8c;
+  font-size: 14px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+}
+
+/* 主内容区域 */
+.content {
+  background: transparent;
+}
+
+/* 页脚 */
+.footer {
+  margin-top: 32px;
+  padding: 20px;
+  text-align: center;
+  color: #8c8c8c;
+  font-size: 12px;
+  background: white;
+  border-radius: 12px;
+}
+
+.footer p {
+  margin: 4px 0;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .dashboard {
+    padding: 12px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .toolbar {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .title h1 {
+    font-size: 22px;
+  }
+}
+
+/* 打印样式（用于PDF导出） */
+@media print {
+  .dashboard {
+    background: white;
+    padding: 0;
+  }
+
+  .header,
+  .footer {
+    box-shadow: none;
+  }
+
+  .toolbar {
+    display: none;
+  }
+}

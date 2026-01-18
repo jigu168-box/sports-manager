@@ -1,0 +1,27 @@
+/* 体测驾驶舱滚动修复 */
+
+/* 确保Layout可以滚动 */
+.ant-layout {
+  overflow: visible !important;
+}
+
+.ant-layout-content {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: calc(100vh - 64px) !important;
+}
+
+/* 确保body可以滚动 */
+body {
+  overflow-y: auto !important;
+}
+
+#root {
+  overflow-y: auto !important;
+}
+
+/* 修复驾驶舱页面 */
+.dashboard-v2-container {
+  overflow-y: auto !important;
+  max-height: none !important;
+}

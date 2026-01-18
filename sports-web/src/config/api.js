@@ -38,8 +38,8 @@ export const API_ENDPOINTS = {
   
   // 学生管理端点 (V2)
   STUDENTS: {
-    LIST: '/academic/students/',
-    CREATE: '/academic/students/',
+    LIST: '/academic/students',
+    CREATE: '/academic/students',
     UPDATE: '/academic/students/{id}',
     DELETE: '/academic/students/{id}',
     BATCH_IMPORT: '/academic/students/batch-import',
@@ -49,8 +49,8 @@ export const API_ENDPOINTS = {
   
   // 班级管理端点 (V2)
   CLASSES: {
-    LIST: '/academic/classes/',
-    CREATE: '/academic/classes/',
+    LIST: '/academic/classes',
+    CREATE: '/academic/classes',
     UPDATE: '/academic/classes/{id}',
     DELETE: '/academic/classes/{id}',
     DELETE_ALL: '/academic/classes/deleteAll',
@@ -60,8 +60,8 @@ export const API_ENDPOINTS = {
   
   // 体测管理端点 (V2)
   SPORTS_TESTS: {
-    LIST: '/sports/tests/',
-    CREATE: '/sports/tests/',
+    LIST: '/sports/tests',
+    CREATE: '/sports/tests',
     UPDATE: '/sports/tests/{id}',
     DELETE: '/sports/tests/{id}',
     BATCH_IMPORT: '/sports/tests/batch-import',

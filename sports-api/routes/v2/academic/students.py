@@ -40,14 +40,30 @@ def enhance_student_response(db: Session, student):
         StudentClassRelation.is_current == 1
     ).first()
     
-    # 构建基础学生数据
+    # 将枚举值转换为字符串的辅助函数
+    def enum_to_str(value):
+        if value is None:
+            return None
+        if hasattr(value, 'value'):
+            return value.value
+        return str(value)
+    
+    # 将日期转换为ISO格式字符串的辅助函数
+    def date_to_str(value):
+        if value is None:
+            return None
+        if hasattr(value, 'isoformat'):
+            return value.isoformat()
+        return str(value)
+    
+    # 构建基础学生数据 - 确保所有枚举值都转换为字符串
     student_dict = {
         "id": student.id,
         "student_no": student.student_no,
         "name": student.real_name,
         "real_name": student.real_name,
-        "gender": student.gender,
-        "birth_date": student.birth_date,
+        "gender": enum_to_str(student.gender),
+        "birth_date": date_to_str(student.birth_date),
         "ethnicity": student.ethnicity,
         "id_card": student.id_card,
         "education_id": student.education_id,
@@ -55,11 +71,11 @@ def enhance_student_response(db: Session, student):
         "health_status": student.health_status,
         "allergy_info": student.allergy_info,
         "special_notes": student.special_notes,
-        "status": student.status,
-        "enrollment_date": student.enrollment_date,
-        "graduation_date": student.graduation_date,
-        "created_at": student.created_at,
-        "updated_at": student.updated_at,
+        "status": enum_to_str(student.status),
+        "enrollment_date": date_to_str(student.enrollment_date),
+        "graduation_date": date_to_str(student.graduation_date),
+        "created_at": date_to_str(student.created_at),
+        "updated_at": date_to_str(student.updated_at),
         
         # 添加班级信息
         "class_id": None,
@@ -88,7 +104,7 @@ def enhance_student_response(db: Session, student):
 # 创建路由器
 router = APIRouter()
 
-@router.get("/", response_model=dict)
+@router.get("", response_model=dict)
 async def get_students(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(10, ge=1, le=500, description="每页数量"),
@@ -106,10 +122,14 @@ async def get_students(
     grade_codes: Optional[str] = Query(None, description="多个年级编号，逗号分隔"),
     class_codes: Optional[str] = Query(None, description="多个班级编号，逗号分隔"),
     
+    # 学年筛选
+    academic_year: Optional[str] = Query(None, description="学年，如2025-2026"),
+    
     # 其他过滤参数
     gender: Optional[GenderEnum] = Query(None, description="性别"),
     status: Optional[StatusEnum] = Query(None, description="状态"),
     ethnicity: Optional[str] = Query(None, description="民族"),
+    physical_test_status: Optional[str] = Query(None, description="体测状态: tested, untested"),
     db: Session = Depends(get_db)
 ):
     """获取学生列表"""
@@ -207,6 +227,35 @@ async def get_students(
             ).subquery()
             query = query.filter(models.Student.id.in_(student_ids))
         
+        # 学年筛选 - 根据学生-班级关联的学年过滤
+        if academic_year:
+            student_ids_by_year = db.query(StudentClassRelation.student_id).filter(
+                StudentClassRelation.academic_year == academic_year,
+                StudentClassRelation.is_current == 1
+            ).subquery()
+            query = query.filter(models.Student.id.in_(student_ids_by_year))
+        
+        if physical_test_status:
+            # 获取有体测记录的学生ID
+            # 获取当前年份
+            current_year = date.today().year
+            # 如果当前是下半年(9月后)，则是当前年份；上半年则是去年
+            if date.today().month < 9:
+                academic_year_start = date(current_year - 1, 9, 1)
+            else:
+                academic_year_start = date(current_year, 9, 1)
+                
+            test_student_ids = db.query(models.PhysicalTest.student_id).filter(
+                models.PhysicalTest.test_date >= academic_year_start
+            ).distinct().subquery()
+            
+            if physical_test_status == 'untested':
+                # 筛选未测学生(ID不在体测表中的)
+                query = query.filter(models.Student.id.notin_(test_student_ids))
+            elif physical_test_status == 'tested':
+                # 筛选已测学生
+                query = query.filter(models.Student.id.in_(test_student_ids))
+
         total = query.count()
         students = query.offset((page - 1) * page_size).limit(page_size).all()
         
@@ -291,7 +340,7 @@ async def get_student_statistics(
             (StudentClassRelation.is_current == 1)
         ).filter(StudentClassRelation.student_id.is_(None)).count()
         
-        # 格式化返回数据
+        # 格式化返回数据 - 确保所有键都是字符串类型
         statistics = {
             "total": total_students,
             "gradeStats": {
@@ -302,21 +351,26 @@ async def get_student_statistics(
                 for grade_code, grade_name, count in grade_stats
             },
             "classStats": {
-                class_code: {
+                str(class_code): {
                     "name": class_name,
-                    "grade_code": grade_code,
+                    "grade_code": str(grade_code) if grade_code else None,
                     "count": count
                 }
-                for class_code, class_name, grade_code, count in class_stats
+                for class_code, class_name, grade_code, count in class_stats if class_code
             },
             "genderStats": {
-                gender: count for gender, count in gender_stats if gender
+                # 将枚举值转换为字符串
+                (gender.value if hasattr(gender, 'value') else str(gender)): count 
+                for gender, count in gender_stats if gender
             },
             "ethnicityStats": {
-                ethnicity: count for ethnicity, count in ethnicity_stats if ethnicity
+                str(ethnicity): count 
+                for ethnicity, count in ethnicity_stats if ethnicity
             },
             "statusStats": {
-                status: count for status, count in status_stats if status
+                # 将枚举值转换为字符串
+                (status.value if hasattr(status, 'value') else str(status)): count 
+                for status, count in status_stats if status
             },
             "unassignedCount": unassigned_students
         }
@@ -329,6 +383,104 @@ async def get_student_statistics(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"获取学生统计信息失败: {str(e)}")
+
+# 导出接口 - 必须在 /{student_id} 之前定义
+@router.get("/export", response_model=dict)
+async def export_students(
+    format: str = Query("excel", description="导出格式"),
+    grade: Optional[str] = Query(None, description="年级过滤"),
+    class_code: Optional[str] = Query(None, description="班级编号过滤"),
+    db: Session = Depends(get_db)
+):
+    """导出学生数据"""
+    try:
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        # 构建查询 - 获取所有学生
+        query = db.query(models.Student)
+        
+        # 应用过滤条件（只有在明确指定了过滤条件时才过滤）
+        if grade or class_code:
+            class_ids_subquery = db.query(Class.id)
+            if grade:
+                class_ids_subquery = class_ids_subquery.filter(Class.grade == grade)
+            if class_code:
+                class_ids_subquery = class_ids_subquery.filter(Class.class_code == class_code)
+            class_ids_subquery = class_ids_subquery.subquery()
+            
+            student_ids = db.query(StudentClassRelation.student_id).filter(
+                StudentClassRelation.class_id.in_(class_ids_subquery),
+                StudentClassRelation.is_current == 1
+            ).subquery()
+            query = query.filter(models.Student.id.in_(student_ids))
+        
+        students = query.all()
+        logger.info(f"导出学生数据：共找到 {len(students)} 名学生")
+        
+        # 民族名称到编码的映射（不带前导零）
+        ethnicity_code_map = {
+            '汉族': '1', '蒙古族': '2', '回族': '3', '藏族': '4', '维吾尔族': '5',
+            '苗族': '6', '彝族': '7', '壮族': '8', '布依族': '9', '朝鲜族': '10',
+            '满族': '11', '侗族': '12', '瑶族': '13', '白族': '14', '土家族': '15',
+            '哈尼族': '16', '哈萨克族': '17', '傣族': '18', '黎族': '19', '傈僳族': '20',
+            '佤族': '21', '畲族': '22', '高山族': '23', '拉祜族': '24', '水族': '25',
+            '东乡族': '26', '纳西族': '27', '景颇族': '28', '柯尔克孜族': '29', '土族': '30',
+            '达斡尔族': '31', '仫佬族': '32', '羌族': '33', '布朗族': '34', '撒拉族': '35',
+            '毛南族': '36', '仡佬族': '37', '锡伯族': '38', '阿昌族': '39', '普米族': '40',
+            '塔吉克族': '41', '怒族': '42', '乌孜别克族': '43', '俄罗斯族': '44', '鄂温克族': '45',
+            '德昂族': '46', '保安族': '47', '裕固族': '48', '京族': '49', '塔塔尔族': '50',
+            '独龙族': '51', '鄂伦春族': '52', '赫哲族': '53', '门巴族': '54', '珞巴族': '55',
+            '基诺族': '56'
+        }
+        
+        # 转换为导出格式
+        export_data = []
+        for student in students:
+            # 获取学生的班级信息
+            current_relation = db.query(StudentClassRelation).join(Class).filter(
+                StudentClassRelation.student_id == student.id,
+                StudentClassRelation.is_current == 1
+            ).first()
+            
+            class_obj = None
+            if current_relation:
+                class_obj = db.query(Class).filter(Class.id == current_relation.class_id).first()
+            
+            # 获取民族编码
+            ethnicity = student.ethnicity if student.ethnicity else ''
+            ethnicity_code = ethnicity_code_map.get(ethnicity, '1')
+            
+            # 获取性别编码
+            gender_value = None
+            if student.gender:
+                gender_value = student.gender.value if hasattr(student.gender, 'value') else str(student.gender)
+            gender_code = '1' if gender_value == 'male' else '2' if gender_value == 'female' else ''
+            
+            export_data.append({
+                "grade_code": class_obj.grade_code if class_obj else "",
+                "class_code": class_obj.class_code if class_obj else "",
+                "class_name": class_obj.class_name if class_obj else "",
+                "student_no": student.student_no or "",
+                "ethnicity_code": ethnicity_code,
+                "student_name": student.real_name or "",
+                "gender_code": gender_code,
+                "birth_date": student.birth_date.isoformat() if student.birth_date else "",
+                "home_address": student.home_address or "",
+                "education_id": student.education_id or "",
+                "id_card": student.id_card or "",
+            })
+        
+        return {
+            "success": True,
+            "message": "数据导出成功",
+            "total_records": len(export_data),
+            "data": export_data
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"导出学生数据失败: {str(e)}")
+
 
 @router.get("/{student_id}", response_model=dict)
 async def get_student(student_id: int, db: Session = Depends(get_db)):
@@ -708,27 +860,390 @@ async def batch_import_students(
     current_user = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    """高性能批量导入学生 - 异步任务模式"""
+    """批量导入学生 - 优化版（异步任务+进度跟踪）"""
+    from task_manager import create_import_task, run_async_task
+    
     try:
-        # 导入任务管理器
-        from task_manager import create_import_task, run_async_task, ImportStage, update_import_progress
+        students_data = import_data.get('students', [])
+        
+        if not students_data:
+            raise HTTPException(status_code=400, detail="没有学生数据")
         
         # 创建异步任务
         task_id = create_import_task()
         
-        # 启动异步导入任务 - 修复数据库会话问题
-        run_async_task(async_batch_import_students_task, task_id, import_data)
+        print(f"🚀 创建导入任务: {task_id}, 数据量: {len(students_data)}")
+        
+        # 启动异步导入任务
+        run_async_task(optimized_batch_import_task, task_id, import_data)
         
         return {
             "success": True,
             "task_id": task_id,
-            "message": "导入任务已创建，请使用task_id查询进度"
+            "total": len(students_data),
+            "message": "导入任务已创建"
         }
         
     except Exception as e:
         error_msg = f"创建导入任务失败: {str(e)}"
         print(f"❌ {error_msg}")
         raise HTTPException(status_code=500, detail=error_msg)
+
+
+def optimized_batch_import_task(task_id: str, import_data: dict) -> dict:
+    """优化的批量导入任务 - 批量操作减少数据库查询"""
+    import time
+    import logging
+    from task_manager import update_import_progress, ImportStage
+    
+    # 临时禁用SQLAlchemy SQL日志以提升性能
+    logging.getLogger('sqlalchemy.engine').setLevel(logging.WARNING)
+    
+    start_time = time.time()
+    db = next(get_db())
+    
+    try:
+        students_data = import_data.get('students', [])
+        import_mode = import_data.get('mode', 'incremental')
+        index_field = import_data.get('index_field', 'student_no')  # 索引字段：student_no 或 education_id
+        auto_create_classes = import_data.get('auto_create_classes', True)
+        
+        total_count = len(students_data)
+        print(f"📊 开始处理 {total_count} 条数据，模式: {import_mode}，索引字段: {index_field}")
+        
+        # 更新进度: 开始
+        update_import_progress(task_id, ImportStage.PARSING, 0, total_count, "开始解析数据...")
+        
+        # 结果统计
+        results = {
+            'total': total_count,
+            'success': 0,
+            'updated': 0,
+            'skipped': 0,
+            'errors': [],
+            'created_classes': 0,
+            'relations_created': 0
+        }
+        
+        # ===== 阶段1: 验证和格式化数据 =====
+        update_import_progress(task_id, ImportStage.VALIDATING, 0, total_count, "验证数据格式...")
+        
+        valid_students = []
+        for i, student_data in enumerate(students_data):
+            try:
+                formatted = format_student_data_fast(student_data)
+                valid_students.append(formatted)
+            except Exception as e:
+                results['errors'].append(f"行{i+1}: {str(e)}")
+            
+            if (i + 1) % 100 == 0:
+                update_import_progress(task_id, ImportStage.VALIDATING, i + 1, total_count, 
+                                      f"已验证 {i+1}/{total_count}")
+        
+        update_import_progress(task_id, ImportStage.VALIDATING, total_count, total_count, 
+                              f"验证完成: {len(valid_students)} 条有效数据")
+        
+        if not valid_students:
+            raise ValueError("没有有效数据")
+        
+        # ===== 阶段2: 批量预处理 - 一次性查询所有现有数据 =====
+        update_import_progress(task_id, ImportStage.PROCESSING_STUDENTS, 0, len(valid_students), 
+                              "预处理数据...")
+        
+        # 覆盖导入模式：先清空所有学生
+        if import_mode == 'replace':
+            print("  ⚠️ 覆盖导入模式：清空所有现有学生...")
+            update_import_progress(task_id, ImportStage.PROCESSING_STUDENTS, 0, len(valid_students), 
+                                  "清空现有学生...")
+            # 先删除所有学生-班级关联
+            db.query(StudentClassRelation).delete(synchronize_session=False)
+            # 再删除所有学生
+            deleted_count = db.query(models.Student).delete(synchronize_session=False)
+            db.commit()
+            print(f"  ✅ 已清空 {deleted_count} 个学生")
+            results['deleted'] = deleted_count
+        
+        # 一次性获取所有现有学生（根据索引字段）
+        existing_students = {}
+        if import_mode in ['incremental', 'fill_only']:
+            if index_field == 'education_id':
+                all_existing = db.query(models.Student.education_id, models.Student.id).filter(
+                    models.Student.education_id.isnot(None),
+                    models.Student.education_id != ''
+                ).all()
+                existing_students = {str(eid): sid for eid, sid in all_existing if eid}
+            else:  # student_no
+                all_existing = db.query(models.Student.student_no, models.Student.id).filter(
+                    models.Student.student_no.isnot(None),
+                    models.Student.student_no != ''
+                ).all()
+                existing_students = {str(sno): sid for sno, sid in all_existing if sno}
+        
+        # 收集所有班级编号
+        class_codes_needed = set()
+        for data in valid_students:
+            if data.get('class_code'):
+                class_codes_needed.add(data['class_code'])
+        
+        # 一次性获取所有现有班级
+        existing_classes = {}
+        if class_codes_needed:
+            all_classes = db.query(Class.class_code, Class.id).filter(
+                Class.class_code.in_(class_codes_needed)
+            ).all()
+            existing_classes = {code: cid for code, cid in all_classes}
+        
+        print(f"  预处理完成: 现有学生 {len(existing_students)}, 现有班级 {len(existing_classes)}")
+        
+        # ===== 阶段3: 创建缺失的班级 =====
+        if auto_create_classes:
+            classes_to_create = {}
+            for data in valid_students:
+                class_code = data.get('class_code')
+                if class_code and class_code not in existing_classes and class_code not in classes_to_create:
+                    classes_to_create[class_code] = {
+                        'class_name': data.get('class_name'),
+                        'grade_code': data.get('grade_code'),
+                        'grade_name': data.get('grade_name')
+                    }
+            
+            if classes_to_create:
+                update_import_progress(task_id, ImportStage.CREATING_CLASSES, 0, len(classes_to_create),
+                                      f"创建 {len(classes_to_create)} 个班级...")
+                
+                for i, (class_code, info) in enumerate(classes_to_create.items()):
+                    try:
+                        class_id = create_or_get_class(db, class_code, 
+                                                       info.get('class_name'),
+                                                       info.get('grade_code'),
+                                                       info.get('grade_name'))
+                        if class_id:
+                            existing_classes[class_code] = class_id
+                            results['created_classes'] += 1
+                    except Exception as e:
+                        print(f"  创建班级失败 {class_code}: {e}")
+                    
+                    if (i + 1) % 5 == 0:
+                        update_import_progress(task_id, ImportStage.CREATING_CLASSES, i + 1, 
+                                              len(classes_to_create), f"已创建 {i+1} 个班级")
+                
+                db.commit()
+                print(f"  ✅ 班级创建完成: {results['created_classes']} 个")
+        
+        # ===== 阶段4: 批量创建学生（优化版 - 真正的批量插入） =====
+        update_import_progress(task_id, ImportStage.PROCESSING_STUDENTS, 0, len(valid_students),
+                              "创建学生记录...")
+        
+        student_class_mapping = []  # [(student_no, class_code), ...]
+        students_to_insert = []  # 待批量插入的学生对象
+        
+        for i, data in enumerate(valid_students):
+            # 根据索引字段获取标识值
+            if index_field == 'education_id':
+                index_value = str(data.get('education_id', '')) if data.get('education_id') else ''
+            else:
+                index_value = str(data.get('student_no', '')) if data.get('student_no') else ''
+            
+            class_code = data.get('class_code')
+            
+            # 增量导入模式：跳过已存在的学生
+            if import_mode == 'incremental' and index_value and index_value in existing_students:
+                results['skipped'] += 1
+                # 但仍需要建立关联
+                if class_code:
+                    student_class_mapping.append((index_value, class_code, index_field))
+                continue
+            
+            # 填充数据模式：只更新已存在学生的空字段
+            if import_mode == 'fill_only':
+                if index_value and index_value in existing_students:
+                    # 获取现有学生数据
+                    try:
+                        student_id = existing_students[index_value]
+                        existing_student = db.query(models.Student).filter(
+                            models.Student.id == student_id
+                        ).first()
+                        
+                        if existing_student:
+                            # 只填充空字段
+                            invalid_fields = {'class_code', 'origin', 'grade_code', 'grade_name', 'class_name'}
+                            fill_data = {}
+                            for k, v in data.items():
+                                if k in invalid_fields:
+                                    continue
+                                if v is not None and v != '':
+                                    # 检查现有值是否为空
+                                    existing_value = getattr(existing_student, k, None)
+                                    if existing_value is None or existing_value == '':
+                                        fill_data[k] = v
+                            
+                            # 调试日志
+                            if results['updated'] < 3:
+                                print(f"  📝 填充数据 {existing_student.real_name}: data={data}, fill_data={fill_data}")
+                            
+                            if fill_data:
+                                db.query(models.Student).filter(
+                                    models.Student.id == student_id
+                                ).update(fill_data, synchronize_session=False)
+                                results['updated'] += 1
+                            else:
+                                results['skipped'] += 1  # 没有需要填充的字段
+                            
+                            if class_code:
+                                student_class_mapping.append((index_value, class_code, index_field))
+                    except Exception as e:
+                        results['errors'].append(f"填充失败 {index_value}: {str(e)}")
+                else:
+                    # 学生不存在，跳过（不创建）
+                    results['skipped'] += 1
+                continue
+            
+            # 准备新学生数据（不立即插入）- 用于增量导入和覆盖导入
+            try:
+                # 移除非Student模型字段
+                invalid_fields = {'class_code', 'origin', 'grade_code', 'grade_name', 'class_name'}
+                student_data = {k: v for k, v in data.items() if k not in invalid_fields}
+                
+                # 确保必填字段存在
+                from datetime import date as date_type
+                if 'enrollment_date' not in student_data:
+                    student_data['enrollment_date'] = date_type.today()
+                if 'status' not in student_data:
+                    student_data['status'] = 'active'
+                
+                new_student = models.Student(**student_data)
+                students_to_insert.append(new_student)
+                
+                if class_code and index_value:
+                    student_class_mapping.append((index_value, class_code, index_field))
+                    
+            except Exception as e:
+                results['errors'].append(f"创建失败 {data.get('real_name')}: {str(e)}")
+            
+            # 每200条更新一次进度，并提交更新
+            if (i + 1) % 200 == 0:
+                db.commit()  # 定期提交更新
+                update_import_progress(task_id, ImportStage.PROCESSING_STUDENTS, i + 1, 
+                                      len(valid_students), 
+                                      f"已处理 {i+1}/{len(valid_students)} 个学生")
+        
+        # 提交填充数据模式的更新
+        if import_mode == 'fill_only':
+            db.commit()
+            print(f"  ✅ 填充数据完成: 更新 {results['updated']}, 跳过 {results['skipped']}")
+        
+        # 批量插入所有新学生（一次性批量添加，单次提交）
+        if students_to_insert:
+            print(f"  📦 批量插入 {len(students_to_insert)} 个学生...")
+            
+            # 一次性添加所有学生到session
+            db.add_all(students_to_insert)
+            db.commit()
+            
+            update_import_progress(task_id, ImportStage.PROCESSING_STUDENTS, 
+                                  len(students_to_insert), len(students_to_insert),
+                                  f"已插入 {len(students_to_insert)} 个学生")
+            
+            # 重新查询获取所有新插入学生的ID（根据索引字段）
+            if index_field == 'education_id':
+                new_index_values = [s.education_id for s in students_to_insert if s.education_id]
+                if new_index_values:
+                    new_students = db.query(models.Student.education_id, models.Student.id).filter(
+                        models.Student.education_id.in_(new_index_values)
+                    ).all()
+                    for idx_val, sid in new_students:
+                        existing_students[str(idx_val)] = sid
+            else:
+                new_student_nos = [s.student_no for s in students_to_insert if s.student_no]
+                if new_student_nos:
+                    new_students = db.query(models.Student.student_no, models.Student.id).filter(
+                        models.Student.student_no.in_(new_student_nos)
+                    ).all()
+                    for sno, sid in new_students:
+                        existing_students[str(sno)] = sid
+            
+            results['success'] = len(students_to_insert)
+        
+        print(f"  ✅ 学生处理完成: 创建 {results['success']}, 更新 {results['updated']}, 跳过 {results['skipped']}")
+        
+        # ===== 阶段5: 批量建立关联（一次性批量插入） =====
+        if auto_create_classes and student_class_mapping:
+            update_import_progress(task_id, ImportStage.BUILDING_RELATIONS, 0, 
+                                  len(student_class_mapping), "建立学生-班级关联...")
+            
+            # 一次性获取所有现有关联
+            student_ids = [existing_students.get(str(idx_val)) for idx_val, _, _ in student_class_mapping if str(idx_val) in existing_students]
+            existing_relations = set()
+            if student_ids:
+                relations = db.query(
+                    StudentClassRelation.student_id, 
+                    StudentClassRelation.class_id
+                ).filter(
+                    StudentClassRelation.student_id.in_(student_ids),
+                    StudentClassRelation.is_current == 1
+                ).all()
+                existing_relations = {(r[0], r[1]) for r in relations}
+            
+            # 准备批量创建关联
+            from datetime import date
+            relations_to_insert = []
+            
+            for index_value, class_code, idx_field in student_class_mapping:
+                student_id = existing_students.get(str(index_value))
+                class_id = existing_classes.get(class_code)
+                
+                if not student_id or not class_id:
+                    continue
+                
+                if (student_id, class_id) in existing_relations:
+                    continue
+                
+                relations_to_insert.append(StudentClassRelation(
+                    student_id=student_id,
+                    class_id=class_id,
+                    academic_year="2024",
+                    status='active',
+                    is_current=1,
+                    join_date=date.today()
+                ))
+            
+            # 批量插入所有关联（一次性批量添加，单次提交）
+            if relations_to_insert:
+                print(f"  📦 批量插入 {len(relations_to_insert)} 个关联...")
+                
+                db.add_all(relations_to_insert)
+                db.commit()
+                results['relations_created'] = len(relations_to_insert)
+                
+                update_import_progress(task_id, ImportStage.BUILDING_RELATIONS, 
+                                      len(relations_to_insert), len(relations_to_insert),
+                                      f"已建立 {len(relations_to_insert)} 个关联")
+            
+            print(f"  ✅ 关联建立完成: {results['relations_created']} 个")
+        
+        # ===== 完成 =====
+        processing_time = time.time() - start_time
+        results['processing_time'] = round(processing_time, 2)
+        results['message'] = (
+            f"导入完成！创建 {results['success']} 个学生，"
+            f"更新 {results['updated']} 个，跳过 {results['skipped']} 个，"
+            f"创建 {results['created_classes']} 个班级，"
+            f"建立 {results['relations_created']} 个关联 "
+            f"(用时 {processing_time:.1f}s)"
+        )
+        
+        print(f"🎉 {results['message']}")
+        return results
+        
+    except Exception as e:
+        db.rollback()
+        import traceback
+        traceback.print_exc()
+        raise e
+    finally:
+        db.close()
+        # 恢复SQLAlchemy日志级别
+        logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
 @router.get("/import-status/{task_id}", response_model=dict)
 async def get_import_status(
@@ -832,8 +1347,9 @@ def async_batch_import_students_task(
             ).all()
             existing_students_map = {student_no: student_id for student_no, student_id in existing_students}
         
-        # 收集需要创建的班级信息
-        classes_to_create = set()
+        # 收集需要创建的班级信息 - 使用字典存储完整班级信息
+        # 格式: {class_code: {class_name, grade_code, grade_name}}
+        classes_to_create = {}
         
         # 分批处理学生数据
         for batch_start in range(0, len(valid_students), BATCH_SIZE):
@@ -869,9 +1385,15 @@ def async_batch_import_students_task(
                     if formatted_data.get('student_no'):
                         existing_students_map[formatted_data['student_no']] = new_student.id
                     
-                    # 收集班级信息
+                    # 收集班级信息 - 保存完整的班级信息（直接映射优先）
                     if auto_create_classes and formatted_data.get('class_code'):
-                        classes_to_create.add(formatted_data['class_code'])
+                        class_code = formatted_data['class_code']
+                        if class_code not in classes_to_create:
+                            classes_to_create[class_code] = {
+                                'class_name': formatted_data.get('class_name'),
+                                'grade_code': formatted_data.get('grade_code'),
+                                'grade_name': formatted_data.get('grade_name')
+                            }
                     
                     results['success'] += 1
                     
@@ -901,15 +1423,22 @@ def async_batch_import_students_task(
                 db.rollback()
                 print(f"⚠️  批次提交失败: {str(e)}")
         
-        # 阶段4: 创建班级
+        # 阶段4: 创建班级 - 使用完整班级信息（直接映射优先）
         if auto_create_classes and classes_to_create:
             update_import_progress(task_id, ImportStage.CREATING_CLASSES, 0, len(classes_to_create),
                                  f"开始创建 {len(classes_to_create)} 个班级...")
             
             created_classes = 0
-            for i, class_code in enumerate(classes_to_create):
+            for i, (class_code, class_info) in enumerate(classes_to_create.items()):
                 try:
-                    class_id = create_or_get_class_from_class_code(db, class_code)
+                    # 使用完整的班级信息创建班级（直接映射优先，V1解析补充）
+                    class_id = create_or_get_class(
+                        db, 
+                        class_code,
+                        class_info.get('class_name'),
+                        class_info.get('grade_code'),
+                        class_info.get('grade_name')
+                    )
                     if class_id:
                         created_classes += 1
                     
@@ -1066,29 +1595,40 @@ def async_batch_import_students_task(
             print(f"🔒 数据库会话已关闭")
         except:
             pass
+
 def format_student_data_fast(student_data: dict) -> dict:
-    """快速格式化学生数据 - 优化性能，支持直接字段映射和反向转换，包含身份证号自动提取"""
+    """
+    格式化学生数据 - 第一性原则版本
+    
+    处理逻辑：
+    1. 优先级1：直接使用Excel中已有的字段值（一对一映射）
+    2. 优先级2：如果字段缺失，从V1编码解析补充
+       - 班级编号 → 解析出年级编号、班级名称
+       - 学籍号 → 提取身份证号 → 解析出生日期、性别、籍贯
+    3. 优先级3：使用默认值
+    """
     formatted_data = {}
     
-    # 高效字段映射
+    # ========== 第一步：直接字段映射（一对一对应） ==========
     field_mappings = [
-        ('real_name', ['real_name', '姓名']),
+        # 基本信息
+        ('real_name', ['real_name', '姓名', '学生姓名']),
         ('student_no', ['student_no', '学籍号', '全国学籍号']),
         ('education_id', ['education_id', '教育ID']),
+        ('id_card', ['id_card', '身份证号', '身份证']),
         ('gender', ['gender', '性别']),
-        ('birth_date', ['birth_date', '出生日期']),
+        ('birth_date', ['birth_date', '出生日期', '生日']),
         ('ethnicity', ['ethnicity', '民族', '民族代码']),
-        ('home_address', ['home_address', '家庭住址']),
-        ('id_card', ['id_card', '身份证号']),
-        ('origin', ['origin', '学生来源']),
-        # 班级相关字段 - 支持多种格式
+        ('home_address', ['home_address', '家庭住址', '地址']),
+        ('origin', ['origin', '学生来源', '籍贯']),
+        # 班级相关字段 - 直接映射
         ('grade_code', ['grade_code', '年级编号']),
         ('class_code', ['class_code', '班级编号']),
         ('class_name', ['class_name', '班级名称']),
         ('grade_name', ['grade_name', '年级名称', '年级'])
     ]
     
-    # 快速字段提取
+    # 直接提取字段值
     for field_name, field_keys in field_mappings:
         value = None
         for key in field_keys:
@@ -1101,256 +1641,257 @@ def format_student_data_fast(student_data: dict) -> dict:
             if value_str and value_str.lower() != 'nan':
                 formatted_data[field_name] = value_str
     
-    # 身份证号自动提取和填充
-    if formatted_data.get('student_no') and not formatted_data.get('id_card'):
+    # ========== 第二步：V1编码补充（仅在字段缺失时） ==========
+    
+    # 2.1 从学籍号提取身份证号及相关信息
+    if formatted_data.get('student_no'):
         student_no = formatted_data['student_no']
+        
         # 检查是否是G+身份证号格式
-        if student_no.startswith('G') and len(student_no) == 19:
+        if student_no.upper().startswith('G') and len(student_no) == 19:
             id_card = student_no[1:]  # 去掉G，得到身份证号
-            print(f"  🆔 从学籍号提取身份证号: {student_no} → {id_card}")
             
+            # 如果没有身份证号，从学籍号提取
+            if not formatted_data.get('id_card'):
+                formatted_data['id_card'] = id_card
+            
+            # 从身份证号解析其他信息（仅填充缺失字段）
             try:
-                # 导入身份证工具类
                 import sys
                 import os
                 current_dir = os.path.dirname(os.path.abspath(__file__))
                 backend_dir = os.path.join(current_dir, '..', '..')
-                sys.path.insert(0, backend_dir)
+                if backend_dir not in sys.path:
+                    sys.path.insert(0, backend_dir)
                 
                 from utils.id_card_utils import IDCardUtils
                 
-                # 验证身份证号有效性
-                if IDCardUtils.validate_id_card(id_card):
-                    formatted_data['id_card'] = id_card
-                    print(f"  ✅ 身份证号验证通过: {id_card}")
+                info = IDCardUtils.parse_id_card(id_card)
+                
+                if info.is_valid:
+                    # 仅在字段缺失时填充
+                    if not formatted_data.get('birth_date') and info.birth_date:
+                        formatted_data['birth_date'] = info.birth_date
                     
-                    # 自动填充其他信息（如果没有提供）
-                    auto_filled_data = IDCardUtils.auto_fill_student_info(formatted_data, id_card)
-                    formatted_data.update(auto_filled_data)
+                    if not formatted_data.get('gender') and info.gender:
+                        formatted_data['gender'] = info.gender
                     
-                    # 提取的信息日志
-                    info = IDCardUtils.parse_id_card(id_card)
-                    if info.is_valid:
-                        print(f"  📋 自动填充信息: 出生日期={info.birth_date}, 性别={'男' if info.gender == 'male' else '女'}, 籍贯={info.province}")
-                else:
-                    # 即使验证失败，也保存提取的身份证号（可能是测试数据）
-                    formatted_data['id_card'] = id_card
-                    print(f"  ⚠️  身份证号验证失败，但已保存: {id_card}")
+                    if not formatted_data.get('origin') and info.province:
+                        formatted_data['origin'] = info.province
                     
             except Exception as e:
-                print(f"  ❌ 身份证号处理异常: {str(e)}")
-                # 即使身份证处理失败，也保存提取的身份证号
-                formatted_data['id_card'] = id_card
+                pass  # 静默处理异常
     
-    # 智能年级编号处理
-    if 'grade_name' in formatted_data and 'grade_code' not in formatted_data:
-        # 如果有年级名称但没有年级编号，进行反向转换
-        grade_name = formatted_data['grade_name']
-        grade_code = generate_grade_code_from_name(grade_name)
-        formatted_data['grade_code'] = grade_code
-        print(f"  🔄 年级名称转换: '{grade_name}' → 年级编号 '{grade_code}'")
+    # 2.2 从班级编号(V1编码)解析班级信息
+    if formatted_data.get('class_code'):
+        class_code = formatted_data['class_code']
+        
+        # 检查是否是V1编码格式（5位数字）
+        if len(class_code) == 5 and class_code.isdigit():
+            try:
+                import re
+                # V1编码格式: X-X-0-X-X (学段-年级-分隔符-校区-班级)
+                match = re.match(r'^(\d)(\d)0(\d)(\d)$', class_code)
+                
+                if match:
+                    segment = int(match.group(1))  # 学段
+                    grade_level = int(match.group(2))  # 年级
+                    campus_code = match.group(3)  # 校区
+                    class_number = int(match.group(4))  # 班级序号
+                    
+                    # 学段映射
+                    SEGMENT_MAP = {
+                        1: {"name": "小学", "grades": {1: "一年级", 2: "二年级", 3: "三年级", 4: "四年级", 5: "五年级", 6: "六年级"}},
+                        2: {"name": "初中", "grades": {1: "七年级", 2: "八年级", 3: "九年级"}},
+                        3: {"name": "高中", "grades": {1: "高一", 2: "高二", 3: "高三"}}
+                    }
+                    
+                    # 校区映射
+                    CAMPUS_MAP = {"1": "主校区", "2": "分校区", "3": "新校区", "4": "东校区", "5": "西校区"}
+                    
+                    if segment in SEGMENT_MAP and grade_level in SEGMENT_MAP[segment]["grades"]:
+                        # 仅在字段缺失时填充
+                        if not formatted_data.get('grade_code'):
+                            formatted_data['grade_code'] = f"{segment}{grade_level}"
+                        
+                        if not formatted_data.get('grade_name'):
+                            formatted_data['grade_name'] = SEGMENT_MAP[segment]["grades"][grade_level]
+                        
+                        if not formatted_data.get('class_name'):
+                            campus_name = CAMPUS_MAP.get(campus_code, f"校区{campus_code}")
+                            formatted_data['class_name'] = f"{campus_name}{class_number}班"
+                            
+            except Exception as e:
+                pass  # 静默处理异常
     
-    elif 'grade_code' in formatted_data and 'grade_name' not in formatted_data:
-        # 如果有年级编号但没有年级名称，进行正向转换
+    # 2.3 年级编号与年级名称互补
+    GRADE_CODE_MAP = {
+        "11": "一年级", "12": "二年级", "13": "三年级", "14": "四年级", "15": "五年级", "16": "六年级",
+        "21": "七年级", "22": "八年级", "23": "九年级",
+        "31": "高一", "32": "高二", "33": "高三"
+    }
+    GRADE_NAME_MAP = {v: k for k, v in GRADE_CODE_MAP.items()}  # 反向映射
+    
+    if formatted_data.get('grade_code') and not formatted_data.get('grade_name'):
         grade_code = formatted_data['grade_code']
-        # 检查是否是年级名称格式（包含中文）
-        if any('\u4e00' <= char <= '\u9fff' for char in grade_code):
-            # 这实际上是年级名称，需要转换
-            actual_grade_code = generate_grade_code_from_name(grade_code)
-            formatted_data['grade_code'] = actual_grade_code
-            formatted_data['grade_name'] = grade_code  # 原值作为年级名称
-            print(f"  🔄 年级字段修正: '{grade_code}' → 年级编号 '{actual_grade_code}', 年级名称 '{grade_code}'")
-        else:
-            # 确实是年级编号，生成年级名称
-            grade_name = generate_grade_name_from_code(grade_code)
-            formatted_data['grade_name'] = grade_name
+        if grade_code in GRADE_CODE_MAP:
+            formatted_data['grade_name'] = GRADE_CODE_MAP[grade_code]
     
-    # 快速数据转换
+    elif formatted_data.get('grade_name') and not formatted_data.get('grade_code'):
+        grade_name = formatted_data['grade_name']
+        if grade_name in GRADE_NAME_MAP:
+            formatted_data['grade_code'] = GRADE_NAME_MAP[grade_name]
+    
+    # ========== 第三步：数据格式转换 ==========
+    
+    # 出生日期转换 - 确保是Python date对象
+    if 'birth_date' in formatted_data:
+        from datetime import date, datetime
+        birth_date_value = formatted_data['birth_date']
+        if isinstance(birth_date_value, str):
+            try:
+                # 尝试多种日期格式
+                for fmt in ['%Y-%m-%d', '%Y/%m/%d', '%Y%m%d', '%d/%m/%Y', '%m/%d/%Y']:
+                    try:
+                        formatted_data['birth_date'] = datetime.strptime(birth_date_value, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+                else:
+                    # 如果所有格式都失败，删除该字段
+                    print(f"  ⚠️  无法解析出生日期: {birth_date_value}")
+                    del formatted_data['birth_date']
+            except Exception as e:
+                print(f"  ⚠️  出生日期转换失败: {e}")
+                del formatted_data['birth_date']
+        elif isinstance(birth_date_value, datetime):
+            formatted_data['birth_date'] = birth_date_value.date()
+        elif not isinstance(birth_date_value, date):
+            # 如果不是date对象，删除该字段
+            del formatted_data['birth_date']
+    
+    # 性别转换
     if 'gender' in formatted_data:
-        gender_value = formatted_data['gender'].lower()
+        gender_value = str(formatted_data['gender']).lower()
         if gender_value in ['男', 'm', 'male', '1']:
             formatted_data['gender'] = 'male'
-        elif gender_value in ['女', 'f', 'female', '2']:
+        elif gender_value in ['女', 'f', 'female', '2', '0']:
             formatted_data['gender'] = 'female'
-        else:
-            formatted_data['gender'] = 'male'  # 默认值
+        # 如果已经是 male/female 则保持不变
     
+    # 民族代码转换
     if 'ethnicity' in formatted_data:
-        ethnicity_value = formatted_data['ethnicity']
-        # 快速民族代码转换
+        ethnicity_value = str(formatted_data['ethnicity'])
         ethnicity_map = {
-            '1': '汉族', '01': '汉族', '2': '蒙古族', '02': '蒙古族',
-            '3': '回族', '03': '回族', '10': '朝鲜族', '11': '满族',
-            '12': '侗族', '13': '瑶族', '15': '土家族', '37': '仡佬族'
+            '1': '汉族', '01': '汉族', 
+            '2': '蒙古族', '02': '蒙古族',
+            '3': '回族', '03': '回族', 
+            '4': '藏族', '04': '藏族',
+            '5': '维吾尔族', '05': '维吾尔族',
+            '6': '苗族', '06': '苗族',
+            '7': '彝族', '07': '彝族',
+            '8': '壮族', '08': '壮族',
+            '9': '布依族', '09': '布依族',
+            '10': '朝鲜族', '11': '满族',
+            '12': '侗族', '13': '瑶族',
+            '14': '白族', '15': '土家族',
+            '16': '哈尼族', '17': '哈萨克族',
+            '18': '傣族', '19': '黎族',
+            '20': '傈僳族', '37': '仡佬族'
         }
         formatted_data['ethnicity'] = ethnicity_map.get(ethnicity_value, ethnicity_value)
+    
+    # ========== 第四步：必填字段验证和默认值 ==========
     
     # 必填字段验证
     if 'real_name' not in formatted_data:
         raise ValueError("缺少必填字段：姓名")
     
-    # 设置默认值
+    # 设置默认值（仅在字段完全缺失时）
     formatted_data.setdefault('gender', 'male')
     formatted_data.setdefault('ethnicity', '汉族')
     formatted_data.setdefault('status', 'active')
     
-    # 设置默认出生日期（如果没有提供）
+    # 设置默认出生日期（如果没有提供且无法从身份证提取）
     if 'birth_date' not in formatted_data:
         from datetime import date
-        # 根据学籍号推算大概的出生年份，或使用默认值
-        formatted_data['birth_date'] = date(2010, 1, 1)  # 默认出生日期
+        formatted_data['birth_date'] = date(2015, 1, 1)  # 默认出生日期
     
     return formatted_data
 
-def create_or_get_class_from_class_code(db: Session, class_code: str) -> Optional[int]:
-    """根据班级编号创建或获取班级ID - 专门用于班级编号解析"""
-    try:
-        from datetime import date
-        
-        # 导入V1编码解析器
-        import sys
-        import os
-        
-        # 添加当前目录到路径
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        backend_dir = os.path.join(current_dir, '..', '..')
-        sys.path.insert(0, backend_dir)
-        
-        # 直接导入解析器类
-        from import_service import StudentNumberParser
-        
-        parser = StudentNumberParser()
-        result = parser.parse_student_number(class_code)
-        
-        if not result.is_valid:
-            print(f"  ⚠️  班级编号解析失败: {class_code} - {result.error_message}")
-            return None
-        
-        print(f"  🏫 班级编号解析: {class_code}")
-        print(f"    格式类型: {result.format_type.value}")
-        
-        # 生成班级信息
-        if result.format_type.value == "v1_class_code":
-            # V1编码格式的班级创建
-            segment_info = parser.SEGMENT_MAP[result.segment]
-            grade_name = segment_info["grades"][result.grade_level]
-            
-            # 生成V1格式的班级名称
-            class_name = parser.generate_v1_class_name(
-                result.segment,
-                result.grade_level, 
-                result.campus_name,
-                result.class_number
-            )
-            
-            print(f"    解析结果: 学段={result.segment}({segment_info['name']}), 年级={result.grade_level}({grade_name})")
-            print(f"    解析结果: 校区={result.campus_name}, 班级序号={result.class_number}")
-            print(f"    生成信息: 年级编号={result.grade_code}, 班级名称={class_name}")
-        else:
-            # 传统格式的班级创建
-            grade_info = parser.get_grade_info(result.grade_code)
-            class_name = parser.generate_class_name(result.grade_code, result.class_number)
-            grade_name = grade_info['grade'] if grade_info else f"年级{result.grade_code}"
-            
-            print(f"    解析结果: 年级编号={result.grade_code}, 班级序号={result.class_number}")
-            print(f"    生成信息: 班级名称={class_name}, 年级名称={grade_name}")
-        
-        # 检查班级是否已存在
-        existing_class = db.query(Class).filter(Class.class_code == class_code).first()
-        if existing_class:
-            print(f"  ✅ 使用现有班级: {existing_class.class_name} (ID: {existing_class.id})")
-            return existing_class.id
-        
-        # 创建新班级
-        if result.format_type.value == "v1_class_code":
-            # V1编码格式的班级创建
-            segment_info = parser.SEGMENT_MAP[result.segment]
-            grade_name = segment_info["grades"][result.grade_level]
-            
-            new_class = Class(
-                class_name=class_name,      # 主校区1班 (班级名称)
-                class_code=class_code,      # 11011 (班级编号)
-                grade_code=result.grade_code,  # 11 (年级编号)
-                grade=grade_name,           # 一年级 (年级名称)
-                academic_year="2024",
-                status='active',
-                max_student_count=50,
-                current_student_count=0,
-                start_date=date(2024, 9, 1)
-            )
-        else:
-            # 传统格式的班级创建
-            grade_info = parser.get_grade_info(result.grade_code)
-            new_class = Class(
-                class_name=class_name,
-                class_code=class_code,
-                grade_code=result.grade_code,
-                grade=grade_info['grade'] if grade_info else f"年级{result.grade_code}",
-                academic_year="2024",
-                status='active',
-                max_student_count=50,
-                current_student_count=0,
-                start_date=date(2024, 9, 1)
-            )
-        
-        print(f"  📝 班级对象创建完成，准备保存到数据库...")
-        
-        try:
-            db.add(new_class)
-            db.flush()  # 获取ID但不提交
-            db.commit()  # 立即提交班级创建
-            
-            print(f"  ✅ 班级编号解析创建成功: {class_name} (编号: {class_code}, ID: {new_class.id})")
-            return new_class.id
-            
-        except Exception as e:
-            print(f"  ❌ 班级编号解析创建失败: {str(e)}")
-            db.rollback()  # 回滚当前事务
-            
-            # 如果是唯一约束冲突，尝试查找现有班级
-            if "UNIQUE constraint failed" in str(e) or "class_code" in str(e):
-                print(f"  🔍 唯一约束冲突，重新检查是否存在同编号班级...")
-                try:
-                    existing_class = db.query(Class).filter(Class.class_code == class_code).first()
-                    if existing_class:
-                        print(f"  ✅ 找到现有班级: {existing_class.class_name} (ID: {existing_class.id})")
-                        return existing_class.id
-                    else:
-                        print(f"  ⚠️  未找到冲突的班级，可能是并发问题")
-                except Exception as query_error:
-                    print(f"  ❌ 查询现有班级失败: {str(query_error)}")
-            
-            return None
-        
-    except Exception as e:
-        print(f"  ❌ 班级编号解析过程异常: {str(e)}")
-        import traceback
-        traceback.print_exc()
+def create_or_get_class(db: Session, class_code: str, class_name: str = None, grade_code: str = None, grade_name: str = None) -> Optional[int]:
+    """
+    创建或获取班级 - 第一性原则版本
+    
+    处理逻辑：
+    1. 优先级1：直接使用传入的班级信息（class_name, grade_code, grade_name）
+    2. 优先级2：如果信息缺失，从班级编号(V1编码)解析补充
+    3. 检查班级是否已存在，存在则返回ID，不存在则创建
+    """
+    from datetime import date
+    
+    if not class_code:
         return None
-
-def create_or_get_class_direct(db: Session, class_code: str, class_name: str, grade_code: str, grade_name: str) -> Optional[int]:
-    """直接使用提供的班级信息创建或获取班级ID"""
+    
+    # 检查班级是否已存在
+    existing_class = db.query(Class).filter(Class.class_code == class_code).first()
+    if existing_class:
+        return existing_class.id
+    
+    # 准备班级信息
+    final_class_name = class_name
+    final_grade_code = grade_code
+    final_grade_name = grade_name
+    
+    # 如果信息不完整，尝试从V1编码解析
+    if not final_class_name or not final_grade_code or not final_grade_name:
+        # 检查是否是V1编码格式（5位数字）
+        if len(class_code) == 5 and class_code.isdigit():
+            import re
+            match = re.match(r'^(\d)(\d)0(\d)(\d)$', class_code)
+            
+            if match:
+                segment = int(match.group(1))
+                grade_level = int(match.group(2))
+                campus_code = match.group(3)
+                class_number = int(match.group(4))
+                
+                SEGMENT_MAP = {
+                    1: {"name": "小学", "grades": {1: "一年级", 2: "二年级", 3: "三年级", 4: "四年级", 5: "五年级", 6: "六年级"}},
+                    2: {"name": "初中", "grades": {1: "七年级", 2: "八年级", 3: "九年级"}},
+                    3: {"name": "高中", "grades": {1: "高一", 2: "高二", 3: "高三"}}
+                }
+                CAMPUS_MAP = {"1": "主校区", "2": "分校区", "3": "新校区", "4": "东校区", "5": "西校区"}
+                
+                if segment in SEGMENT_MAP and grade_level in SEGMENT_MAP[segment]["grades"]:
+                    if not final_grade_code:
+                        final_grade_code = f"{segment}{grade_level}"
+                    if not final_grade_name:
+                        final_grade_name = SEGMENT_MAP[segment]["grades"][grade_level]
+                    if not final_class_name:
+                        campus_name = CAMPUS_MAP.get(campus_code, f"校区{campus_code}")
+                        final_class_name = f"{campus_name}{class_number}班"
+    
+    # 如果仍然缺少必要信息，使用默认值
+    if not final_class_name:
+        final_class_name = f"班级{class_code}"
+    if not final_grade_code:
+        final_grade_code = class_code[:2] if len(class_code) >= 2 else "11"
+    if not final_grade_name:
+        GRADE_CODE_MAP = {
+            "11": "一年级", "12": "二年级", "13": "三年级", "14": "四年级", "15": "五年级", "16": "六年级",
+            "21": "七年级", "22": "八年级", "23": "九年级",
+            "31": "高一", "32": "高二", "33": "高三"
+        }
+        final_grade_name = GRADE_CODE_MAP.get(final_grade_code, f"年级{final_grade_code}")
+    
+    # 创建新班级
     try:
-        from datetime import date
-        
-        # 如果没有提供年级名称，根据年级编号生成
-        if not grade_name or grade_name == "未知年级":
-            grade_name = generate_grade_name_from_code(grade_code)
-        
-        print(f"  🏫 直接班级创建: 编码={class_code}, 名称={class_name}, 年级编号={grade_code}, 年级名称={grade_name}")
-        
-        # 检查班级是否已存在
-        existing_class = db.query(Class).filter(Class.class_code == class_code).first()
-        if existing_class:
-            print(f"  ✅ 使用现有班级: {existing_class.class_name} (ID: {existing_class.id})")
-            return existing_class.id
-        
-        # 创建新班级
         new_class = Class(
-            class_name=class_name,
+            class_name=final_class_name,
             class_code=class_code,
-            grade_code=grade_code,
-            grade=grade_name,
+            grade_code=final_grade_code,
+            grade=final_grade_name,
             academic_year="2024",
             status='active',
             max_student_count=50,
@@ -1358,40 +1899,30 @@ def create_or_get_class_direct(db: Session, class_code: str, class_name: str, gr
             start_date=date(2024, 9, 1)
         )
         
-        print(f"  📝 班级对象创建完成，准备保存到数据库...")
+        db.add(new_class)
+        db.flush()
         
-        try:
-            db.add(new_class)
-            db.flush()  # 获取ID但不提交
-            db.commit()  # 立即提交班级创建
-            
-            print(f"  ✅ 直接创建班级成功: {class_name} (编码: {class_code}, ID: {new_class.id})")
-            return new_class.id
-            
-        except Exception as e:
-            print(f"  ❌ 直接班级创建数据库操作失败: {str(e)}")
-            db.rollback()  # 回滚当前事务
-            
-            # 如果是唯一约束冲突，尝试查找现有班级
-            if "UNIQUE constraint failed" in str(e) or "class_code" in str(e):
-                print(f"  🔍 唯一约束冲突，重新检查是否存在同编号班级...")
-                try:
-                    existing_class = db.query(Class).filter(Class.class_code == class_code).first()
-                    if existing_class:
-                        print(f"  ✅ 找到现有班级: {existing_class.class_name} (ID: {existing_class.id})")
-                        return existing_class.id
-                    else:
-                        print(f"  ⚠️  未找到冲突的班级，可能是并发问题")
-                except Exception as query_error:
-                    print(f"  ❌ 查询现有班级失败: {str(query_error)}")
-            
-            return None
+        return new_class.id
         
     except Exception as e:
-        print(f"  ❌ 直接班级创建过程异常: {str(e)}")
-        import traceback
-        traceback.print_exc()
+        db.rollback()
+        
+        # 如果是唯一约束冲突，尝试查找现有班级
+        if "UNIQUE constraint failed" in str(e) or "class_code" in str(e):
+            existing_class = db.query(Class).filter(Class.class_code == class_code).first()
+            if existing_class:
+                return existing_class.id
+        
         return None
+
+# 保留旧函数名作为别名，保持向后兼容
+def create_or_get_class_from_class_code(db: Session, class_code: str) -> Optional[int]:
+    """根据班级编号创建或获取班级ID（向后兼容）"""
+    return create_or_get_class(db, class_code)
+
+def create_or_get_class_direct(db: Session, class_code: str, class_name: str, grade_code: str, grade_name: str) -> Optional[int]:
+    """直接使用提供的班级信息创建或获取班级ID（向后兼容）"""
+    return create_or_get_class(db, class_code, class_name, grade_code, grade_name)
 
 def generate_grade_name_from_code(grade_code: str) -> str:
     """根据年级编号生成年级名称"""
@@ -1444,125 +1975,6 @@ def generate_grade_code_from_name(grade_name: str) -> str:
     
     # 默认返回原值或生成编码
     return "11"  # 默认一年级
-
-def create_or_get_class_from_student_no(db: Session, student_no: str) -> Optional[int]:
-    """根据学籍号创建或获取班级ID"""
-    try:
-        # 导入必要的模块
-        import sys
-        import os
-        from datetime import date
-        
-        # 添加当前目录到路径
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        backend_dir = os.path.join(current_dir, '..', '..')
-        sys.path.insert(0, backend_dir)
-        
-        # 直接导入解析器类
-        from import_service import StudentNumberParser
-        
-        parser = StudentNumberParser()
-        result = parser.parse_student_number(student_no)
-        
-        if not result.is_valid:
-            print(f"  ⚠️  学籍号解析失败: {student_no} - {result.error_message}")
-            return None
-        
-        # 生成班级编码和名称
-        if result.format_type.value == "v1_class_code":
-            # V1格式: 使用完整的5位编码作为班级编号
-            class_code = student_no  # 完整的5位编码 (如: 11011)
-            
-            # 生成V1格式的班级名称 (如: 主校区1班)
-            class_name = parser.generate_v1_class_name(
-                result.segment,
-                result.grade_level, 
-                result.campus_name,
-                result.class_number
-            )
-        else:
-            # 标准格式: 年级+班级
-            class_code = f"{result.grade_code}{result.class_number:02d}"
-            class_name = parser.generate_class_name(
-                result.grade_code, 
-                result.class_number
-            )
-        
-        print(f"  🏫 准备创建/查找班级: {class_name} (编码: {class_code})")
-        
-        # 检查班级是否已存在
-        existing_class = db.query(Class).filter(Class.class_code == class_code).first()
-        if existing_class:
-            print(f"  ✅ 使用现有班级: {class_name} (ID: {existing_class.id})")
-            return existing_class.id
-        
-        # 创建新班级
-        if result.format_type.value == "v1_class_code":
-            # V1编码格式的班级创建
-            segment_info = parser.SEGMENT_MAP[result.segment]
-            grade_name = segment_info["grades"][result.grade_level]
-            
-            new_class = Class(
-                class_name=class_name,      # 主校区1班 (班级名称)
-                class_code=class_code,      # 11011 (班级编号)
-                grade_code=result.grade_code,  # 11 (年级编号)
-                grade=grade_name,           # 一年级 (年级名称)
-                academic_year="2024",
-                status='active',
-                max_student_count=50,
-                current_student_count=0,
-                start_date=date(2024, 9, 1)
-            )
-        else:
-            # 传统格式的班级创建
-            grade_info = parser.get_grade_info(result.grade_code)
-            new_class = Class(
-                class_name=class_name,
-                class_code=class_code,
-                grade_code=result.grade_code,
-                grade=grade_info['grade'] if grade_info else f"年级{result.grade_code}",
-                academic_year="2024",
-                status='active',
-                max_student_count=50,
-                current_student_count=0,
-                start_date=date(2024, 9, 1)
-            )
-        
-        print(f"  📝 班级对象创建完成，准备保存到数据库...")
-        
-        try:
-            db.add(new_class)
-            db.flush()  # 获取ID但不提交
-            db.commit()  # 立即提交班级创建
-            
-            print(f"  ✅ 创建班级成功: {class_name} (编码: {class_code}, ID: {new_class.id})")
-            return new_class.id
-            
-        except Exception as e:
-            print(f"  ❌ 班级创建数据库操作失败: {str(e)}")
-            db.rollback()  # 回滚当前事务
-            
-            # 如果是唯一约束冲突，尝试查找现有班级
-            if "UNIQUE constraint failed" in str(e) or "class_code" in str(e):
-                print(f"  🔍 唯一约束冲突，重新检查是否存在同编号班级...")
-                try:
-                    # 重新开始事务并查询
-                    existing_class = db.query(Class).filter(Class.class_code == class_code).first()
-                    if existing_class:
-                        print(f"  ✅ 找到现有班级: {existing_class.class_name} (ID: {existing_class.id})")
-                        return existing_class.id
-                    else:
-                        print(f"  ⚠️  未找到冲突的班级，可能是并发问题")
-                except Exception as query_error:
-                    print(f"  ❌ 查询现有班级失败: {str(query_error)}")
-            
-            return None
-        
-    except Exception as e:
-        print(f"  ❌ 班级创建过程异常: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        return None
 
 def create_student_class_relation(db: Session, student_id: int, class_id: int):
     """创建学生-班级关联"""

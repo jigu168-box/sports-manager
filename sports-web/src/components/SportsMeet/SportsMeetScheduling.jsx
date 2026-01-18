@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react'
-import { Card, Row, Col, Table, Button, Modal, Form, DatePicker, Select, Space, Typography, message, Calendar, Tag } from 'antd'
-import { EditOutlined, DeleteOutlined, PlusOutlined, CalendarOutlined } from '@ant-design/icons'
+import { Card, Row, Col, Table, Button, Modal, Form, DatePicker, Select, Space, Typography, message, Calendar, Tag, Tabs } from 'antd'
+import { EditOutlined, DeleteOutlined, PlusOutlined, CalendarOutlined, SettingOutlined } from '@ant-design/icons'
 import { useSelector, useDispatch } from 'react-redux'
 import { setSchedules, addSchedule, updateSchedule, deleteSchedule, setVenues, setSportsMeets, setEvents, setReferees, setRegistrations } from '../../store/sportsMeetSlice'
+import SchedulingConfiguration from './SchedulingConfiguration'
 
 const { Title, Text } = Typography
 const { Option } = Select
@@ -21,118 +22,128 @@ const SportsMeetScheduling = () => {
   // 批量操作相关状态
   const [selectedRowKeys, setSelectedRowKeys] = useState([])
   
+  // 配置管理相关状态
+  const [isConfigModalVisible, setIsConfigModalVisible] = useState(false)
+  const [schedulingConfig, setSchedulingConfig] = useState({})
+  
   const dispatch = useDispatch()
   const { sportsMeets, events, schedules, registrations, referees, venues } = useSelector(state => state.sportsMeet || {})
   
-  // 初始化模拟数据
+  // 初始化模拟数据 - 修复无限循环问题
   useEffect(() => {
-    // 初始化运动会信息
-    if ((sportsMeets?.items || []).length === 0) {
-      const mockSportsMeets = [
-        {
-          id: '1',
-          name: '2026年春季运动会',
-          startDate: '2026-04-15',
-          endDate: '2026-04-16',
-          status: '筹备中',
-          description: '小学春季田径运动会'
-        }
-      ]
-      dispatch(setSportsMeets(mockSportsMeets))
-    }
-    
-    // 初始化项目信息
-    if ((events?.items || []).length === 0) {
-      const mockEvents = [
-        { id: '1', name: '50米跑', type: '径赛', description: '短跑项目', isTeamEvent: false },
-        { id: '2', name: '100米跑', type: '径赛', description: '短跑项目', isTeamEvent: false },
-        { id: '3', name: '200米跑', type: '径赛', description: '短跑项目', isTeamEvent: false },
-        { id: '4', name: '400米跑', type: '径赛', description: '中长跑项目', isTeamEvent: false },
-        { id: '5', name: '跳远', type: '田赛', description: '跳跃项目', isTeamEvent: false },
-        { id: '6', name: '跳高', type: '田赛', description: '跳跃项目', isTeamEvent: false },
-        { id: '7', name: '铅球', type: '田赛', description: '投掷项目', isTeamEvent: false },
-        { id: '8', name: '4x100米接力', type: '径赛', description: '接力项目', isTeamEvent: true, teamSize: 4 },
-        { id: '9', name: '班级迎面接力', type: '径赛', description: '团体项目', isTeamEvent: true, teamSize: 10 },
-        { id: '10', name: '拔河比赛', type: '径赛', description: '团体项目', isTeamEvent: true, teamSize: 12 }
-      ]
-      dispatch(setEvents(mockEvents))
-    }
-    
-    // 初始化裁判信息
-    if ((referees?.items || []).length === 0) {
-      const mockReferees = [
-        { id: '1', name: '张三', position: '主裁判' },
-        { id: '2', name: '李四', position: '副裁判' },
-        { id: '3', name: '王五', position: '助理裁判' }
-      ]
-      dispatch(setReferees(mockReferees))
-    }
-    
-    // 初始化报名信息
-    if ((registrations?.items || []).length === 0) {
-      // 模拟精简的报名信息，减少数据量
-      const mockRegistrations = []
-      const sportsMeetId = '1'
-      const events = ['1', '2', '3', '4', '5'] // 只生成5个项目
-      const grades = ['1', '2', '3'] // 只生成3个年级
-      const classesPerGrade = 2 // 每个年级2个班
-      const studentsPerClassPerEvent = 2 // 每个班每个性别每个项目2人
-      const genders = ['男'] // 只生成男生数据
+    // 使用一个标志来避免重复初始化
+    const initializeData = () => {
+      let hasInitialized = false
       
-      let id = 1
-      grades.forEach(grade => {
-        (events?.items || []).forEach(eventId => {
-          for (let classNum = 1; classNum <= classesPerGrade; classNum++) {
-            const className = classNum.toString()
-            genders.forEach(gender => {
-              for (let i = 0; i < studentsPerClassPerEvent; i++) {
-                mockRegistrations.push({
-                  id: id.toString(),
-                  sportsMeetId: sportsMeetId,
-                  eventId: eventId,
-                  studentName: `${grade}年级${className}班${gender === '男' ? '男' : '女'}生${i+1}`,
-                  className: className,
-                  grade: grade,
-                  gender: gender,
-                  competitionNumber: `${grade}${className}${gender === '男' ? '1' : '2'}${(i+1) % 10}`,
-                  status: '已通过',
-                  createdAt: '2026-01-05',
-                  reviewedAt: '2026-01-06',
-                  reviewedBy: '系统管理员',
-                  reviewNotes: '审核通过',
-                  isTeamEvent: eventId >= '8' // 项目8-10为团体项目
-                })
-                id++
-              }
-            })
+      // 初始化运动会信息
+      if ((sportsMeets?.items || []).length === 0 && !hasInitialized) {
+        const mockSportsMeets = [
+          {
+            id: '1',
+            name: '2026年春季运动会',
+            startDate: '2026-04-15',
+            endDate: '2026-04-16',
+            status: '筹备中',
+            description: '小学春季田径运动会'
           }
-        })
-      })
+        ]
+        dispatch(setSportsMeets(mockSportsMeets))
+        hasInitialized = true
+      }
       
-      dispatch(setRegistrations(mockRegistrations))
+      // 初始化项目信息
+      if ((events?.items || []).length === 0 && !hasInitialized) {
+        const mockEvents = [
+          { id: '1', name: '50米跑', type: '径赛', description: '短跑项目', isTeamEvent: false },
+          { id: '2', name: '100米跑', type: '径赛', description: '短跑项目', isTeamEvent: false },
+          { id: '3', name: '200米跑', type: '径赛', description: '短跑项目', isTeamEvent: false },
+          { id: '4', name: '400米跑', type: '径赛', description: '中长跑项目', isTeamEvent: false },
+          { id: '5', name: '跳远', type: '田赛', description: '跳跃项目', isTeamEvent: false },
+          { id: '6', name: '跳高', type: '田赛', description: '跳跃项目', isTeamEvent: false },
+          { id: '7', name: '铅球', type: '田赛', description: '投掷项目', isTeamEvent: false },
+          { id: '8', name: '4x100米接力', type: '径赛', description: '接力项目', isTeamEvent: true, teamSize: 4 },
+          { id: '9', name: '班级迎面接力', type: '径赛', description: '团体项目', isTeamEvent: true, teamSize: 10 },
+          { id: '10', name: '拔河比赛', type: '径赛', description: '团体项目', isTeamEvent: true, teamSize: 12 }
+        ]
+        dispatch(setEvents(mockEvents))
+      }
+      
+      // 初始化裁判信息
+      if ((referees?.items || []).length === 0 && !hasInitialized) {
+        const mockReferees = [
+          { id: '1', name: '张三', position: '主裁判' },
+          { id: '2', name: '李四', position: '副裁判' },
+          { id: '3', name: '王五', position: '助理裁判' }
+        ]
+        dispatch(setReferees(mockReferees))
+      }
+      
+      // 初始化报名信息
+      if ((registrations?.items || []).length === 0 && !hasInitialized) {
+        // 模拟精简的报名信息，减少数据量
+        const mockRegistrations = []
+        const sportsMeetId = '1'
+        const eventIds = ['1', '2', '3', '4', '5'] // 只生成5个项目
+        const grades = ['1', '2', '3'] // 只生成3个年级
+        const classesPerGrade = 2 // 每个年级2个班
+        const studentsPerClassPerEvent = 2 // 每个班每个性别每个项目2人
+        const genders = ['男'] // 只生成男生数据
+        
+        let id = 1
+        grades.forEach(grade => {
+          eventIds.forEach(eventId => {
+            for (let classNum = 1; classNum <= classesPerGrade; classNum++) {
+              const className = classNum.toString()
+              genders.forEach(gender => {
+                for (let i = 0; i < studentsPerClassPerEvent; i++) {
+                  mockRegistrations.push({
+                    id: id.toString(),
+                    sportsMeetId: sportsMeetId,
+                    eventId: eventId,
+                    studentName: `${grade}年级${className}班${gender === '男' ? '男' : '女'}生${i+1}`,
+                    className: className,
+                    grade: grade,
+                    gender: gender,
+                    competitionNumber: `${grade}${className}${gender === '男' ? '1' : '2'}${(i+1) % 10}`,
+                    status: '已通过',
+                    createdAt: '2026-01-05',
+                    reviewedAt: '2026-01-06',
+                    reviewedBy: '系统管理员',
+                    reviewNotes: '审核通过',
+                    isTeamEvent: eventId >= '8' // 项目8-10为团体项目
+                  })
+                  id++
+                }
+              })
+            }
+          })
+        })
+        
+        dispatch(setRegistrations(mockRegistrations))
+      }
+      
+      // 初始化场馆数据
+      if ((venues?.items || []).length === 0 && !hasInitialized) {
+        const mockVenues = [
+          { id: '1', name: '田径场1号跑道', type: 'track', capacity: 8 },
+          { id: '2', name: '田径场2号跑道', type: 'track', capacity: 8 },
+          { id: '3', name: '跳远沙坑', type: 'field', capacity: 1 },
+          { id: '4', name: '铅球场地', type: 'field', capacity: 1 },
+          { id: '5', name: '篮球场1', type: 'court', capacity: 2 },
+          { id: '6', name: '篮球场2', type: 'court', capacity: 2 }
+        ]
+        dispatch(setVenues(mockVenues))
+      }
     }
     
-    // 初始化场馆数据
-    if ((venues?.items || []).length === 0) {
-      const mockVenues = [
-        { id: '1', name: '田径场1号跑道', type: 'track', capacity: 8 },
-        { id: '2', name: '田径场2号跑道', type: 'track', capacity: 8 },
-        { id: '3', name: '跳远沙坑', type: 'field', capacity: 1 },
-        { id: '4', name: '铅球场地', type: 'field', capacity: 1 },
-        { id: '5', name: '篮球场1', type: 'court', capacity: 2 },
-        { id: '6', name: '篮球场2', type: 'court', capacity: 2 }
-      ]
-      dispatch(setVenues(mockVenues))
-    }
-  }, [sportsMeets, events, referees, registrations, venues, dispatch])
+    initializeData()
+  }, [dispatch]) // 只依赖 dispatch，避免无限循环
   
   // 初始化模拟日程数据（仅在没有自动生成的赛程时使用）
   useEffect(() => {
-    if ((schedules?.items || []).length === 0 && (registrations?.items || []).length > 0) {
-      // 如果有报名信息但没有赛程，自动生成赛程
-      // 这里不直接调用handleAutoSchedule，避免多次触发
-    }
-  }, [schedules, registrations, dispatch])
+    // 移除自动生成赛程的逻辑，避免无限循环
+    // 用户可以手动点击"自动编排"按钮来生成赛程
+  }, [])
   
   // 显示创建/编辑模态框
   const showModal = (record = null) => {
@@ -450,7 +461,23 @@ const SportsMeetScheduling = () => {
     })
   }
   
-  // 小学田径运动会智能自动编排功能
+  // 配置变更处理
+  const handleConfigChange = (newConfig) => {
+    setSchedulingConfig(newConfig)
+    message.success('编排配置已更新')
+  }
+  
+  // 显示配置模态框
+  const showConfigModal = () => {
+    setIsConfigModalVisible(true)
+  }
+  
+  // 关闭配置模态框
+  const handleConfigCancel = () => {
+    setIsConfigModalVisible(false)
+  }
+
+  // 小学田径运动会智能自动编排功能 - 使用配置参数优化
   const handleAutoSchedule = () => {
     // 检查运动会状态，只有编排中才能进行自动编排
     const sportsMeetsItems = sportsMeets?.items || []
@@ -475,21 +502,29 @@ const SportsMeetScheduling = () => {
     
     Modal.confirm({
       title: '自动编排',
-      content: '系统将根据年级、性别、班级报名人数自动生成符合小学田径运动会规则的比赛日程，每组由各班一名选手组成。是否继续？',
+      content: '系统将根据当前配置参数和年级、性别、班级报名人数自动生成符合小学田径运动会规则的比赛日程。是否继续？',
       okText: '确认',
       okType: 'primary',
       cancelText: '取消',
       onOk: () => {
-        // 实现小学田径运动会智能自动编排算法
+        // 实现小学田径运动会智能自动编排算法 - 使用配置参数
         if ((events?.items || []).length === 0 || (registrations?.items || []).length === 0) {
           message.error('请先添加项目和报名信息')
           return
         }
         
+        // 获取配置参数，使用默认值作为后备
+        const config = schedulingConfig || {}
+        const venueConfig = config.venues || {}
+        const groupingConfig = config.grouping || {}
+        const timingConfig = config.timing || {}
+        const basicConfig = config.basic || {}
+        
         // 智能编排核心逻辑
         const autoSchedules = []
         
-        console.log('=== 开始自动编排 ===')
+        console.log('=== 开始自动编排（使用配置参数）===')
+        console.log('编排配置:', config)
         console.log('运动会信息:', selectedSportsMeet)
         console.log('可用项目数:', (events?.items || []).length)
         console.log('可用报名数:', (registrations?.items || []).length)
@@ -525,11 +560,25 @@ const SportsMeetScheduling = () => {
           athletes: {} // 运动员使用时间记录，用于体力分配
         }
         
-        // 体力分配配置
+        // 体力分配配置 - 使用配置参数
         const physicalStrengthConfig = {
-          minimumRestTime: 60, // 最小休息时间（分钟）
-          maximumConsecutiveEvents: 1 // 最大连续比赛项目数
+          minimumRestTime: timingConfig.athleteRest?.minimumRest || 60, // 最小休息时间（分钟）
+          maximumConsecutiveEvents: timingConfig.athleteRest?.maxEventsPerDay || 3, // 最大连续比赛项目数
+          warmupTime: timingConfig.athleteRest?.warmupTime || 20 // 热身时间
         }
+        
+        // 比赛时间配置 - 使用配置参数
+        const eventDurationConfig = {
+          sprint: timingConfig.eventDuration?.sprint || 30,
+          middle_distance: timingConfig.eventDuration?.middle_distance || 45,
+          field: timingConfig.eventDuration?.field || 90,
+          relay: timingConfig.eventDuration?.relay || 45,
+          team: timingConfig.eventDuration?.team || 60
+        }
+        
+        // 比赛开始时间配置
+        const dailyStartTime = basicConfig.dailyStartTime || '09:00'
+        const [startHour, startMinute] = dailyStartTime.split(':').map(Number)
         
         // 遍历所有年级
         allGrades.forEach(grade => {
@@ -581,9 +630,38 @@ const SportsMeetScheduling = () => {
               console.log(`    参赛班级: ${allClasses ? allClasses.join(', ') : '无'}`)
               console.log(`    班级报名数:`, classCounts)
               
-              // 计算组数：组数等于各班报名人数的最大值
-              const classCountValues = Object.values(classCounts)
-              const groupCount = classCountValues.length > 0 ? Math.max(...classCountValues) : 0
+              // 计算组数：使用配置参数或默认逻辑
+              let groupCount
+              if (event.type === '径赛') {
+                // 径赛项目：受跑道数量限制
+                const trackLanes = venueConfig.trackLanes || 8
+                const maxAthletesPerGroup = Math.min(
+                  groupingConfig.trackEvents?.maxAthletesPerGroup || trackLanes,
+                  trackLanes
+                )
+                const classCountValues = Object.values(classCounts)
+                groupCount = classCountValues.length > 0 ? Math.max(...classCountValues) : 0
+                
+                // 如果按成绩分组，可能需要调整组数
+                if (groupingConfig.trackEvents?.groupingMethod === 'by_performance') {
+                  const totalAthletes = eventRegistrations.length
+                  groupCount = Math.ceil(totalAthletes / maxAthletesPerGroup)
+                }
+              } else if (event.type === '田赛') {
+                // 田赛项目：使用田赛配置
+                const maxAthletesPerGroup = groupingConfig.fieldEvents?.maxAthletesPerGroup || 12
+                const classCountValues = Object.values(classCounts)
+                groupCount = classCountValues.length > 0 ? Math.max(...classCountValues) : 0
+                
+                // 田赛项目通常按班级分组
+                if (groupingConfig.fieldEvents?.groupingMethod === 'by_class') {
+                  groupCount = Math.max(...Object.values(classCounts))
+                }
+              } else {
+                // 其他项目：使用默认逻辑
+                const classCountValues = Object.values(classCounts)
+                groupCount = classCountValues.length > 0 ? Math.max(...classCountValues) : 0
+              }
               
               console.log(`    组数: ${groupCount}`)
               
@@ -640,10 +718,24 @@ const SportsMeetScheduling = () => {
                   assignedReferee = { name: '默认裁判' }
                 }
                 
-                // 计算比赛时间，考虑体力分配
-                const baseHour = 9
-                const baseMinute = 0
-                let totalMinutesPassed = groupIndex * 30
+                // 计算比赛时间，考虑体力分配和配置参数
+                let totalMinutesPassed = groupIndex * (timingConfig.eventGaps?.sameVenue || 15)
+                
+                // 根据项目类型确定比赛时长
+                let eventDuration = 30 // 默认30分钟
+                if (event.type === '径赛') {
+                  if (event.name.includes('接力')) {
+                    eventDuration = eventDurationConfig.relay
+                  } else if (event.name.includes('400') || event.name.includes('800')) {
+                    eventDuration = eventDurationConfig.middle_distance
+                  } else {
+                    eventDuration = eventDurationConfig.sprint
+                  }
+                } else if (event.type === '田赛') {
+                  eventDuration = eventDurationConfig.field
+                } else {
+                  eventDuration = eventDurationConfig.team
+                }
                 
                 // 检查该组运动员的休息时间，确保有足够的休息
                 const groupAthletes = allClasses.map(className => {
@@ -661,7 +753,7 @@ const SportsMeetScheduling = () => {
                     const lastEvent = timeScheduler.athletes[athlete.id].slice(-1)[0]
                     if (lastEvent) {
                       const lastEndTime = new Date(`2000-01-01T${lastEvent.endTime}`)
-                      const plannedStartTime = new Date(`2000-01-01T${formatTime(baseHour + Math.floor((baseMinute + totalMinutesPassed) / 60), (baseMinute + totalMinutesPassed) % 60)}`)
+                      const plannedStartTime = new Date(`2000-01-01T${formatTime(startHour + Math.floor((startMinute + totalMinutesPassed) / 60), (startMinute + totalMinutesPassed) % 60)}`)
                       const restTime = plannedStartTime - lastEndTime
                       const restTimeMinutes = restTime / (1000 * 60)
                       
@@ -680,18 +772,18 @@ const SportsMeetScheduling = () => {
                 }
                 
                 // 计算最终的开始和结束时间
-                const startHour = baseHour + Math.floor((baseMinute + totalMinutesPassed) / 60)
-                const startMinute = (baseMinute + totalMinutesPassed) % 60
-                const endHour = startHour + Math.floor((startMinute + 30) / 60)
-                const endMinute = (startMinute + 30) % 60
+                const finalStartHour = startHour + Math.floor((startMinute + totalMinutesPassed) / 60)
+                const finalStartMinute = (startMinute + totalMinutesPassed) % 60
+                const finalEndHour = finalStartHour + Math.floor((finalStartMinute + eventDuration) / 60)
+                const finalEndMinute = (finalStartMinute + eventDuration) % 60
                 
                 // 格式化时间字符串
                 const formatTime = (hour, minute) => {
                   return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`
                 }
                 
-                const startTime = formatTime(startHour, startMinute)
-                const endTime = formatTime(endHour, endMinute)
+                const startTime = formatTime(finalStartHour, finalStartMinute)
+                const endTime = formatTime(finalEndHour, finalEndMinute)
                 
                 // 生成赛程对象
                 const schedule = {
@@ -728,6 +820,17 @@ const SportsMeetScheduling = () => {
                       }
                       return null
                     }).filter(Boolean).length
+                  },
+                  // 保存使用的配置参数
+                  configUsed: {
+                    groupingMethod: event.type === '径赛' ? 
+                      (groupingConfig.trackEvents?.groupingMethod || 'by_performance') : 
+                      (groupingConfig.fieldEvents?.groupingMethod || 'by_class'),
+                    maxAthletesPerGroup: event.type === '径赛' ? 
+                      (groupingConfig.trackEvents?.maxAthletesPerGroup || venueConfig.trackLanes || 8) :
+                      (groupingConfig.fieldEvents?.maxAthletesPerGroup || 12),
+                    eventDuration: eventDuration,
+                    restTime: physicalStrengthConfig.minimumRestTime
                   }
                 }
                 
@@ -781,7 +884,7 @@ const SportsMeetScheduling = () => {
           message.warning('自动编排完成，但未生成任何赛程。请检查报名数据是否符合条件，或查看浏览器控制台获取详细信息')
         } else {
           dispatch(setSchedules(autoSchedules))
-          message.success('自动编排完成，共生成 ' + autoSchedules.length + ' 个赛程')
+          message.success(`自动编排完成，共生成 ${autoSchedules.length} 个赛程。已应用当前配置参数进行智能编排。`)
         }
       }
     })
@@ -1178,118 +1281,162 @@ const SportsMeetScheduling = () => {
   
   return (
     <div>
-      <Space direction="horizontal" size="middle" style={{ marginBottom: 16 }}>
-        <Title level={4} style={{ marginBottom: 0 }}>运动会编排</Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => showModal()}>
-          手动安排
-        </Button>
-        <Button type="default" icon={<CalendarOutlined />} onClick={handleAutoSchedule}>
-          自动编排
-        </Button>
-        
-        {/* 批量操作按钮 */}
-        <Button 
-          type="default" 
-          danger 
-          icon={<DeleteOutlined />} 
-          onClick={handleBatchDelete}
-          disabled={selectedRowKeys.length === 0}
-        >
-          批量删除
-        </Button>
-        <Button 
-          type="default" 
-          onClick={handleBatchExport}
-        >
-          导出赛程
-        </Button>
-        <Text style={{ marginLeft: 16 }}>
-          已选择 {selectedRowKeys.length} 条记录
-        </Text>
-      </Space>
-      
-      <div style={{ marginBottom: 24 }}>
-        <Text strong>编排说明：</Text>
-        <Text style={{ marginLeft: 16 }}>可以手动安排比赛日程，也可以使用自动编排功能生成初步安排后进行调整</Text>
-      </div>
-      
-      {/* 视图切换按钮 */}
-      <div style={{ marginBottom: 16 }}>
-        <Space direction="horizontal" size="small">
-          <Button 
-            type={activeView === 'table' ? 'primary' : 'default'} 
-            onClick={() => setActiveView('table')}
-          >
-            表格视图
-          </Button>
-          <Button 
-            type={activeView === 'calendar' ? 'primary' : 'default'} 
-            onClick={() => setActiveView('calendar')}
-          >
-            日历视图
-          </Button>
-          <Button 
-            type={activeView === 'venue' ? 'primary' : 'default'} 
-            onClick={() => setActiveView('venue')}
-          >
-            场馆视图
-          </Button>
-        </Space>
-      </div>
-      
-      {/* 冲突信息展示 */}
-      {activeView === 'table' && (
-        <>
-          <div style={{ marginBottom: 16 }}>
-            {getConflictInfo().length > 0 && (
-              <Card title="冲突检测结果" type="warning" style={{ marginBottom: 16 }}>
-                <div style={{ color: '#ff4d4f' }}>
-                  <strong>检测到 {getConflictInfo().length} 个赛程冲突：</strong>
-                  <ul style={{ marginTop: 8 }}>
-                    {getConflictInfo().map((conflict, index) => (
-                      <li key={index} style={{ marginBottom: 4 }}>
-                        <span style={{ fontWeight: 'bold' }}>{conflict.type}：</span>
-                        {conflict.reason}
-                      </li>
-                    ))}
-                  </ul>
+      <Tabs 
+        defaultActiveKey="scheduling" 
+        type="card"
+        items={[
+          {
+            key: 'scheduling',
+            label: '赛程编排',
+            children: (
+              <>
+                <Space size="middle" style={{ marginBottom: 16 }}>
+                  <Title level={4} style={{ marginBottom: 0 }}>运动会编排</Title>
+                  <Button type="default" icon={<SettingOutlined />} onClick={showConfigModal}>
+                    编排配置
+                  </Button>
+                  <Button type="primary" icon={<PlusOutlined />} onClick={() => showModal()}>
+                    手动安排
+                  </Button>
+                  <Button type="default" icon={<CalendarOutlined />} onClick={handleAutoSchedule}>
+                    自动编排
+                  </Button>
+                  
+                  {/* 批量操作按钮 */}
+                  <Button 
+                    type="default" 
+                    danger 
+                    icon={<DeleteOutlined />} 
+                    onClick={handleBatchDelete}
+                    disabled={selectedRowKeys.length === 0}
+                  >
+                    批量删除
+                  </Button>
+                  <Button 
+                    type="default" 
+                    onClick={handleBatchExport}
+                  >
+                    导出赛程
+                  </Button>
+                  <Text style={{ marginLeft: 16 }}>
+                    已选择 {selectedRowKeys.length} 条记录
+                  </Text>
+                </Space>
+                
+                <div style={{ marginBottom: 24 }}>
+                  <Text strong>编排说明：</Text>
+                  <Text style={{ marginLeft: 16 }}>
+                    可以手动安排比赛日程，也可以先配置编排参数，然后使用自动编排功能生成初步安排后进行调整
+                  </Text>
                 </div>
-              </Card>
-            )}
-          </div>
-          
-          <Table
-            columns={columns}
-            dataSource={schedules?.items || []}
-            rowKey="id"
-            bordered
-            pagination={false}
-            rowSelection={rowSelection}
-            rowClassName={(record) => {
-              return getConflictingScheduleIds().includes(record.id) ? 'conflict-row' : ''
-            }}
-            style={{
-              '.conflict-row': {
-                backgroundColor: '#fff2f0',
-                '&:hover': {
-                  backgroundColor: '#ffccc7'
-                }
-              }
-            }}
-          />
-        </>
-      )}
-      
-      {activeView === 'calendar' && (
-        <Calendar
-          contentRender={calendarContentRender}
-          style={{ marginBottom: 24 }}
-        />
-      )}
-      
-      {activeView === 'venue' && (
-        renderVenueView()
-      )}
+                
+                {/* 当前配置摘要 */}
+                {Object.keys(schedulingConfig).length > 0 && (
+                  <Card size="small" style={{ marginBottom: 16, backgroundColor: '#f6ffed' }}>
+                    <Text strong style={{ color: '#52c41a' }}>当前配置：</Text>
+                    <Text style={{ marginLeft: 8 }}>
+                      编排模式: {schedulingConfig.basic?.schedulingMode === 'auto' ? '自动编排' : 
+                               schedulingConfig.basic?.schedulingMode === 'manual' ? '手动编排' : '混合模式'} | 
+                      跑道数: {schedulingConfig.venues?.trackLanes || 8}道 | 
+                      径赛每组最多: {schedulingConfig.grouping?.trackEvents?.maxAthletesPerGroup || 8}人 | 
+                      田赛每组最多: {schedulingConfig.grouping?.fieldEvents?.maxAthletesPerGroup || 12}人 | 
+                      最小休息时间: {schedulingConfig.timing?.athleteRest?.minimumRest || 60}分钟
+                    </Text>
+                  </Card>
+                )}
+                
+                {/* 视图切换按钮 */}
+                <div style={{ marginBottom: 16 }}>
+                  <Space size="small">
+                    <Button 
+                      type={activeView === 'table' ? 'primary' : 'default'} 
+                      onClick={() => setActiveView('table')}
+                    >
+                      表格视图
+                    </Button>
+                    <Button 
+                      type={activeView === 'calendar' ? 'primary' : 'default'} 
+                      onClick={() => setActiveView('calendar')}
+                    >
+                      日历视图
+                    </Button>
+                    <Button 
+                      type={activeView === 'venue' ? 'primary' : 'default'} 
+                      onClick={() => setActiveView('venue')}
+                    >
+                      场馆视图
+                    </Button>
+                  </Space>
+                </div>
+                
+                {/* 冲突信息展示 */}
+                {activeView === 'table' && (
+                  <>
+                    <div style={{ marginBottom: 16 }}>
+                      {getConflictInfo().length > 0 && (
+                        <Card title="冲突检测结果" type="warning" style={{ marginBottom: 16 }}>
+                          <div style={{ color: '#ff4d4f' }}>
+                            <strong>检测到 {getConflictInfo().length} 个赛程冲突：</strong>
+                            <ul style={{ marginTop: 8 }}>
+                              {getConflictInfo().map((conflict, index) => (
+                                <li key={index} style={{ marginBottom: 4 }}>
+                                  <span style={{ fontWeight: 'bold' }}>{conflict.type}：</span>
+                                  {conflict.reason}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </Card>
+                      )}
+                    </div>
+                    
+                    <Table
+                      columns={columns}
+                      dataSource={schedules?.items || []}
+                      rowKey="id"
+                      bordered
+                      pagination={false}
+                      rowSelection={rowSelection}
+                      rowClassName={(record) => {
+                        return getConflictingScheduleIds().includes(record.id) ? 'conflict-row' : ''
+                      }}
+                      style={{
+                        '.conflict-row': {
+                          backgroundColor: '#fff2f0',
+                          '&:hover': {
+                            backgroundColor: '#ffccc7'
+                          }
+                        }
+                      }}
+                    />
+                  </>
+                )}
+                
+                {activeView === 'calendar' && (
+                  <Calendar
+                    cellRender={calendarContentRender}
+                    style={{ marginBottom: 24 }}
+                  />
+                )}
+                
+                {activeView === 'venue' && (
+                  renderVenueView()
+                )}
+              </>
+            )
+          },
+          {
+            key: 'configuration',
+            label: '编排配置',
+            children: (
+              <SchedulingConfiguration 
+                onConfigChange={handleConfigChange}
+                initialConfig={schedulingConfig}
+              />
+            )
+          }
+        ]}
+      />
       
       {/* 创建/编辑模态框 */}
       <Modal
@@ -1475,6 +1622,20 @@ const SportsMeetScheduling = () => {
             </div>
           </div>
         )}
+      </Modal>
+      
+      {/* 编排配置模态框 */}
+      <Modal
+        title="编排配置"
+        open={isConfigModalVisible}
+        onCancel={handleConfigCancel}
+        width={1200}
+        footer={null}
+      >
+        <SchedulingConfiguration 
+          onConfigChange={handleConfigChange}
+          initialConfig={schedulingConfig}
+        />
       </Modal>
     </div>
   )

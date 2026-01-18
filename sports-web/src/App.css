@@ -17,7 +17,6 @@ body {
 #root {
   width: 100%;
   height: 100vh;
-  overflow: hidden;
 }
 
 .app {
@@ -53,6 +52,6 @@ body {
 }
 
 /* 重置antd表单样式 */
-.ant-form-item-label > label {
+.ant-form-item-label>label {
   font-weight: 500;
 }

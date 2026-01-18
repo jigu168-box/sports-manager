@@ -1,35 +1,18 @@
-#!/usr/bin/env python3
-"""检查数据库状态"""
-
-from database import engine, SessionLocal
-from models import School, Student, Class
 from sqlalchemy import text
+from database import SessionLocal
 
-def check_database():
-    print("检查数据库状态...")
-    
-    # 检查表是否存在
-    with engine.connect() as conn:
-        try:
-            result = conn.execute(text("SELECT COUNT(*) FROM schools"))
-            school_count = result.scalar()
-            print(f"学校数量: {school_count}")
-        except:
-            print("学校表不存在或为空")
-            
-        try:
-            result = conn.execute(text("SELECT COUNT(*) FROM students"))
-            student_count = result.scalar()
-            print(f"学生数量: {student_count}")
-        except:
-            print("学生表不存在或为空")
-            
-        try:
-            result = conn.execute(text("SELECT COUNT(*) FROM classes"))
-            class_count = result.scalar()
-            print(f"班级数量: {class_count}")
-        except:
-            print("班级表不存在或为空")
+db = SessionLocal()
 
-if __name__ == "__main__":
-    check_database()
+# 检查系统学年设置
+r1 = db.execute(text("SELECT setting_value FROM system_settings WHERE setting_key='current_academic_year'")).scalar()
+print(f"系统学年: {r1}")
+
+# 检查班级学年
+r2 = db.execute(text("SELECT DISTINCT academic_year FROM classes")).fetchall()
+print(f"班级学年: {[x[0] for x in r2]}")
+
+# 检查班级数量
+r3 = db.execute(text("SELECT academic_year, COUNT(*) FROM classes GROUP BY academic_year")).fetchall()
+print(f"各学年班级数: {[(x[0], x[1]) for x in r3]}")
+
+db.close()

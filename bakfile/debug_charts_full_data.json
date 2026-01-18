@@ -1,0 +1,99 @@
+{
+  "summary": {
+    "totalStudents": 827,
+    "testedStudents": 817,
+    "exemptStudents": 10,
+    "averageScore": 87.4,
+    "excellentRate": 37.3,
+    "goodRate": 51.3,
+    "passRate": 10.8,
+    "failRate": 0.6
+  },
+  "charts": {
+    "scoreDistribution": [
+      {
+        "range": "0-59",
+        "count": 5
+      },
+      {
+        "range": "60-69",
+        "count": 21
+      },
+      {
+        "range": "70-79",
+        "count": 67
+      },
+      {
+        "range": "80-89",
+        "count": 419
+      },
+      {
+        "range": "90-100",
+        "count": 305
+      }
+    ],
+    "gradeComparison": [
+      {
+        "grade": "一年级",
+        "score": 86.3
+      },
+      {
+        "grade": "三年级",
+        "score": 86.3
+      },
+      {
+        "grade": "二年级",
+        "score": 85.9
+      },
+      {
+        "grade": "五年级",
+        "score": 83.8
+      },
+      {
+        "grade": "六年级",
+        "score": 90.0
+      },
+      {
+        "grade": "四年级",
+        "score": 91.1
+      }
+    ],
+    "genderComparison": [
+      {
+        "gender": "male",
+        "score": 85.7
+      },
+      {
+        "gender": "female",
+        "score": 89.0
+      }
+    ],
+    "itemAnalysis": [
+      {
+        "item": "身高体重",
+        "score": 74.3
+      },
+      {
+        "item": "肺活量",
+        "score": 61.9
+      },
+      {
+        "item": "50米跑",
+        "score": 86.2
+      },
+      {
+        "item": "坐位体前屈",
+        "score": 86.4
+      },
+      {
+        "item": "跳绳",
+        "score": 82.6
+      },
+      {
+        "item": "仰卧起坐",
+        "score": 78.3
+      }
+    ],
+    "trendAnalysis": []
+  }
+}

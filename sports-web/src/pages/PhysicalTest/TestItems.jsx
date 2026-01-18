@@ -1,8 +1,8 @@
 import React from 'react'
-import TestItemConfig from '../../components/PhysicalTest/TestItemConfig'
+import NationalStandardsManagement from '../../components/NationalStandards'
 
 const TestItems = () => {
-  return <TestItemConfig />
+  return <NationalStandardsManagement />
 }
 
 export default TestItems

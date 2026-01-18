@@ -46,7 +46,7 @@ const ClassStudentsModal = ({ visible, onClose, classInfo }) => {
     
     setLoading(true)
     try {
-      const response = await fetch(`/api/v1/classes/${classInfo.id}/student-count`, {
+      const response = await fetch(`/api/academic/classes/${classInfo.id}/students`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('access_token')}`
         }

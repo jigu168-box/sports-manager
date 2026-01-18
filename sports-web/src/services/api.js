@@ -1,5 +1,5 @@
 import axios from 'axios';
-import API_CONFIG from './apiV2Config';
+import API_CONFIG from './apiConfig';
 
 // 创建axios实例
 const api = axios.create(API_CONFIG);

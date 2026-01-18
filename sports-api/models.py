@@ -289,10 +289,15 @@ class PhysicalTest(Base):
     standing_long_jump = Column(Integer, comment="立定跳远(cm)")
     pull_up = Column(Integer, comment="引体向上(个)")
     skip_rope = Column(Integer, comment="跳绳(个/分钟)")
+    sit_up = Column(Integer, comment="一分钟仰卧起坐(个)")
+    run_50m_8x = Column(Float, comment="50米×8往返跑(秒)")
     
     # 评分和等级
-    total_score = Column(Float, comment="总分")
+    total_score = Column(Float, comment="总分（标准分）")
+    bonus_score = Column(Float, default=0, comment="加分")
+    composite_score = Column(Float, comment="综合分（标准分+加分）")
     grade = Column(String(10), comment="等级(A/B/C/D)")
+    item_scores = Column(JSON, comment="各项单项得分 {item_code: {score, grade}}")
     
     # 审核信息
     is_approved = Column(Boolean, default=False, comment="是否已审核")

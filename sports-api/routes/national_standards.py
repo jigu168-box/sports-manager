@@ -37,7 +37,7 @@ async def get_test_items(
                 latest_version = db.query(NationalStandardVersion).order_by(
                     NationalStandardVersion.id.desc()
                 ).first()
-                version_id = latest_version.id if latest_version else 2
+                version_id = latest_version.id if latest_version else 1  # 改为1
         
         # 构建查询条件
         filters = [NationalStandardItem.version_id == version_id]
@@ -46,45 +46,33 @@ async def get_test_items(
         if gender:
             filters.append(NationalStandardItem.gender == gender)
         
-        # 查询测试项目
+        # 查询测试项目，按照display_order排序
         items = db.query(NationalStandardItem).filter(
             and_(*filters)
         ).order_by(
-            NationalStandardItem.grade,
-            NationalStandardItem.gender,
-            NationalStandardItem.sort_order
+            NationalStandardItem.display_order,
+            NationalStandardItem.item_code
         ).all()
         
         # 转换为字典格式
         items_data = []
         for item in items:
-            # 解析JSON字段
-            scoring_criteria = item.scoring_criteria
-            if isinstance(scoring_criteria, str):
+            # 解析JSON字段 - 使用scoring_table字段
+            scoring_table = item.scoring_table
+            if isinstance(scoring_table, str):
                 try:
-                    scoring_criteria = json.loads(scoring_criteria)
+                    scoring_table = json.loads(scoring_table)
                 except:
-                    scoring_criteria = {}
+                    scoring_table = {}
             
             items_data.append({
                 "id": item.id,
                 "version_id": item.version_id,
                 "item_code": item.item_code,
                 "item_name": item.item_name,
-                "item_type": item.item_type,
                 "grade": item.grade,
                 "gender": item.gender,
-                "age_range": item.age_range,
-                "unit": item.unit,
-                "min_value": float(item.min_value) if item.min_value else None,
-                "max_value": float(item.max_value) if item.max_value else None,
-                "test_method": item.test_method,
-                "equipment_requirements": item.equipment_requirements,
-                "scoring_criteria": scoring_criteria,
-                "weight": float(item.weight) if item.weight else 0,
-                "is_active": item.is_active,
-                "sort_order": item.sort_order,
-                "notes": item.notes,
+                "scoring_table": scoring_table,
                 "created_at": item.created_at.isoformat() if item.created_at else None,
                 "updated_at": item.updated_at.isoformat() if item.updated_at else None
             })
@@ -120,13 +108,13 @@ async def get_test_item(
         if not item:
             raise HTTPException(status_code=404, detail="测试项目不存在")
         
-        # 解析JSON字段
-        scoring_criteria = item.scoring_criteria
-        if isinstance(scoring_criteria, str):
+        # 解析JSON字段 - 使用scoring_table字段
+        scoring_table = item.scoring_table
+        if isinstance(scoring_table, str):
             try:
-                scoring_criteria = json.loads(scoring_criteria)
+                scoring_table = json.loads(scoring_table)
             except:
-                scoring_criteria = {}
+                scoring_table = {}
         
         return {
             "success": True,
@@ -136,18 +124,9 @@ async def get_test_item(
                 "version_id": item.version_id,
                 "item_code": item.item_code,
                 "item_name": item.item_name,
-                "item_type": item.item_type,
                 "grade": item.grade,
                 "gender": item.gender,
-                "age_range": item.age_range,
-                "unit": item.unit,
-                "test_method": item.test_method,
-                "equipment_requirements": item.equipment_requirements,
-                "scoring_criteria": scoring_criteria,
-                "weight": float(item.weight) if item.weight else 0,
-                "is_active": item.is_active,
-                "sort_order": item.sort_order,
-                "notes": item.notes,
+                "scoring_table": scoring_table,
                 "created_at": item.created_at.isoformat() if item.created_at else None,
                 "updated_at": item.updated_at.isoformat() if item.updated_at else None
             }
@@ -177,25 +156,13 @@ async def update_test_item(
             raise HTTPException(status_code=404, detail="测试项目不存在")
         
         # 更新字段
-        if "weight" in item_data:
-            item.weight = item_data["weight"]
-        if "unit" in item_data:
-            item.unit = item_data["unit"]
-        if "test_method" in item_data:
-            item.test_method = item_data["test_method"]
-        if "equipment_requirements" in item_data:
-            item.equipment_requirements = item_data["equipment_requirements"]
-        if "scoring_criteria" in item_data:
-            # 确保评分标准是JSON字符串
-            criteria = item_data["scoring_criteria"]
-            if isinstance(criteria, dict):
-                item.scoring_criteria = json.dumps(criteria, ensure_ascii=False)
+        if "scoring_table" in item_data:
+            # 确保评分表是JSON字符串
+            table = item_data["scoring_table"]
+            if isinstance(table, dict):
+                item.scoring_table = json.dumps(table, ensure_ascii=False)
             else:
-                item.scoring_criteria = criteria
-        if "sort_order" in item_data:
-            item.sort_order = item_data["sort_order"]
-        if "notes" in item_data:
-            item.notes = item_data["notes"]
+                item.scoring_table = table
         
         item.updated_at = datetime.now()
         
@@ -254,6 +221,101 @@ async def get_versions(db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"获取版本列表失败: {str(e)}")
 
 
+@router.get("/versions/active")
+async def get_active_version(db: Session = Depends(get_db)):
+    """
+    获取当前激活的版本
+    """
+    try:
+        # 查找默认版本
+        active_version = db.query(NationalStandardVersion).filter(
+            NationalStandardVersion.is_default == True
+        ).first()
+        
+        if not active_version:
+            # 如果没有默认版本，使用最新版本
+            active_version = db.query(NationalStandardVersion).order_by(
+                NationalStandardVersion.id.desc()
+            ).first()
+        
+        if not active_version:
+            raise HTTPException(status_code=404, detail="未找到任何版本")
+        
+        return {
+            "success": True,
+            "message": "获取激活版本成功",
+            "data": {
+                "id": active_version.id,
+                "version_name": active_version.version_name,
+                "version_code": active_version.version_code,
+                "description": active_version.description,
+                "release_date": active_version.release_date.isoformat() if active_version.release_date else None,
+                "effective_date": active_version.effective_date.isoformat() if active_version.effective_date else None,
+                "status": active_version.status,
+                "is_default": active_version.is_default
+            }
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"获取激活版本失败: {str(e)}")
+
+
+@router.get("/versions/{version_id}/items")
+async def get_version_items(
+    version_id: int,
+    grade: Optional[str] = Query(None, description="年级筛选"),
+    gender: Optional[str] = Query(None, description="性别筛选"),
+    db: Session = Depends(get_db)
+):
+    """
+    获取指定版本的测试项目
+    """
+    try:
+        # 构建查询条件
+        filters = [NationalStandardItem.version_id == version_id]
+        if grade:
+            filters.append(NationalStandardItem.grade == grade)
+        if gender:
+            filters.append(NationalStandardItem.gender == gender)
+        
+        # 查询测试项目
+        items = db.query(NationalStandardItem).filter(
+            and_(*filters)
+        ).order_by(NationalStandardItem.item_code).all()
+        
+        items_data = []
+        for item in items:
+            scoring_table = None
+            if item.scoring_table:
+                try:
+                    scoring_table = json.loads(item.scoring_table) if isinstance(item.scoring_table, str) else item.scoring_table
+                except:
+                    scoring_table = item.scoring_table
+            
+            items_data.append({
+                "id": item.id,
+                "version_id": item.version_id,
+                "item_code": item.item_code,
+                "item_name": item.item_name,
+                "grade": item.grade,
+                "gender": item.gender,
+                "scoring_table": scoring_table,
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+                "updated_at": item.updated_at.isoformat() if item.updated_at else None
+            })
+        
+        return {
+            "success": True,
+            "message": "获取测试项目成功",
+            "data": items_data
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"获取测试项目失败: {str(e)}")
+
+
 @router.get("/statistics")
 async def get_statistics(
     version_id: Optional[int] = Query(None, description="版本ID"),
@@ -268,7 +330,7 @@ async def get_statistics(
             default_version = db.query(NationalStandardVersion).filter(
                 NationalStandardVersion.is_default == True
             ).first()
-            version_id = default_version.id if default_version else 2
+            version_id = default_version.id if default_version else 1
         
         # 统计各年级的项目数量
         from sqlalchemy import func

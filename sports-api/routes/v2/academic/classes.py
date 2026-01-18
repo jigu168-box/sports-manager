@@ -53,10 +53,6 @@ async def export_classes(
     导出班级数据
     """
     try:
-        from fastapi.responses import StreamingResponse
-        import io
-        import pandas as pd
-        
         # 获取所有班级数据
         classes = db.query(models.Class).filter(
             models.Class.status == StatusEnum.active
@@ -65,65 +61,47 @@ async def export_classes(
         # 准备导出数据
         export_data = []
         for class_obj in classes:
-            # 获取班级学生数（修复：只计算有效的学生-班级关联）
+            # 获取班级学生数
             student_count = db.query(StudentClassRelation).join(
                 models.Student, StudentClassRelation.student_id == models.Student.id
             ).filter(
                 StudentClassRelation.class_id == class_obj.id,
-                StudentClassRelation.is_current == 1,  # 使用1而不是True
-                models.Student.status == StatusEnum.active  # 只计算活跃学生
+                StudentClassRelation.is_current == 1,
+                models.Student.status == StatusEnum.active
             ).count()
             
             export_data.append({
-                "班级编码": class_obj.class_code,
-                "班级名称": class_obj.class_name,
-                "年级": class_obj.grade_level,
-                "学年": class_obj.academic_year,
-                "班主任": class_obj.class_teacher_name or "未分配",
-                "副班主任": class_obj.assistant_teacher_name or "未分配",
-                "体育教师": getattr(class_obj, 'sports_teacher_name', None) or "未分配",
-                "教室": getattr(class_obj, 'classroom', None) or "未分配",
-                "最大学生数": class_obj.max_student_count,
-                "当前学生数": student_count,
-                "状态": "正常" if class_obj.status == StatusEnum.active else "停用",
-                "创建时间": class_obj.created_at.strftime("%Y-%m-%d %H:%M:%S") if class_obj.created_at else "",
-                "描述": getattr(class_obj, 'description', None) or ""
+                "grade_code": class_obj.grade_code or "",
+                "class_code": class_obj.class_code or "",
+                "class_name": class_obj.class_name or "",
+                "grade": class_obj.grade or "",
+                "academic_year": class_obj.academic_year or "",
+                "class_teacher_name": class_obj.class_teacher_name or "",
+                "assistant_teacher_name": class_obj.assistant_teacher_name or "",
+                "sports_teacher_name": getattr(class_obj, 'sports_teacher_name', '') or "",
+                "classroom": getattr(class_obj, 'classroom', '') or "",
+                "max_student_count": class_obj.max_student_count or 0,
+                "student_count": student_count,
+                "status": "正常" if class_obj.status == StatusEnum.active else "停用",
+                "description": getattr(class_obj, 'description', '') or "",
             })
         
-        # 创建DataFrame
-        df = pd.DataFrame(export_data)
-        
-        if format.lower() == "excel":
-            # 导出Excel
-            output = io.BytesIO()
-            with pd.ExcelWriter(output, engine='openpyxl') as writer:
-                df.to_excel(writer, sheet_name='班级信息', index=False)
-            output.seek(0)
-            
-            return StreamingResponse(
-                io.BytesIO(output.read()),
-                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                headers={"Content-Disposition": "attachment; filename=classes.xlsx"}
-            )
-        else:
-            # 导出CSV
-            output = io.StringIO()
-            df.to_csv(output, index=False, encoding='utf-8-sig')
-            output.seek(0)
-            
-            return StreamingResponse(
-                io.BytesIO(output.getvalue().encode('utf-8-sig')),
-                media_type="text/csv",
-                headers={"Content-Disposition": "attachment; filename=classes.csv"}
-            )
+        return {
+            "success": True,
+            "message": "数据导出成功",
+            "total_records": len(export_data),
+            "data": export_data
+        }
         
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"导出班级数据失败: {str(e)}")
 
-@router.get("/", response_model=dict)
+@router.get("", response_model=dict)
 async def get_classes(
     page: int = Query(1, ge=1, description="页码"),
-    page_size: int = Query(10, ge=1, le=100, description="每页数量"),
+    page_size: int = Query(10, ge=1, le=1000, description="每页数量"),
     grade: Optional[str] = Query(None, description="年级"),
     academic_year: Optional[str] = Query(None, description="学年"),
     status: Optional[str] = Query(None, description="状态"),
@@ -134,6 +112,8 @@ async def get_classes(
     获取班级列表 - 简化版
     """
     try:
+        from utils.chinese_sort import sort_by_class_name
+        
         # 构建基础查询
         query = db.query(models.Class)
         
@@ -169,8 +149,20 @@ async def get_classes(
         # 获取总数
         total = query.count()
         
-        # 分页
-        classes = query.offset((page - 1) * page_size).limit(page_size).all()
+        # 获取所有符合条件的班级（用于排序）
+        all_classes = query.all()
+        
+        # 使用汉字排序 - 先按年级排序，再按班级名称排序
+        from utils.chinese_sort import extract_chinese_number
+        sorted_classes = sorted(all_classes, key=lambda x: (
+            extract_chinese_number(x.grade or ''),
+            x.class_name or ''
+        ))
+        
+        # 手动分页
+        start_idx = (page - 1) * page_size
+        end_idx = start_idx + page_size
+        classes = sorted_classes[start_idx:end_idx]
         
         # 增强班级数据
         enhanced_classes = []
@@ -185,6 +177,9 @@ async def get_classes(
                 models.Student.status == StatusEnum.active  # 只计算活跃学生
             ).count()
             
+            # 将枚举值转换为字符串
+            status_value = class_obj.status.value if hasattr(class_obj.status, 'value') else str(class_obj.status) if class_obj.status else 'active'
+            
             class_dict = {
                 "id": class_obj.id,
                 "grade_code": class_obj.grade_code,  # 年级编号
@@ -198,11 +193,11 @@ async def get_classes(
                 "max_student_count": class_obj.max_student_count,
                 "current_student_count": class_obj.current_student_count,
                 "student_count": student_count,  # 修复后的实时计算学生数
-                "status": class_obj.status,
-                "start_date": class_obj.start_date,
-                "end_date": class_obj.end_date,
-                "created_at": class_obj.created_at,
-                "updated_at": class_obj.updated_at,
+                "status": status_value,  # 转换为字符串
+                "start_date": class_obj.start_date.isoformat() if class_obj.start_date else None,
+                "end_date": class_obj.end_date.isoformat() if class_obj.end_date else None,
+                "created_at": class_obj.created_at.isoformat() if class_obj.created_at else None,
+                "updated_at": class_obj.updated_at.isoformat() if class_obj.updated_at else None,
                 "classroom": getattr(class_obj, 'classroom', None),
                 "description": getattr(class_obj, 'description', None)
             }

@@ -1,0 +1,490 @@
+/* 体测统计仪表盘样式 */
+
+.statistics-dashboard {
+  padding: 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+  min-height: 100vh;
+}
+
+/* 工具栏 */
+.dashboard-toolbar {
+  margin-bottom: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.dashboard-toolbar .ant-card-body {
+  padding: 16px 24px;
+}
+
+/* KPI卡片区域 */
+.kpi-cards {
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  border: none !important;
+  animation: fadeInUp 0.6s ease-out both;
+  position: relative;
+  padding-top: 4px;
+  /* 为顶部彩虹条留出空间 */
+}
+
+/* 顶部彩虹条 - 最终优化版：动态生长、完美镂空、自然羽化 */
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  /* 基本边框厚度 */
+  border-radius: 12px;
+  background: var(--theme-gradient) border-box;
+
+  /* 
+     逻辑组合：
+     1. 第一层：控制纵向消逝和生长的渐变 (100% x 24px 开始)
+     2. 第二层：内容镂空层 (100% x 100%)
+     通过 destination-out 实现只显示边框，且受限于第一层的高度
+  */
+  -webkit-mask-image:
+    linear-gradient(to bottom, #fff 0%, transparent 100%),
+    linear-gradient(#fff, #fff);
+  -webkit-mask-clip: border-box, content-box;
+  -webkit-mask-composite: source-out;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 24px, 100% 100%;
+  /* 默认非常短，仅包裹圆角 */
+
+  mask-image:
+    linear-gradient(to bottom, #fff 0%, transparent 100%),
+    linear-gradient(#fff, #fff);
+  mask-clip: border-box, content-box;
+  mask-composite: subtract;
+  mask-repeat: no-repeat;
+  mask-size: 100% 24px, 100% 100%;
+
+  z-index: 1;
+  pointer-events: none;
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  /* 优化过渡曲线，更有弹性和呼吸感 */
+}
+
+.kpi-card:hover::before {
+  -webkit-mask-size: 100% 55px, 100% 100%;
+  /* 缩短生长距离，从 80px 减至 55px */
+  mask-size: 100% 55px, 100% 100%;
+  padding: 3.5px;
+  /* 悬浮时微增厚度 */
+}
+
+/* 确保统计内容层级正确 */
+.kpi-card .ant-statistic {
+  position: relative;
+  z-index: 2;
+}
+
+.kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.kpi-card .ant-card-body {
+  padding: 20px;
+}
+
+.kpi-card .ant-statistic-title {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kpi-card .ant-statistic-content {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.kpi-card .ant-statistic-content-suffix {
+  font-size: 14px;
+  font-weight: normal;
+  color: #999;
+}
+
+.kpi-card .kpi-sub {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #999;
+}
+
+.kpi-card .ant-progress {
+  margin-top: 12px;
+}
+
+/* KPI卡片颜色主题 - 纯净渐变配置 */
+.kpi-total {
+  --theme-gradient: linear-gradient(135deg, #8B5CF6, #6366F1);
+}
+
+.kpi-total:hover {
+  box-shadow: 0 8px 30px rgba(139, 92, 246, 0.15) !important;
+}
+
+.kpi-average {
+  --theme-gradient: linear-gradient(135deg, #3B82F6, #06B6D4);
+}
+
+.kpi-average:hover {
+  box-shadow: 0 8px 30px rgba(59, 130, 246, 0.15) !important;
+}
+
+.kpi-excellent {
+  --theme-gradient: linear-gradient(135deg, #10B981, #34D399);
+}
+
+.kpi-excellent:hover {
+  box-shadow: 0 8px 30px rgba(16, 185, 129, 0.15) !important;
+}
+
+.kpi-good {
+  --theme-gradient: linear-gradient(135deg, #3B82F6, #06B6D4);
+}
+
+.kpi-good:hover {
+  box-shadow: 0 8px 30px rgba(37, 99, 235, 0.15) !important;
+}
+
+.kpi-pass {
+  --theme-gradient: linear-gradient(135deg, #F59E0B, #F97316);
+}
+
+.kpi-pass:hover {
+  box-shadow: 0 8px 30px rgba(245, 158, 11, 0.15) !important;
+}
+
+.kpi-fail {
+  --theme-gradient: linear-gradient(135deg, #EF4444, #F87171);
+}
+
+.kpi-fail:hover {
+  box-shadow: 0 8px 30px rgba(239, 68, 68, 0.15) !important;
+}
+
+/* 图表行 */
+.chart-row {
+  margin-bottom: 24px;
+}
+
+/* 图表卡片 - 玻璃拟态风格 */
+.chart-card {
+  border-radius: 16px !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06) !important;
+  height: 100%;
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  border: none !important;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: visible !important;
+  /* 让阴影溢出 */
+  animation: fadeInUp 0.8s ease-out both;
+}
+
+.chart-card:hover {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.chart-card .ant-card-head {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  padding: 0 24px;
+  min-height: 56px;
+  background: linear-gradient(90deg, rgba(102, 126, 234, 0.03) 0%, rgba(118, 75, 162, 0.03) 100%);
+}
+
+.chart-card .ant-card-head-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a2e;
+  padding: 16px 0;
+  letter-spacing: 0.3px;
+}
+
+.chart-card .ant-card-body {
+  padding: 24px;
+  background: transparent;
+}
+
+.chart-card .ant-card-extra {
+  font-size: 20px;
+  color: #667eea;
+  opacity: 0.8;
+  transition: all 0.3s ease;
+}
+
+.chart-card:hover .ant-card-extra {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* 单项分析表格 - 统一到 DataTable 的高级风格 */
+.chart-card .ant-card-body {
+  padding: 0 16px 20px 16px !important;
+  overflow: visible !important;
+}
+
+.chart-card .ant-table {
+  background: transparent !important;
+  table-layout: fixed !important;
+  /* 强制等宽分配的基础 */
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.chart-card .ant-table-wrapper,
+.chart-card .ant-spin-nested-loading,
+.chart-card .ant-spin-container,
+.chart-card .ant-table-container,
+.chart-card .ant-table-content {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+.chart-card .ant-table-thead {
+  background: transparent !important;
+}
+
+.chart-card .ant-table-thead>tr>th {
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-weight: 800 !important;
+  font-size: 14px !important;
+  text-align: center !important;
+  border-radius: 12px !important;
+  border: none !important;
+  /* 制作区块感：左右使用透明大边框 */
+  border-left: 16px solid transparent !important;
+  border-right: 16px solid transparent !important;
+  background-clip: padding-box !important;
+  padding: 0 !important;
+  position: relative !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+  height: 52px !important;
+  z-index: 1;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chart-card .ant-table-thead>tr>th:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* 霓虹条容器样式 */
+.chart-card .ant-table-column-title {
+  height: 100%;
+  width: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  background: transparent !important;
+}
+
+.chart-card .ant-table-tbody>tr>td {
+  text-align: center;
+  padding: 10px 8px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  font-size: 14px;
+  color: #475569;
+}
+
+.chart-card .ant-table-tbody>tr:hover>td {
+  background: #f8fafc !important;
+}
+
+/* 合计行样式 - 解决对齐和视觉区分 */
+.chart-card .ant-table-summary {
+  background: #ffffff !important;
+}
+
+.chart-card .ant-table-summary .ant-table-cell {
+  background: #ffffff !important;
+  text-align: center !important;
+  padding: 12px 8px !important;
+  font-weight: 800 !important;
+  color: #1e293b !important;
+  border-top: 2px solid #f1f5f9 !important;
+  font-size: 14px;
+}
+
+.chart-card .ant-table-summary .ant-table-cell:first-child {
+  color: #64748b !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+}
+
+/* 加载状态 */
+.statistics-dashboard-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 60vh;
+  background: #fff;
+  border-radius: 12px;
+  margin: 20px;
+}
+
+/* 页脚 */
+.dashboard-footer {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+  font-size: 12px;
+}
+
+/* 响应式设计 */
+@media (max-width: 1200px) {
+  .kpi-card .ant-statistic-content {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 992px) {
+  .statistics-dashboard {
+    padding: 16px;
+  }
+
+  .kpi-card .ant-statistic-content {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 768px) {
+  .statistics-dashboard {
+    padding: 12px;
+  }
+
+  .dashboard-toolbar .ant-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dashboard-toolbar .ant-col {
+    width: 100%;
+  }
+
+  .dashboard-toolbar .ant-space {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .kpi-card .ant-statistic-content {
+    font-size: 20px;
+  }
+
+  .chart-card .ant-card-body {
+    padding: 12px;
+  }
+}
+
+/* 动画效果 */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kpi-card,
+.chart-card {
+  animation: fadeInUp 0.4s ease-out;
+}
+
+/* 错落有致的加载效果 */
+.kpi-cards .ant-col:nth-child(1) .kpi-card {
+  animation-delay: 0.1s;
+}
+
+.kpi-cards .ant-col:nth-child(2) .kpi-card {
+  animation-delay: 0.2s;
+}
+
+.kpi-cards .ant-col:nth-child(3) .kpi-card {
+  animation-delay: 0.3s;
+}
+
+.kpi-cards .ant-col:nth-child(4) .kpi-card {
+  animation-delay: 0.4s;
+}
+
+.kpi-cards .ant-col:nth-child(5) .kpi-card {
+  animation-delay: 0.5s;
+}
+
+.kpi-cards .ant-col:nth-child(6) .kpi-card {
+  animation-delay: 0.6s;
+}
+
+.chart-row:nth-child(1) .chart-card {
+  animation-delay: 0.7s;
+}
+
+.chart-row:nth-child(2) .chart-card {
+  animation-delay: 0.8s;
+}
+
+.chart-row:nth-child(3) .chart-card {
+  animation-delay: 0.9s;
+}
+
+.tableSection {
+  animation: fadeInUp 0.8s ease-out both;
+  animation-delay: 1.0s;
+}
+
+/* 按钮样式 */
+.dashboard-toolbar .ant-btn {
+  border-radius: 6px;
+}
+
+.dashboard-toolbar .ant-btn-primary {
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.35);
+}
+
+.dashboard-toolbar .ant-btn-primary:hover {
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.45);
+}
+
+/* 选择器样式 */
+.dashboard-toolbar .ant-select-selector {
+  border-radius: 6px !important;
+}
+
+/* Empty状态 */
+.chart-card .ant-empty {
+  margin: 0;
+}
+
+.chart-card .ant-empty-description {
+  color: #999;
+}
+
+/* 进度条优化 */
+.kpi-card .ant-progress-inner {
+  background-color: #f0f0f0;
+}
+
+/* 标签样式 */
+.item-analysis-table .ant-tag {
+  margin: 0;
+  border-radius: 4px;
+}

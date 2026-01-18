@@ -18,17 +18,19 @@ services:
       timeout: 10s
       retries: 3
 
-  # 后端服务
+  # 后端API服务
   backend:
     build:
-      context: ./backend
+      context: ./sports-api
+      dockerfile: Dockerfile
     container_name: sporttools-backend
     ports:
-      - "8002:8000"
+      - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
+      - DATABASE_URL=sqlite:///./sports_teaching.db
+      - REDIS_URL=redis://redis:6379
     volumes:
-      - ./backend:/app
       - ./sports-api/sports_teaching.db:/app/sports_teaching.db
       - ./sports-api/uploads:/app/uploads
       - ./sports-api/logs:/app/logs
@@ -38,7 +40,7 @@ services:
     depends_on:
       - redis
     healthcheck:
-      test: ["CMD", "python", "-c", "import httpx; r = httpx.get('http://localhost:8000/health'); exit(0) if r.status_code == 200 else exit(1)"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -46,24 +48,27 @@ services:
   # 前端服务
   frontend:
     build:
-      context: ./frontend
+      context: ./sports-web
+      dockerfile: Dockerfile
     container_name: sporttools-frontend
     ports:
-      - "8888:80"
+      - "80:80"
+    environment:
+      - VITE_API_BASE_URL=http://backend:8000/api
     depends_on:
       - backend
     networks:
       - sporttools-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      test: ["CMD", "curl", "-f", "http://localhost/"]
       interval: 30s
       timeout: 10s
       retries: 3
 
-# 数据卷配置（用于持久化）
+# 数据卷配置
 volumes:
-  redis_data:  # Redis数据持久化
+  redis_data:
 
 # 网络配置
 networks:

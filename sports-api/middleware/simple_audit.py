@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 简化的审计日志中间件
 记录关键操作
@@ -37,13 +37,13 @@ class SimpleAuditMiddleware(BaseHTTPMiddleware):
         
         # 需要审计的操作
         self.audit_operations = [
-            "POST /api/v2/auth/login",
-            "POST /api/v2/sports/tests/",
-            "PUT /api/v2/sports/tests/",
-            "DELETE /api/v2/sports/tests/",
-            "POST /api/v2/admin/users/",
-            "PUT /api/v2/admin/users/",
-            "DELETE /api/v2/admin/users/"
+            "POST /api/auth/login",
+            "POST /api/sports/tests/",
+            "PUT /api/sports/tests/",
+            "DELETE /api/sports/tests/",
+            "POST /api/admin/users/",
+            "PUT /api/admin/users/",
+            "DELETE /api/admin/users/"
         ]
     
     def should_audit(self, method: str, path: str) -> bool:

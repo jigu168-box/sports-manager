@@ -9,7 +9,19 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8001',  // 修改为8001端口
+        target: 'http://localhost:8000',  // 后端API地址
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path,
+      },
+    },
+  },
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',  // 后端API地址
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path,
@@ -49,7 +61,7 @@ export default defineConfig({
     },
     terserOptions: {
       compress: {
-        drop_console: true,
+        drop_console: false,  // 保留console.log用于调试
         drop_debugger: true
       }
     }

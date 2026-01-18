@@ -1,0 +1,114 @@
+/* Physical Test Overview Dashboard V2 */
+
+.dashboard-container {
+    padding: 16px;
+    background: #f0f2f5;
+    height: calc(100vh - 64px);
+    /* Fixed container */
+    overflow: hidden;
+    display: flex;
+    /* Flex layout */
+    flex-direction: column;
+    box-sizing: border-box;
+    padding-bottom: 16px;
+    /* Bottom padding for aesthetics */
+}
+
+/* Make the main Row fill the remaining height */
+.dashboard-main-row {
+    flex: 1;
+    min-height: 0;
+    /* Crucial for nested scroll */
+    margin: 0 -12px !important;
+    /* Offset gutter */
+}
+
+/* Shared styles for both columns to fill height */
+.full-height-col {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.section-title {
+    margin-bottom: 12px;
+    font-weight: 600;
+    color: #1a1a1a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    flex-shrink: 0;
+    /* Don't shrink title */
+}
+
+/* Scrollable Left Column Wrapper */
+.scrollable-left-column {
+    flex: 1;
+    /* Fill remaining space */
+    overflow-y: auto;
+    padding-right: 8px;
+    /* Remove fixed height */
+}
+
+/* Custom Scrollbar */
+.scrollable-left-column::-webkit-scrollbar,
+.class-list-scroll-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.scrollable-left-column::-webkit-scrollbar-track,
+.class-list-scroll-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scrollable-left-column::-webkit-scrollbar-thumb,
+.class-list-scroll-container::-webkit-scrollbar-thumb {
+    background: #e8e8e8;
+    border-radius: 10px;
+}
+
+.scrollable-left-column::-webkit-scrollbar-thumb:hover,
+.class-list-scroll-container::-webkit-scrollbar-thumb:hover {
+    background: #d9d9d9;
+}
+
+/* Item Grid Compact */
+.item-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+}
+
+.item-progress-card {
+    padding: 10px 12px;
+    background: #fafafa;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+    transition: all 0.3s;
+}
+
+.item-name {
+    font-weight: 500;
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+/* Right Sidebar Container */
+.right-sidebar-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Scrollable container for class list */
+.class-list-scroll-container {
+    flex: 1;
+    /* Fill remaining card space */
+    min-height: 0;
+    /* Enable scroll */
+    overflow-y: auto;
+    padding-right: 8px;
+    margin-right: -8px;
+    /* Remove fixed height */
+}

@@ -1,0 +1,101 @@
+/* National Standards Dashboard Styles */
+
+.kpi-card {
+    border-radius: 12px !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+    border: none !important;
+    position: relative;
+    padding-top: 4px;
+    background: #fff !important;
+}
+
+/* 顶部彩虹条 - 动态生长、完美镂空、自然羽化 */
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 3px;
+    /* 基本边框厚度 */
+    border-radius: 12px;
+    background: var(--theme-gradient) border-box;
+
+    /* 
+     逻辑组合：
+     1. 第一层：控制纵向消逝和生长的渐变 (100% x 24px 开始)
+     2. 第二层：内容镂空层 (100% x 100%)
+     通过 destination-out 实现只显示边框，且受限于第一层的高度
+  */
+    -webkit-mask-image:
+        linear-gradient(to bottom, #fff 0%, transparent 100%),
+        linear-gradient(#fff, #fff);
+    -webkit-mask-clip: border-box, content-box;
+    -webkit-mask-composite: source-out;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 24px, 100% 100%;
+    /* 默认状态：仅包裹顶部 */
+
+    mask-image:
+        linear-gradient(to bottom, #fff 0%, transparent 100%),
+        linear-gradient(#fff, #fff);
+    mask-clip: border-box, content-box;
+    mask-composite: subtract;
+    mask-repeat: no-repeat;
+    mask-size: 100% 24px, 100% 100%;
+
+    z-index: 1;
+    pointer-events: none;
+    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kpi-card:hover::before {
+    -webkit-mask-size: 100% 60px, 100% 100%;
+    /* 悬浮时纵向延伸 */
+    mask-size: 100% 60px, 100% 100%;
+    padding: 3.5px;
+}
+
+.kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* 确保统计内容层级正确 */
+.kpi-card .ant-statistic {
+    position: relative;
+    z-index: 2;
+}
+
+/* 颜色主题配置 */
+.kpi-green {
+    --theme-gradient: linear-gradient(135deg, #10B981, #34D399);
+}
+
+.kpi-green:hover {
+    box-shadow: 0 8px 30px rgba(16, 185, 129, 0.15) !important;
+}
+
+.kpi-blue {
+    --theme-gradient: linear-gradient(135deg, #3B82F6, #06B6D4);
+}
+
+.kpi-blue:hover {
+    box-shadow: 0 8px 30px rgba(59, 130, 246, 0.15) !important;
+}
+
+.kpi-orange {
+    --theme-gradient: linear-gradient(135deg, #F59E0B, #F97316);
+}
+
+.kpi-orange:hover {
+    box-shadow: 0 8px 30px rgba(245, 158, 11, 0.15) !important;
+}
+
+.kpi-red {
+    --theme-gradient: linear-gradient(135deg, #EF4444, #F87171);
+}
+
+.kpi-red:hover {
+    box-shadow: 0 8px 30px rgba(239, 68, 68, 0.15) !important;
+}

@@ -16,7 +16,7 @@ from schemas import (
 )
 from crud import physical_test_crud
 from auth import get_current_user, require_permission, PermissionType
-from models import PhysicalTest, User
+from models import PhysicalTest, User, StudentClassRelation
 from middleware.auth_integration import (
     get_current_authenticated_user,
     require_authenticated_user,
@@ -69,7 +69,7 @@ async def health_check():
         ]
     }
 
-@router.get("/", response_model=PaginatedPhysicalTestResponse)
+@router.get("", response_model=PaginatedPhysicalTestResponse)
 @cached(ttl=300, key_prefix=CacheKeys.PHYSICAL_TEST)
 async def get_physical_tests(
     pagination: PaginationParams = Depends(PaginationService.get_pagination_params),
@@ -80,7 +80,7 @@ async def get_physical_tests(
     academic_year: Optional[str] = Query(None, description="学年"),
     is_official: Optional[bool] = Query(None, description="是否正式测试"),
     db: Session = Depends(get_db),
-    current_user = require_physical_test_read()
+    current_user: User = Depends(get_current_user)
 ):
     """
     获取体测记录列表 - V2增强版（集成性能优化）
@@ -193,6 +193,239 @@ async def create_physical_test(
             detail=f"创建体测记录失败: {str(e)}"
         )
 
+# 统计接口 - 必须在 /{test_id} 之前定义
+@router.get("/statistics", response_model=Dict[str, Any])
+@cached(ttl=600, key_prefix=CacheKeys.STATISTICS)
+async def get_test_statistics(
+    class_id: Optional[int] = Query(None, description="班级ID"),
+    grade: Optional[str] = Query(None, description="年级"),
+    academic_year: Optional[str] = Query(None, description="学年"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    获取体测统计信息 - 主接口
+    
+    返回前端Dashboard需要的统计数据格式
+    包括summary和charts数据
+    """
+    try:
+        logger.info(f"用户 {current_user.username} 请求体测统计，班级: {class_id}, 年级: {grade}, 学年: {academic_year}")
+        
+        # 获取统计数据
+        statistics = physical_test_crud.get_statistics(
+            db=db,
+            grade=grade,
+            class_id=class_id,
+            academic_year=academic_year
+        )
+        
+        # 转换为前端期望的格式
+        result = {
+            "summary": {
+                "totalStudents": statistics.summary.total_students,
+                "testedStudents": statistics.summary.tested_students,
+                "exemptStudents": statistics.summary.exempt_students,
+                "averageScore": statistics.summary.average_score,
+                "excellentRate": statistics.summary.excellent_rate,
+                "goodRate": statistics.summary.good_rate,
+                "passRate": statistics.summary.pass_rate,
+                "failRate": statistics.summary.fail_rate
+            },
+            "charts": {
+                "scoreDistribution": [
+                    {"range": item.range, "count": item.count}
+                    for item in (statistics.score_distribution or [])
+                ],
+                "gradeDistribution": [
+                    {"grade": item.grade, "count": item.count}
+                    for item in (statistics.grade_distribution or [])
+                ],
+                "gradeComparison": [
+                    {"grade": item.grade, "score": item.score}
+                    for item in (statistics.grade_comparison or [])
+                ],
+                "genderComparison": [
+                    {"gender": item.gender, "score": item.score}
+                    for item in (statistics.gender_comparison or [])
+                ],
+                "itemAnalysis": [
+                    {"item": item.item, "score": item.score}
+                    for item in (statistics.item_analysis or [])
+                ],
+                "trendAnalysis": []
+            },
+            "itemCompletion": [
+                {"item": item.item, "count": item.count, "total": item.total, "percent": item.percent}
+                for item in (statistics.item_completion or [])
+            ],
+            "classProgress": [
+                {
+                    "classId": item.class_id,
+                    "className": item.class_name,
+                    "grade": item.grade,
+                    "totalStudents": item.total_students,
+                    "testedStudents": item.tested_students,
+                    "percent": item.percent
+                }
+                for item in (statistics.class_progress or [])
+            ]
+        }
+        
+        logger.info(f"成功返回体测统计数据，测试学生数: {statistics.summary.tested_students}")
+        
+        return result
+        
+    except Exception as e:
+        logger.error(f"获取统计信息失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"获取统计信息失败: {str(e)}"
+        )
+
+# 导出接口 - 必须在 /{test_id} 之前定义
+@router.get("/export", response_model=Dict[str, Any])
+@require_permission(PermissionType.PHYSICAL_TEST_EXPORT)
+async def export_test_data_v2(
+    format: str = Query("excel", description="导出格式"),
+    class_id: Optional[int] = Query(None, description="班级ID"),
+    grade: Optional[str] = Query(None, description="年级"),
+    academic_year: Optional[str] = Query(None, description="学年"),
+    start_date: Optional[date] = Query(None, description="开始日期"),
+    end_date: Optional[date] = Query(None, description="结束日期"),
+    include_statistics: bool = Query(False, description="是否包含统计信息"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    导出体测数据 - 国家标准模板格式
+    
+    支持按年级、班级、时间范围等条件导出标准格式数据
+    导出包含学籍号、民族编码、家庭住址等国家标准要求的字段
+    """
+    try:
+        logger.info(f"用户 {current_user.username} 导出体测数据，格式: {format}, 年级: {grade}")
+        
+        # 获取符合条件的体测记录
+        tests, total = physical_test_crud.get_physical_tests(
+            db=db,
+            skip=0,
+            limit=10000,  # 导出时获取所有数据
+            class_id=class_id,
+            grade=grade
+        )
+        
+        # 根据日期范围过滤
+        if start_date or end_date:
+            filtered_tests = []
+            for test in tests:
+                if start_date and test.test_date < start_date:
+                    continue
+                if end_date and test.test_date > end_date:
+                    continue
+                filtered_tests.append(test)
+            tests = filtered_tests
+        
+        # 民族名称到编码的映射（不带前导零，与导入格式一致）
+        ethnicity_code_map = {
+            '汉族': '1', '蒙古族': '2', '回族': '3', '藏族': '4', '维吾尔族': '5',
+            '苗族': '6', '彝族': '7', '壮族': '8', '布依族': '9', '朝鲜族': '10',
+            '满族': '11', '侗族': '12', '瑶族': '13', '白族': '14', '土家族': '15',
+            '哈尼族': '16', '哈萨克族': '17', '傣族': '18', '黎族': '19', '傈僳族': '20',
+            '佤族': '21', '畲族': '22', '高山族': '23', '拉祜族': '24', '水族': '25',
+            '东乡族': '26', '纳西族': '27', '景颇族': '28', '柯尔克孜族': '29', '土族': '30',
+            '达斡尔族': '31', '仫佬族': '32', '羌族': '33', '布朗族': '34', '撒拉族': '35',
+            '毛南族': '36', '仡佬族': '37', '锡伯族': '38', '阿昌族': '39', '普米族': '40',
+            '塔吉克族': '41', '怒族': '42', '乌孜别克族': '43', '俄罗斯族': '44', '鄂温克族': '45',
+            '德昂族': '46', '保安族': '47', '裕固族': '48', '京族': '49', '塔塔尔族': '50',
+            '独龙族': '51', '鄂伦春族': '52', '赫哲族': '53', '门巴族': '54', '珞巴族': '55',
+            '基诺族': '56'
+        }
+        
+        # 转换为导出格式 - 支持国家标准模板
+        export_data = []
+        for test in tests:
+            student = test.student
+            class_obj = test.class_
+            
+            # 获取民族编码
+            ethnicity = student.ethnicity if student else ''
+            ethnicity_code = ethnicity_code_map.get(ethnicity, '1')
+            
+            # 性别编码：1=男，2=女（gender可能是枚举类型）
+            gender_value = None
+            if student and student.gender:
+                gender_value = student.gender.value if hasattr(student.gender, 'value') else str(student.gender)
+            gender_code = '1' if gender_value == 'male' else '2' if gender_value == 'female' else ''
+            
+            export_data.append({
+                "id": test.id,
+                "student_id": test.student_id,
+                "grade_code": class_obj.grade_code if class_obj else "",
+                "class_code": class_obj.class_code if class_obj else "",
+                "class_name": class_obj.class_name if class_obj else "",
+                "student_no": student.student_no if student else "",
+                "ethnicity_code": ethnicity_code,
+                "student_name": student.real_name if student else "",
+                "gender_code": gender_code,
+                "birth_date": student.birth_date.isoformat() if student and student.birth_date else "",
+                "home_address": student.home_address if student else "",
+                "height": test.height,
+                "weight": test.weight,
+                "vital_capacity": test.vital_capacity,
+                "run_50m": test.run_50m,
+                "sit_and_reach": test.sit_and_reach,
+                "skip_rope": test.skip_rope,
+                "sit_up": test.sit_up,
+                "run_50m_8x": test.run_50m_8x,
+                "run_800m": test.run_800m,
+                "run_1000m": test.run_1000m,
+                "standing_long_jump": test.standing_long_jump,
+                "pull_up": test.pull_up,
+                "grade": class_obj.grade if class_obj else "",
+                "test_date": test.test_date.isoformat() if test.test_date else "",
+                "total_score": test.total_score,
+                "grade_level": test.grade,
+            })
+        
+        # 生成统计信息
+        statistics_data = None
+        if include_statistics and export_data:
+            total_students = len(export_data)
+            avg_score = sum(item["total_score"] or 0 for item in export_data) / total_students if total_students > 0 else 0
+            
+            grade_distribution = {
+                "A": len([item for item in export_data if item["grade_level"] == "A"]),
+                "B": len([item for item in export_data if item["grade_level"] == "B"]),
+                "C": len([item for item in export_data if item["grade_level"] == "C"]),
+                "D": len([item for item in export_data if item["grade_level"] == "D"])
+            }
+            
+            statistics_data = {
+                "total_students": total_students,
+                "average_score": round(avg_score, 2),
+                "grade_distribution": grade_distribution,
+            }
+        
+        logger.info(f"导出成功，共 {len(export_data)} 条记录")
+        
+        return {
+            "message": "数据导出成功",
+            "format": format,
+            "total_records": len(export_data),
+            "data": export_data,
+            "statistics": statistics_data,
+            "export_time": datetime.now().isoformat(),
+            "exported_by": current_user.username,
+        }
+        
+    except Exception as e:
+        logger.error(f"导出数据失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"导出数据失败: {str(e)}"
+        )
+
 @router.get("/{test_id}", response_model=PhysicalTestResponse)
 async def get_physical_test(
     test_id: int,
@@ -252,6 +485,74 @@ async def update_physical_test(
             detail=f"更新体测记录失败: {str(e)}"
         )
 
+# 批量删除路由 - 必须在 /{test_id} 之前定义
+# 注意：使用POST而不是DELETE，因为DELETE with body在某些环境下可能有问题
+@router.post("/records/batch-delete", response_model=Dict[str, Any])
+@require_permission(PermissionType.PHYSICAL_TEST_DELETE)
+async def batch_delete_records(
+    delete_data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    批量删除体测记录
+    
+    集成V2权限控制，支持安全删除
+    注意：虽然是删除操作，但使用POST方法以确保兼容性
+    """
+    try:
+        test_ids = delete_data.get("test_ids", [])
+        confirm_delete = delete_data.get("confirm", False)
+        
+        if not test_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="未提供要删除的记录ID"
+            )
+        
+        if not confirm_delete:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="请确认删除操作"
+            )
+        
+        logger.info(f"用户 {current_user.username} 批量删除 {len(test_ids)} 条体测记录")
+        
+        deleted_count = 0
+        failed_count = 0
+        errors = []
+        
+        for test_id in test_ids:
+            try:
+                success = physical_test_crud.delete_physical_test(db, test_id)
+                if success:
+                    deleted_count += 1
+                else:
+                    errors.append(f"记录 {test_id} 不存在")
+                    failed_count += 1
+                
+            except Exception as e:
+                failed_count += 1
+                errors.append(f"删除记录 {test_id} 失败: {str(e)}")
+        
+        return {
+            "message": "批量删除完成",
+            "deleted": deleted_count,
+            "failed": failed_count,
+            "errors": errors,
+            "deleted_by": current_user.username,
+            "deleted_at": datetime.now().isoformat()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"批量删除失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"批量删除失败: {str(e)}"
+        )
+
 @router.delete("/{test_id}", response_model=SuccessResponse)
 async def delete_physical_test(
     test_id: int,
@@ -290,13 +591,20 @@ async def batch_import_tests(
     current_user: User = Depends(get_current_user)
 ):
     """
-    批量导入体测成绩 - V2增强版（集成异步处理）
+    批量导入体测成绩 - V2增强版（支持学籍号匹配和覆盖模式）
     
-    支持Excel文件解析和批量创建体测记录
-    集成V2权限控制和异步处理，提供进度反馈
+    支持Excel文件解析和批量创建/更新体测记录
+    - 支持通过 student_no（学籍号）或 education_id（教育ID）自动匹配学生
+    - 支持 mode 参数：
+      - skip（跳过）：如果已存在则跳过，不存在则创建
+      - overwrite（覆盖）：如果已存在则更新，不存在则创建
+      - update（更新）：如果已存在则更新，不存在则创建
+      - fill_only（只填充）：只为已存在的学生填充成绩，不存在则跳过（不创建新学生）
     """
     try:
         tests = import_data.get("tests", [])
+        mode = import_data.get("mode", "skip")  # skip, overwrite, update
+        index_field = import_data.get("index_field", "student_no")  # student_no 或 education_id
         
         if not tests:
             raise HTTPException(
@@ -304,89 +612,329 @@ async def batch_import_tests(
                 detail="没有提供体测数据"
             )
         
-        logger.info(f"用户 {current_user.username} 开始批量导入 {len(tests)} 条体测记录")
+        logger.info(f"用户 {current_user.username} 开始批量导入 {len(tests)} 条体测记录，模式: {mode}, 索引字段: {index_field}")
         
-        # 如果数据量大，使用异步处理
-        if len(tests) > 100:
-            # 创建异步任务
-            task_id = task_manager.create_task(
-                _async_batch_import,
-                tests,
-                current_user.id,
-                total_steps=len(tests),
-                task_name=f"批量导入体测数据 - {len(tests)}条记录"
-            )
-            
-            return {
-                "message": "批量导入任务已创建",
-                "task_id": task_id,
-                "total_records": len(tests),
-                "processing_mode": "async",
-                "status_check_url": f"/api/v2/sports/tests/import-status/{task_id}"
-            }
+        # 预加载所有学生的映射表（学籍号/教育ID -> 学生对象）
+        from models import Student
+        all_students = db.query(Student).all()
         
-        # 小批量数据直接处理
+        # 构建多种索引映射
+        student_no_map = {}  # 学籍号 -> 学生
+        education_id_map = {}  # 教育ID -> 学生
+        student_id_map = {}  # 学生ID -> 学生
+        
+        for student in all_students:
+            if student.student_no:
+                student_no_map[student.student_no.strip()] = student
+            if student.education_id:
+                education_id_map[str(student.education_id).strip()] = student
+            student_id_map[student.id] = student
+        
+        logger.info(f"预加载学生映射表: 学籍号 {len(student_no_map)} 条, 教育ID {len(education_id_map)} 条")
+        
+        # 预加载现有体测记录（用于检查重复）
+        existing_tests = db.query(PhysicalTest).all()
+        existing_test_map = {}  # (student_id, test_date) -> PhysicalTest
+        for test in existing_tests:
+            key = (test.student_id, str(test.test_date) if test.test_date else None)
+            existing_test_map[key] = test
+        
+        logger.info(f"预加载现有体测记录: {len(existing_test_map)} 条")
+        
+        # 处理导入数据
         success_count = 0
+        updated_count = 0
+        skipped_count = 0
         failed_count = 0
         errors = []
         
-        # 使用批量处理工具
-        def process_test_record(test_data):
+        for i, test_data in enumerate(tests):
             try:
-                test_create = PhysicalTestCreate(**test_data)
+                row_num = i + 1
                 
-                # 验证学生是否存在
-                from crud import student_crud
-                student = student_crud.get_student(db, test_create.student_id)
+                # 1. 解析学生标识
+                student = None
+                student_identifier = None
+                
+                # 优先使用 student_id（如果前端已经匹配好了）
+                if test_data.get("student_id"):
+                    student = student_id_map.get(test_data["student_id"])
+                    student_identifier = f"ID:{test_data['student_id']}"
+                
+                # 如果没有 student_id，尝试通过学籍号匹配
+                if not student and test_data.get("student_no"):
+                    student_no = str(test_data["student_no"]).strip()
+                    student = student_no_map.get(student_no)
+                    student_identifier = f"学籍号:{student_no}"
+                
+                # 如果还没有，尝试通过教育ID匹配
+                if not student and test_data.get("education_id"):
+                    edu_id = str(test_data["education_id"]).strip()
+                    student = education_id_map.get(edu_id)
+                    student_identifier = f"教育ID:{edu_id}"
+                
+                # 如果还没有，尝试通过 studentNo 字段（前端可能用这个字段名）
+                if not student and test_data.get("studentNo"):
+                    student_no = str(test_data["studentNo"]).strip()
+                    student = student_no_map.get(student_no)
+                    student_identifier = f"学籍号:{student_no}"
+                
+                # 如果还没有，尝试通过 educationId 字段
+                if not student and test_data.get("educationId"):
+                    edu_id = str(test_data["educationId"]).strip()
+                    student = education_id_map.get(edu_id)
+                    student_identifier = f"教育ID:{edu_id}"
+                
                 if not student:
-                    return {"success": False, "error": f"学生ID {test_create.student_id} 不存在"}
+                    # 如果是 fill_only 模式，学生不存在时跳过（不创建新学生）
+                    if mode == "fill_only":
+                        errors.append({
+                            "row": row_num,
+                            "error": f"学生不存在，已跳过 ({student_identifier or '无标识'})",
+                            "data": {k: v for k, v in test_data.items() if k in ['student_no', 'studentNo', 'education_id', 'educationId', 'studentName']}
+                        })
+                        skipped_count += 1
+                        continue
+                    else:
+                        # 其他模式下，学生不存在时报错 (Strict Mode enforce)
+                        errors.append({
+                            "row": row_num,
+                            "error": f"档案不存在：无法匹配到学生 ({student_identifier or '无标识'})。请先在[学生管理]中添加该学生。",
+                            "data": {k: v for k, v in test_data.items() if k in ['student_no', 'studentNo', 'education_id', 'educationId', 'studentName']}
+                        })
+                        failed_count += 1
+                        continue
                 
-                # 创建体测记录
-                physical_test_crud.create_physical_test(db, test_create)
-                return {"success": True}
+                # 2. 准备体测数据
+                test_date = test_data.get("test_date") or date.today().isoformat()
+                if isinstance(test_date, str):
+                    try:
+                        test_date = datetime.strptime(test_date.split('T')[0], "%Y-%m-%d").date()
+                    except:
+                        test_date = date.today()
+                
+                # 3. 检查是否已存在记录
+                existing_key = (student.id, str(test_date))
+                existing_test = existing_test_map.get(existing_key)
+                
+                if existing_test:
+                    if mode == "skip":
+                         # 兼容旧代码，但前端不再提供skip选项
+                        skipped_count += 1
+                        continue
+                    elif mode in ["overwrite", "update", "fill_only"]:
+                        # 更新现有记录（overwrite、update、fill_only 都执行更新）
+                        update_fields = _extract_test_fields(test_data)
+                        is_modified = False
+                        
+                        # fill_only 模式只填充空字段
+                        if mode == "fill_only":
+                             for field, value in update_fields.items():
+                                if value is not None and getattr(existing_test, field) is None:
+                                    setattr(existing_test, field, value)
+                                    is_modified = True
+                        else:
+                            # overwrite 模式覆盖更新
+                            for field, value in update_fields.items():
+                                if value is not None:
+                                    # 检查值是否真正改变，避免无效更新
+                                    current_value = getattr(existing_test, field)
+                                    if current_value != value:
+                                        setattr(existing_test, field, value)
+                                        is_modified = True
+                        
+                        # 如果没有实质性修改，视为跳过 (特别是 fill_only 模式下)
+                        if not is_modified:
+                            skipped_count += 1
+                            continue
+                                    
+                        existing_test.updated_at = datetime.now()
+                        # 重新计算总分 (使用国家标准)
+                        if existing_test.is_official:
+                            scores = physical_test_crud._calculate_full_scores(existing_test, db)
+                            existing_test.total_score = scores['total_score']
+                            existing_test.bonus_score = scores['bonus_score']
+                            existing_test.composite_score = scores['composite_score']
+                            existing_test.grade = scores['grade']
+                            existing_test.item_scores = scores.get('item_scores', {})  # 保存单项得分
+                        else:
+                            existing_test.total_score = physical_test_crud._calculate_total_score(existing_test, db)
+                            existing_test.grade = physical_test_crud._calculate_grade(existing_test.total_score)
+                        updated_count += 1
+                        continue
+                
+                # 4. 创建新记录（只在非 fill_only 模式下创建 - 仅限体测记录，不创建学生）
+                if mode == "fill_only":
+                    # fill_only 模式下，如果没有现有成绩记录，也跳过（严格纯填充）
+                    skipped_count += 1
+                    continue
+                
+                # ... (rest of creation logic)
+                
+                # 获取学生当前班级ID
+                current_class_relation = db.query(StudentClassRelation).filter(
+                    StudentClassRelation.student_id == student.id,
+                    StudentClassRelation.is_current == 1
+                ).first()
+                
+                class_id = test_data.get("class_id")
+                if not class_id and current_class_relation:
+                    class_id = current_class_relation.class_id
+                
+                new_test = PhysicalTest(
+                    student_id=student.id,
+                    class_id=class_id,
+                    test_date=test_date,
+                    test_type=test_data.get("test_type", "regular"),
+                    is_official=test_data.get("is_official", True),
+                    **_extract_test_fields(test_data)
+                )
+                
+                # 计算总分和等级
+                # 计算总分、等级和单项得分
+                if new_test.is_official:
+                    scores = physical_test_crud._calculate_full_scores(new_test, db)
+                    new_test.total_score = scores['total_score']
+                    new_test.bonus_score = scores['bonus_score']
+                    new_test.composite_score = scores['composite_score']
+                    new_test.grade = scores['grade']
+                    new_test.item_scores = scores.get('item_scores', {})  # 保存单项得分
+                else:
+                    new_test.total_score = physical_test_crud._calculate_total_score(new_test, db)
+                    new_test.grade = physical_test_crud._calculate_grade(new_test.total_score)
+                
+                db.add(new_test)
+                success_count += 1
+                
+                # 更新映射表（避免同一批次重复导入）
+                existing_test_map[existing_key] = new_test
                 
             except Exception as e:
-                return {"success": False, "error": str(e)}
-        
-        results = batch_process(tests, process_test_record, batch_size=50)
-        
-        for i, result in enumerate(results):
-            if result and result.get("success"):
-                success_count += 1
-            else:
-                failed_count += 1
                 errors.append({
                     "row": i + 1,
-                    "error": result.get("error", "未知错误") if result else "处理失败",
-                    "data": tests[i] if i < len(tests) else {}
+                    "error": str(e),
+                    "data": {k: v for k, v in test_data.items() if k in ['student_no', 'studentNo', 'studentName']}
                 })
+                failed_count += 1
         
         # 提交事务
         db.commit()
         
-        logger.info(f"批量导入完成，成功: {success_count}, 失败: {failed_count}")
+        total_processed = success_count + updated_count + skipped_count + failed_count
+        logger.info(f"批量导入完成: 新增 {success_count}, 更新 {updated_count}, 跳过 {skipped_count}, 失败 {failed_count}")
         
         return {
             "message": "批量导入完成",
             "total": len(tests),
             "success": success_count,
+            "updated": updated_count,
+            "skipped": skipped_count,
             "failed": failed_count,
-            "success_rate": round(success_count / len(tests) * 100, 1) if len(tests) > 0 else 0,
-            "errors": errors[:10],  # 只返回前10个错误
-            "has_more_errors": len(errors) > 10,
+            "success_rate": round((success_count + updated_count) / len(tests) * 100, 1) if len(tests) > 0 else 0,
+            "errors": errors[:20],  # 返回前20个错误
+            "has_more_errors": len(errors) > 20,
             "import_time": datetime.now().isoformat(),
             "imported_by": current_user.username,
-            "processing_mode": "sync"
+            "mode": mode,
+            "index_field": index_field
         }
         
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"批量导入失败: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"批量导入失败: {str(e)}"
         )
+
+
+def _parse_time_value(value) -> Optional[float]:
+    """
+    解析时间值，支持多种格式：
+    - 1'36 或 1'36" 或 1'36'' -> 1.36 (1分36秒)
+    - 1′36 或 1′36″ -> 1.36
+    - 1.36 -> 1.36
+    - 96 (纯秒数会被识别，但通常不用于分秒格式)
+    
+    返回分.秒格式的小数，如 1.36 表示1分36秒
+    """
+    if value is None:
+        return None
+    
+    value_str = str(value).strip()
+    if not value_str:
+        return None
+    
+    # 替换各种分钟符号为统一的 '
+    for char in ['\u2032', '\u2019']:  # ′ 和 '
+        value_str = value_str.replace(char, "'")
+    
+    # 替换各种秒符号为空
+    for char in ['\u2033', '"', "''"]:  # ″ 和 "
+        value_str = value_str.replace(char, '')
+    
+    # 检查是否包含分钟符号
+    if "'" in value_str:
+        parts = value_str.split("'")
+        if len(parts) >= 2:
+            try:
+                minutes = int(parts[0])
+                # 获取秒数部分，移除可能的额外字符
+                seconds_str = ''.join(filter(lambda x: x.isdigit(), parts[1]))
+                seconds = int(seconds_str) if seconds_str else 0
+                # 返回分.秒格式
+                return float(f"{minutes}.{seconds:02d}")
+            except (ValueError, TypeError):
+                pass
+    
+    # 尝试直接解析为浮点数
+    try:
+        return float(value_str)
+    except (ValueError, TypeError):
+        return None
+
+
+def _extract_test_fields(test_data: Dict[str, Any]) -> Dict[str, Any]:
+    """从导入数据中提取体测字段"""
+    fields = {}
+    
+    # 需要时间格式转换的字段
+    time_fields = {'run_50m_8x', 'run_800m', 'run_1000m'}
+    
+    # 数值字段映射
+    field_mapping = {
+        'height': float,
+        'weight': float,
+        'vital_capacity': int,
+        'run_50m': float,
+        'run_800m': float,  # 改为float以支持分.秒格式
+        'run_1000m': float,  # 改为float以支持分.秒格式
+        'sit_and_reach': float,
+        'standing_long_jump': int,
+        'pull_up': int,
+        'skip_rope': int,
+        'sit_up': int,
+        'run_50m_8x': float,
+    }
+    
+    for field, converter in field_mapping.items():
+        value = test_data.get(field)
+        if value is not None and value != '':
+            try:
+                # 时间字段使用特殊解析函数
+                if field in time_fields:
+                    parsed_value = _parse_time_value(value)
+                    if parsed_value is not None:
+                        fields[field] = parsed_value
+                else:
+                    fields[field] = converter(value)
+            except (ValueError, TypeError):
+                pass
+    
+    return fields
 
 
 @async_task(total_steps=100, task_name="异步批量导入体测数据")
@@ -776,74 +1324,45 @@ async def get_student_test_records(
             detail=f"获取学生体测记录失败: {str(e)}"
         )
 
-@router.delete("/records/batch", response_model=Dict[str, Any])
-@require_permission(PermissionType.PHYSICAL_TEST_DELETE)
-async def batch_delete_records(
-    delete_data: Dict[str, Any],
+@router.get("/statistics/overview", response_model=Dict[str, Any])
+@cached(ttl=600, key_prefix=CacheKeys.STATISTICS)  # 10分钟缓存
+async def get_test_statistics_overview(
+    grade: Optional[str] = Query(None, description="年级"),
+    class_code: Optional[str] = Query(None, description="班级代码"),
+    force_refresh: bool = Query(False, description="强制刷新，跳过缓存"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """
-    批量删除体测记录
+    获取体测统计概览 - 用于统计仪表盘
     
-    集成V2权限控制，支持安全删除
+    返回已测人数、优秀率、良好率、及格率、不及格率等统计数据
+    基于composite_score（综合分=标准分+加分）计算等级，如果为空则使用total_score
+    支持缓存机制，可通过force_refresh参数强制刷新
     """
     try:
-        test_ids = delete_data.get("test_ids", [])
-        confirm_delete = delete_data.get("confirm", False)
-        
-        if not test_ids:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="未提供要删除的记录ID"
-            )
-        
-        if not confirm_delete:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="请确认删除操作"
-            )
-        
-        logger.info(f"用户 {current_user.username} 批量删除 {len(test_ids)} 条体测记录")
-        
-        deleted_count = 0
-        failed_count = 0
-        errors = []
-        
-        for test_id in test_ids:
-            try:
-                success = physical_test_crud.delete_physical_test(db, test_id)
-                if success:
-                    deleted_count += 1
-                else:
-                    errors.append(f"记录 {test_id} 不存在")
-                    failed_count += 1
-                
-            except Exception as e:
-                failed_count += 1
-                errors.append(f"删除记录 {test_id} 失败: {str(e)}")
+        # 调用统一的CRUD方法获取统计数据
+        stats = physical_test_crud.get_overview_statistics(
+            db=db,
+            grade=grade,
+            class_code=class_code
+        )
         
         return {
-            "message": "批量删除完成",
-            "deleted": deleted_count,
-            "failed": failed_count,
-            "errors": errors,
-            "deleted_by": current_user.username,
-            "deleted_at": datetime.now().isoformat()
+            "success": True,
+            "data": stats
         }
         
-    except HTTPException:
-        raise
     except Exception as e:
-        logger.error(f"批量删除失败: {str(e)}")
+        logger.error(f"获取体测统计概览失败: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"批量删除失败: {str(e)}"
+            detail=f"获取统计失败: {str(e)}"
         )
 
 @router.get("/statistics/summary", response_model=PhysicalTestStatistics)
 @cached(ttl=600, key_prefix=CacheKeys.STATISTICS)
-async def get_test_statistics(
+async def get_test_statistics_summary(
     class_id: Optional[int] = Query(None, description="班级ID"),
     grade: Optional[str] = Query(None, description="年级"),
     academic_year: Optional[str] = Query(None, description="学年"),
@@ -867,19 +1386,6 @@ async def get_test_statistics(
             academic_year=academic_year
         )
         
-        # 添加额外的统计信息
-        if hasattr(statistics, 'summary'):
-            # 计算测试覆盖率
-            if statistics.summary.total_students > 0:
-                coverage_rate = round(
-                    statistics.summary.tested_students / statistics.summary.total_students * 100, 1
-                )
-            else:
-                coverage_rate = 0
-            
-            # 添加到统计数据中
-            statistics.summary.coverage_rate = coverage_rate
-        
         logger.info(f"成功返回体测统计数据，测试学生数: {statistics.summary.tested_students}")
         
         return statistics
@@ -889,6 +1395,97 @@ async def get_test_statistics(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"获取统计信息失败: {str(e)}"
+        )
+
+@router.get("/statistics/table", response_model=Dict[str, Any])
+async def get_statistics_table(
+    grade: Optional[str] = Query(None, description="年级筛选"),
+    class_name: Optional[str] = Query(None, description="班级筛选"),
+    school_year_id: Optional[int] = Query(None, description="学年ID"),
+    start_date: Optional[str] = Query(None, description="开始日期"),
+    end_date: Optional[str] = Query(None, description="结束日期"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    获取体测统计表格数据 - 按年级汇总
+    
+    返回各年级的统计汇总数据，用于前端表格展示
+    """
+    try:
+        from models import Class as ClassModel
+
+        grades = []
+        table_data = []
+        
+        # 如果指定了年级，只查询该年级
+        if grade:
+            grades = [grade]
+        else:
+            # 动态获取所有活跃年级
+            # 过滤掉 None 和 空字符串
+            grade_results = db.query(ClassModel.grade).filter(
+                ClassModel.status == 'active',
+                ClassModel.grade.isnot(None),
+                ClassModel.grade != ""
+            ).distinct().all()
+            grades = [r[0] for r in grade_results if r[0]]
+        
+        for g in grades:
+            try:
+                statistics = physical_test_crud.get_statistics(db, grade=g)
+                
+                # 安全获取属性，防止statistics为空
+                summary = getattr(statistics, 'summary', None)
+                
+                table_data.append({
+                    "key": g,
+                    "grade": g,
+                    "totalStudents": summary.total_students if summary else 0,
+                    "testedStudents": summary.tested_students if summary else 0,
+                    "exemptStudents": summary.exempt_students if summary else 0,
+                    "averageScore": summary.average_score if summary else 0,
+                    "excellentRate": f"{summary.excellent_rate}%" if summary else "0%",
+                    "goodRate": f"{summary.good_rate}%" if summary else "0%",
+                    "passRate": f"{summary.pass_rate}%" if summary else "0%",
+                    "failRate": f"{summary.fail_rate}%" if summary else "0%"
+                })
+            except Exception as grade_error:
+                logger.warning(f"获取年级 {g} 统计数据失败: {str(grade_error)}")
+                table_data.append({
+                    "key": g,
+                    "grade": g,
+                    "totalStudents": 0,
+                    "testedStudents": 0,
+                    "exemptStudents": 0,
+                    "averageScore": 0,
+                    "excellentRate": "0%",
+                    "goodRate": "0%",
+                    "passRate": "0%",
+                    "failRate": "0%"
+                })
+        
+        # 排序并分配排名
+        # 按平均分降序排列
+        table_data.sort(key=lambda x: x["averageScore"], reverse=True)
+        
+        # 分配排名 (处理并列的情况)
+        # 规则：分数相同，排名相同。下一名跳过相应名次（例如 1, 2, 2, 4）
+        for i, item in enumerate(table_data):
+            if i > 0 and item["averageScore"] == table_data[i-1]["averageScore"]:
+                item["rank"] = table_data[i-1]["rank"]
+            else:
+                item["rank"] = i + 1
+        
+        return {
+            "items": table_data,
+            "total": len(table_data)
+        }
+    except Exception as e:
+        logger.error(f"获取统计表格数据失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"获取统计表格数据失败: {str(e)}"
         )
 
 @router.get("/export", response_model=Dict[str, Any])
@@ -934,28 +1531,70 @@ async def export_test_data(
                 filtered_tests.append(test)
             tests = filtered_tests
         
-        # 转换为导出格式
+        # 转换为导出格式 - 支持国家标准模板
         export_data = []
         for test in tests:
+            student = test.student
+            class_obj = test.class_
+            
+            # 民族名称到编码的映射
+            ethnicity_code_map = {
+                '汉族': '01', '蒙古族': '02', '回族': '03', '藏族': '04', '维吾尔族': '05',
+                '苗族': '06', '彝族': '07', '壮族': '08', '布依族': '09', '朝鲜族': '10',
+                '满族': '11', '侗族': '12', '瑶族': '13', '白族': '14', '土家族': '15',
+                '哈尼族': '16', '哈萨克族': '17', '傣族': '18', '黎族': '19', '傈僳族': '20',
+                '佤族': '21', '畲族': '22', '高山族': '23', '拉祜族': '24', '水族': '25',
+                '东乡族': '26', '纳西族': '27', '景颇族': '28', '柯尔克孜族': '29', '土族': '30',
+                '达斡尔族': '31', '仫佬族': '32', '羌族': '33', '布朗族': '34', '撒拉族': '35',
+                '毛南族': '36', '仡佬族': '37', '锡伯族': '38', '阿昌族': '39', '普米族': '40',
+                '塔吉克族': '41', '怒族': '42', '乌孜别克族': '43', '俄罗斯族': '44', '鄂温克族': '45',
+                '德昂族': '46', '保安族': '47', '裕固族': '48', '京族': '49', '塔塔尔族': '50',
+                '独龙族': '51', '鄂伦春族': '52', '赫哲族': '53', '门巴族': '54', '珞巴族': '55',
+                '基诺族': '56'
+            }
+            
+            # 获取民族编码
+            ethnicity = student.ethnicity if student else ''
+            ethnicity_code = ethnicity_code_map.get(ethnicity, '01')
+            
+            # 性别编码：1=男，2=女
+            gender_code = '1' if (student and student.gender == 'male') else '2' if (student and student.gender == 'female') else ''
+            
             export_data.append({
+                # 基础信息
                 "id": test.id,
                 "student_id": test.student_id,
-                "student_name": test.student.real_name if test.student else "",
-                "class_name": test.class_.class_name if test.class_ else "",
-                "grade": test.class_.grade if test.class_ else "",
-                "test_date": test.test_date.isoformat() if test.test_date else "",
-                "test_type": test.test_type,
+                
+                # 国家标准模板需要的字段
+                "grade_code": class_obj.grade_code if class_obj else "",  # 年级编号
+                "class_code": class_obj.class_code if class_obj else "",  # 班级编号
+                "class_name": class_obj.class_name if class_obj else "",  # 班级名称
+                "student_no": student.student_no if student else "",  # 学籍号
+                "ethnicity_code": ethnicity_code,  # 民族代码
+                "student_name": student.real_name if student else "",  # 姓名
+                "gender_code": gender_code,  # 性别代码
+                "birth_date": student.birth_date.isoformat() if student and student.birth_date else "",  # 出生日期
+                "home_address": student.home_address if student else "",  # 家庭住址
+                
+                # 测试成绩
                 "height": test.height,
                 "weight": test.weight,
-                "bmi": round(test.weight / ((test.height / 100) ** 2), 2) if test.height and test.weight else None,
                 "vital_capacity": test.vital_capacity,
                 "run_50m": test.run_50m,
+                "sit_and_reach": test.sit_and_reach,
+                "skip_rope": test.skip_rope,
+                "sit_up": test.sit_up,
+                "run_50m_8x": test.run_50m_8x,
                 "run_800m": test.run_800m,
                 "run_1000m": test.run_1000m,
-                "sit_and_reach": test.sit_and_reach,
                 "standing_long_jump": test.standing_long_jump,
                 "pull_up": test.pull_up,
-                "skip_rope": test.skip_rope,
+                
+                # 其他信息
+                "grade": class_obj.grade if class_obj else "",
+                "test_date": test.test_date.isoformat() if test.test_date else "",
+                "test_type": test.test_type,
+                "bmi": round(test.weight / ((test.height / 100) ** 2), 2) if test.height and test.weight else None,
                 "total_score": test.total_score,
                 "grade_level": test.grade,
                 "is_official": test.is_official,
@@ -983,8 +1622,8 @@ async def export_test_data(
                 "total_students": total_students,
                 "average_score": round(avg_score, 2),
                 "grade_distribution": grade_distribution,
-                "excellent_rate": round(grade_distribution["A"] / total_students * 100, 1),
-                "pass_rate": round((grade_distribution["A"] + grade_distribution["B"] + grade_distribution["C"]) / total_students * 100, 1)
+                "excellent_rate": round(grade_distribution["A"] / total_students * 100, 2),
+                "pass_rate": round((grade_distribution["A"] + grade_distribution["B"] + grade_distribution["C"]) / total_students * 100, 2)
             }
         
         return {
@@ -1191,7 +1830,7 @@ async def get_statistics_trends(
                 "average_score": round(avg_score, 1),
                 "test_count": stats["count"],
                 "grade_distribution": grade_dist,
-                "excellent_rate": round(grade_dist["A"] / stats["count"] * 100, 1) if stats["count"] > 0 else 0
+                "excellent_rate": round(grade_dist["A"] / stats["count"] * 100, 2) if stats["count"] > 0 else 0
             })
         
         # 计算总体趋势
@@ -1459,6 +2098,7 @@ async def _calculate_score_legacy(grade: str, gender: str, item_code: str,
         # 简化的计算逻辑
         if item_code == "height_weight" and height and weight:
             bmi = weight / ((height / 100) ** 2)
+            bmi = round(bmi, 1)  # 保留一位小数，与前端一致
             if 18.5 <= bmi <= 24.9:
                 score = 100
                 grade_level = "A"

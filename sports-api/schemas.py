@@ -193,6 +193,8 @@ class PhysicalTestBase(BaseSchema):
     standing_long_jump: Optional[int] = Field(None, ge=0, le=500)
     pull_up: Optional[int] = Field(None, ge=0, le=100)
     skip_rope: Optional[int] = Field(None, ge=0, le=1000)
+    sit_up: Optional[int] = Field(None, ge=0, le=1000)
+    run_50m_8x: Optional[float] = Field(None, ge=0, le=600)
 
 class PhysicalTestCreate(PhysicalTestBase):
     pass
@@ -217,6 +219,9 @@ class PhysicalTestUpdate(BaseSchema):
 class PhysicalTestResponse(PhysicalTestBase):
     id: int
     total_score: Optional[float] = None
+    bonus_score: Optional[float] = None  # 加分
+    composite_score: Optional[float] = None  # 综合分
+    item_scores: Optional[Dict[str, Any]] = None  # 各项单项得分
     grade: Optional[str] = None
     tester_name: Optional[str] = None
     test_notes: Optional[str] = None
@@ -258,6 +263,26 @@ class ItemAnalysis(BaseSchema):
     item: str
     score: float
 
+class ItemCompletion(BaseSchema):
+    item: str
+    count: int
+    total: int
+    percent: float
+
+class ClassProgress(BaseSchema):
+    class_id: int
+    class_name: str
+    grade: str
+    total_students: int
+    tested_students: int
+    percent: float
+
+class GradeProgress(BaseSchema):
+    grade: str
+    total_students: int
+    tested_students: int
+    percent: float
+
 class PhysicalTestStatistics(BaseSchema):
     summary: StatisticsSummary
     grade_distribution: List[GradeDistribution]
@@ -265,6 +290,9 @@ class PhysicalTestStatistics(BaseSchema):
     grade_comparison: List[GradeComparison]
     gender_comparison: List[GenderComparison]
     item_analysis: List[ItemAnalysis]
+    item_completion: List[ItemCompletion]
+    class_progress: List[ClassProgress]
+    grade_progress: Optional[List[GradeProgress]] = None
 
 # 分页响应模式
 class PaginatedResponse(BaseSchema):

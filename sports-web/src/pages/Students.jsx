@@ -11,6 +11,7 @@ import {
   ClearOutlined, ExclamationCircleOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import * as XLSX from 'xlsx'
 
 // Redux actions
 import {
@@ -19,6 +20,8 @@ import {
   setSelectedStudent, clearStudentsError, fetchClasses
 } from '../store/dataSlice'
 import { academicService } from '../services'
+import { AcademicYearSelector } from '../components/common'
+import { useAcademicYear } from '../contexts'
 
 const { Option } = Select
 const { TextArea } = Input
@@ -37,27 +40,27 @@ const getGradeName = (gradeCode) => {
 // 解析班级编码的工具函数
 const parseClassCode = (code) => {
   if (!code || code.length !== 5) return code
-  
+
   const gradeCode = code.substring(0, 2)
   const campusCode = code.substring(2, 4)
   const classNumber = code.substring(4, 5)
-  
+
   const gradeMap = {
     '11': '一年级', '12': '二年级', '13': '三年级',
     '14': '四年级', '15': '五年级', '16': '六年级',
     '21': '初一', '22': '初二', '23': '初三',
     '31': '高一', '32': '高二', '33': '高三'
   }
-  
+
   const campusMap = {
     '01': '主校区',
     '02': '分校区'
   }
-  
+
   const grade = gradeMap[gradeCode] || gradeCode
   const campus = campusMap[campusCode] || '校区'
   const classNum = classNumber + '班'
-  
+
   return {
     grade,
     campus,
@@ -70,7 +73,7 @@ const parseClassCode = (code) => {
 // 从身份证号提取籍贯信息
 const extractOriginFromIdCard = (idCard) => {
   if (!idCard || idCard.length < 6) return '未知'
-  
+
   // 身份证前6位地区代码映射表（部分常见地区）
   const regionMap = {
     '110000': '北京市',
@@ -91,7 +94,7 @@ const extractOriginFromIdCard = (idCard) => {
     '110117': '北京市平谷区',
     '110118': '北京市密云区',
     '110119': '北京市延庆区',
-    
+
     '120000': '天津市',
     '120100': '天津市',
     '120101': '天津市和平区',
@@ -110,7 +113,7 @@ const extractOriginFromIdCard = (idCard) => {
     '120117': '天津市宁河区',
     '120118': '天津市静海区',
     '120119': '天津市蓟州区',
-    
+
     '130000': '河北省',
     '130100': '河北省石家庄市',
     '130200': '河北省唐山市',
@@ -123,7 +126,7 @@ const extractOriginFromIdCard = (idCard) => {
     '130900': '河北省沧州市',
     '131000': '河北省廊坊市',
     '131100': '河北省衡水市',
-    
+
     '140000': '山西省',
     '140100': '山西省太原市',
     '140200': '山西省大同市',
@@ -136,7 +139,7 @@ const extractOriginFromIdCard = (idCard) => {
     '140900': '山西省忻州市',
     '141000': '山西省临汾市',
     '141100': '山西省吕梁市',
-    
+
     '150000': '内蒙古自治区',
     '150100': '内蒙古呼和浩特市',
     '150200': '内蒙古包头市',
@@ -147,7 +150,7 @@ const extractOriginFromIdCard = (idCard) => {
     '150700': '内蒙古呼伦贝尔市',
     '150800': '内蒙古巴彦淖尔市',
     '150900': '内蒙古乌兰察布市',
-    
+
     '210000': '辽宁省',
     '210100': '辽宁省沈阳市',
     '210200': '辽宁省大连市',
@@ -163,7 +166,7 @@ const extractOriginFromIdCard = (idCard) => {
     '211200': '辽宁省铁岭市',
     '211300': '辽宁省朝阳市',
     '211400': '辽宁省葫芦岛市',
-    
+
     '220000': '吉林省',
     '220100': '吉林省长春市',
     '220200': '吉林省吉林市',
@@ -173,7 +176,7 @@ const extractOriginFromIdCard = (idCard) => {
     '220600': '吉林省白山市',
     '220700': '吉林省松原市',
     '220800': '吉林省白城市',
-    
+
     '230000': '黑龙江省',
     '230100': '黑龙江省哈尔滨市',
     '230200': '黑龙江省齐齐哈尔市',
@@ -187,7 +190,7 @@ const extractOriginFromIdCard = (idCard) => {
     '231000': '黑龙江省牡丹江市',
     '231100': '黑龙江省黑河市',
     '231200': '黑龙江省绥化市',
-    
+
     '310000': '上海市',
     '310100': '上海市',
     '310101': '上海市黄浦区',
@@ -206,7 +209,7 @@ const extractOriginFromIdCard = (idCard) => {
     '310118': '上海市青浦区',
     '310120': '上海市奉贤区',
     '310151': '上海市崇明区',
-    
+
     '320000': '江苏省',
     '320100': '江苏省南京市',
     '320200': '江苏省无锡市',
@@ -221,7 +224,7 @@ const extractOriginFromIdCard = (idCard) => {
     '321100': '江苏省镇江市',
     '321200': '江苏省泰州市',
     '321300': '江苏省宿迁市',
-    
+
     '330000': '浙江省',
     '330100': '浙江省杭州市',
     '330200': '浙江省宁波市',
@@ -234,7 +237,7 @@ const extractOriginFromIdCard = (idCard) => {
     '330900': '浙江省舟山市',
     '331000': '浙江省台州市',
     '331100': '浙江省丽水市',
-    
+
     '340000': '安徽省',
     '340100': '安徽省合肥市',
     '340200': '安徽省芜湖市',
@@ -252,7 +255,7 @@ const extractOriginFromIdCard = (idCard) => {
     '341600': '安徽省亳州市',
     '341700': '安徽省池州市',
     '341800': '安徽省宣城市',
-    
+
     '350000': '福建省',
     '350100': '福建省福州市',
     '350200': '福建省厦门市',
@@ -263,7 +266,7 @@ const extractOriginFromIdCard = (idCard) => {
     '350700': '福建省南平市',
     '350800': '福建省龙岩市',
     '350900': '福建省宁德市',
-    
+
     '360000': '江西省',
     '360100': '江西省南昌市',
     '360200': '江西省景德镇市',
@@ -276,7 +279,7 @@ const extractOriginFromIdCard = (idCard) => {
     '360900': '江西省宜春市',
     '361000': '江西省抚州市',
     '361100': '江西省上饶市',
-    
+
     '370000': '山东省',
     '370100': '山东省济南市',
     '370200': '山东省青岛市',
@@ -295,7 +298,7 @@ const extractOriginFromIdCard = (idCard) => {
     '371500': '山东省聊城市',
     '371600': '山东省滨州市',
     '371700': '山东省菏泽市',
-    
+
     '410000': '河南省',
     '410100': '河南省郑州市',
     '410200': '河南省开封市',
@@ -314,7 +317,7 @@ const extractOriginFromIdCard = (idCard) => {
     '411500': '河南省信阳市',
     '411600': '河南省周口市',
     '411700': '河南省驻马店市',
-    
+
     '420000': '湖北省',
     '420100': '湖北省武汉市',
     '420200': '湖北省黄石市',
@@ -328,7 +331,7 @@ const extractOriginFromIdCard = (idCard) => {
     '421100': '湖北省黄冈市',
     '421200': '湖北省咸宁市',
     '421300': '湖北省随州市',
-    
+
     '430000': '湖南省',
     '430100': '湖南省长沙市',
     '430200': '湖南省株洲市',
@@ -343,7 +346,7 @@ const extractOriginFromIdCard = (idCard) => {
     '431100': '湖南省永州市',
     '431200': '湖南省怀化市',
     '431300': '湖南省娄底市',
-    
+
     '440000': '广东省',
     '440100': '广东省广州市',
     '440200': '广东省韶关市',
@@ -366,7 +369,7 @@ const extractOriginFromIdCard = (idCard) => {
     '445100': '广东省潮州市',
     '445200': '广东省揭阳市',
     '445300': '广东省云浮市',
-    
+
     '450000': '广西壮族自治区',
     '450100': '广西南宁市',
     '450200': '广西柳州市',
@@ -382,13 +385,13 @@ const extractOriginFromIdCard = (idCard) => {
     '451200': '广西河池市',
     '451300': '广西来宾市',
     '451400': '广西崇左市',
-    
+
     '460000': '海南省',
     '460100': '海南省海口市',
     '460200': '海南省三亚市',
     '460300': '海南省三沙市',
     '460400': '海南省儋州市',
-    
+
     '500000': '重庆市',
     '500100': '重庆市',
     '500101': '重庆市万州区',
@@ -417,7 +420,7 @@ const extractOriginFromIdCard = (idCard) => {
     '500154': '重庆市开州区',
     '500155': '重庆市梁平区',
     '500156': '重庆市武隆区',
-    
+
     '510000': '四川省',
     '510100': '四川省成都市',
     '510300': '四川省自贡市',
@@ -437,7 +440,7 @@ const extractOriginFromIdCard = (idCard) => {
     '511800': '四川省雅安市',
     '511900': '四川省巴中市',
     '512000': '四川省资阳市',
-    
+
     '520000': '贵州省',
     '520100': '贵州省贵阳市',
     '520200': '贵州省六盘水市',
@@ -445,7 +448,7 @@ const extractOriginFromIdCard = (idCard) => {
     '520400': '贵州省安顺市',
     '520500': '贵州省毕节市',
     '520600': '贵州省铜仁市',
-    
+
     '530000': '云南省',
     '530100': '云南省昆明市',
     '530300': '云南省曲靖市',
@@ -455,7 +458,7 @@ const extractOriginFromIdCard = (idCard) => {
     '530700': '云南省丽江市',
     '530800': '云南省普洱市',
     '530900': '云南省临沧市',
-    
+
     '540000': '西藏自治区',
     '540100': '西藏拉萨市',
     '540200': '西藏日喀则市',
@@ -464,7 +467,7 @@ const extractOriginFromIdCard = (idCard) => {
     '540500': '西藏山南市',
     '540600': '西藏那曲市',
     '540700': '西藏阿里地区',
-    
+
     '610000': '陕西省',
     '610100': '陕西省西安市',
     '610200': '陕西省铜川市',
@@ -476,7 +479,7 @@ const extractOriginFromIdCard = (idCard) => {
     '610800': '陕西省榆林市',
     '610900': '陕西省安康市',
     '611000': '陕西省商洛市',
-    
+
     '620000': '甘肃省',
     '620100': '甘肃省兰州市',
     '620200': '甘肃省嘉峪关市',
@@ -490,55 +493,58 @@ const extractOriginFromIdCard = (idCard) => {
     '621000': '甘肃省庆阳市',
     '621100': '甘肃省定西市',
     '621200': '甘肃省陇南市',
-    
+
     '630000': '青海省',
     '630100': '青海省西宁市',
     '630200': '青海省海东市',
-    
+
     '640000': '宁夏回族自治区',
     '640100': '宁夏银川市',
     '640200': '宁夏石嘴山市',
     '640300': '宁夏吴忠市',
     '640400': '宁夏固原市',
     '640500': '宁夏中卫市',
-    
+
     '650000': '新疆维吾尔自治区',
     '650100': '新疆乌鲁木齐市',
     '650200': '新疆克拉玛依市',
     '650400': '新疆吐鲁番市',
     '650500': '新疆哈密市',
-    
+
     '710000': '台湾省',
     '810000': '香港特别行政区',
     '820000': '澳门特别行政区'
   }
-  
+
   const regionCode = idCard.substring(0, 6)
-  
+
   // 精确匹配
   if (regionMap[regionCode]) {
     return regionMap[regionCode]
   }
-  
+
   // 模糊匹配（省级）
   const provinceCode = regionCode.substring(0, 2) + '0000'
   if (regionMap[provinceCode]) {
     return regionMap[provinceCode]
   }
-  
+
   // 模糊匹配（市级）
   const cityCode = regionCode.substring(0, 4) + '00'
   if (regionMap[cityCode]) {
     return regionMap[cityCode]
   }
-  
+
   return '未知地区'
 }
 
 const Students = () => {
   const dispatch = useDispatch()
   const { students, classes } = useSelector(state => state.data)
-  
+
+  // 使用全局学年Context
+  const { currentYear, systemYear, setTemporaryYear, isUsingTempYear } = useAcademicYear()
+
   // 智能导入相关状态
   const [smartImportVisible, setSmartImportVisible] = useState(false)
   const [importStep, setImportStep] = useState(0) // 0: 选择模式, 1: 字段映射, 2: 结果
@@ -568,24 +574,31 @@ const Students = () => {
     { key: 'id_card', title: '身份证号', required: false }
   ]
 
-  // 导入模式选项
+  // 导入模式选项 - 重新设计，逻辑更清晰
   const importModeOptions = [
     {
       value: 'incremental',
       label: '增量导入',
-      description: '只添加新学生，跳过已存在的学生（根据学籍号或教育ID判断）'
+      description: '只添加新学生，已存在的学生跳过不处理（根据索引字段判断）'
     },
     {
-      value: 'update', 
-      label: '智能更新',
-      description: '根据学籍号或教育ID查找现有学生并更新信息，不存在则创建新学生'
+      value: 'fill_only',
+      label: '填充数据',
+      description: '只为已存在的学生填充空字段，不创建新学生，不覆盖已有数据'
     },
     {
-      value: 'overwrite',
-      label: '全量覆盖', 
-      description: '删除现有学生并重新创建（谨慎使用）'
+      value: 'replace',
+      label: '覆盖导入',
+      description: '⚠️ 清空所有现有学生，然后导入新数据（全量替换，谨慎操作）'
     }
   ]
+
+  // 索引字段选项 - 用于匹配学生
+  const indexFieldOptions = [
+    { value: 'student_no', label: '学籍号', description: '全国学籍号（格式：G+身份证号）' },
+    { value: 'education_id', label: '教育ID', description: '教育系统分配的唯一ID' }
+  ]
+  const [indexField, setIndexField] = useState('student_no')
   const [isModalVisible, setIsModalVisible] = useState(false)
   const [modalType, setModalType] = useState('create') // 'create' | 'edit'
   const [editingStudentId, setEditingStudentId] = useState(null) // 添加编辑中的学生ID状态
@@ -627,14 +640,14 @@ const Students = () => {
       page_size: students.pageSize || 20,
       ...params
     }
-    
+
     // 如果没有明确指定status，则不设置status参数，让后端返回所有状态的学生
     // 这样可以显示包括离校学生在内的所有学生
     if (!searchParams.status) {
       // 不设置status参数，后端会返回所有状态的学生
       // 注意：这里我们需要修改后端逻辑，让它在没有status参数时返回所有学生
     }
-    
+
     if (searchText) {
       searchParams.search = searchText
     }
@@ -647,7 +660,7 @@ const Students = () => {
     if (filterGender) {
       searchParams.gender = filterGender
     }
-    
+
     console.log('获取学生列表，参数:', searchParams)
     dispatch(fetchStudents(searchParams))
   }
@@ -674,19 +687,19 @@ const Students = () => {
     if (!studentNo || !studentNo.startsWith('G') || studentNo.length !== 19) {
       return null
     }
-    
+
     const idCard = studentNo.substring(1)
     if (idCard.length !== 18) return null
-    
+
     try {
       const birthYear = idCard.substring(6, 10)
-      const birthMonth = idCard.substring(10, 12) 
+      const birthMonth = idCard.substring(10, 12)
       const birthDay = idCard.substring(12, 14)
       const birthDate = `${birthYear}-${birthMonth}-${birthDay}`
-      
+
       const genderCode = parseInt(idCard.substring(16, 17))
       const gender = genderCode % 2 === 1 ? 'male' : 'female'
-      
+
       const regionCode = idCard.substring(0, 6)
       const regionMap = {
         '110000': '北京市', '120000': '天津市', '130000': '河北省', '140000': '山西省',
@@ -698,10 +711,10 @@ const Students = () => {
         '530000': '云南省', '540000': '西藏', '610000': '陕西省', '620000': '甘肃省',
         '630000': '青海省', '640000': '宁夏', '650000': '新疆'
       }
-      
+
       const provinceCode = regionCode.substring(0, 2) + '0000'
       const origin = regionMap[provinceCode] || '未知地区'
-      
+
       return { birth_date: birthDate, gender: gender, origin: origin, id_card: idCard }
     } catch (error) {
       return null
@@ -715,10 +728,10 @@ const Students = () => {
       const matchedHeader = headers.find(header => {
         const headerLower = header.toLowerCase()
         const titleLower = field.title.toLowerCase()
-        
+
         if (header === field.title) return true
         if (headerLower.includes(titleLower) || titleLower.includes(headerLower)) return true
-        
+
         const specialMatches = {
           '姓名': ['name', '学生姓名', '真实姓名'],
           '性别': ['gender', 'sex'],
@@ -732,11 +745,11 @@ const Students = () => {
           '学生来源': ['origin', 'province', '籍贯'],
           '身份证号': ['id_card', 'idcard', '身份证']
         }
-        
+
         const matches = specialMatches[field.title] || []
         return matches.some(match => headerLower.includes(match) || match.includes(headerLower))
       })
-      
+
       mapping[field.key] = matchedHeader || ''
     })
     return mapping
@@ -744,8 +757,8 @@ const Students = () => {
 
   // 处理Excel文件上传
   const handleSmartFileUpload = (file) => {
-    const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
-                   file.type === 'application/vnd.ms-excel'
+    const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+      file.type === 'application/vnd.ms-excel'
     if (!isExcel) {
       message.error('请上传Excel文件')
       return false
@@ -791,7 +804,7 @@ const Students = () => {
 
     const requiredFields = systemFields.filter(field => field.required)
     const missingFields = requiredFields.filter(field => !mappingConfig[field.key])
-    
+
     if (missingFields.length > 0) {
       message.error(`请配置必填字段：${missingFields.map(f => f.title).join('、')}`)
       return
@@ -803,12 +816,12 @@ const Students = () => {
     try {
       const mappedData = fileData.map((item) => {
         const mappedItem = {}
-        
+
         systemFields.forEach(field => {
           const excelHeader = mappingConfig[field.key]
           if (excelHeader && item[excelHeader] !== undefined && item[excelHeader] !== null) {
             let value = item[excelHeader]
-            
+
             // 确保所有字符串字段都转换为字符串
             if (field.key === 'gender') {
               if (typeof value === 'number') {
@@ -843,11 +856,11 @@ const Students = () => {
               // 其他字段确保为字符串类型
               value = String(value).trim()
             }
-            
+
             mappedItem[field.key] = value
           }
         })
-        
+
         // 从学籍号自动提取信息
         if (mappedItem.student_no) {
           const extractedInfo = extractIdCardInfo(mappedItem.student_no)
@@ -866,34 +879,122 @@ const Students = () => {
             }
           }
         }
-        
+
         return mappedItem
       })
 
-      const progressInterval = setInterval(() => {
-        setImportProgress(prev => Math.min(prev + 10, 90))
-      }, 100)
-
-      const result = await academicService.students.batchImport({
+      // 调用批量导入API - 创建异步任务
+      const createResult = await academicService.students.batchImport({
         students: mappedData,
         mode: importMode,
+        index_field: indexField,
         auto_create_classes: autoCreateClasses
       })
 
-      clearInterval(progressInterval)
-      setImportProgress(100)
-      setImportResults({
-        total: result.total || mappedData.length,
-        created: result.success || 0,
-        updated: 0,
-        skipped: 0,
-        errors: result.errors || []
-      })
-      setImporting(false)
-      setImportStep(2)
+      console.log('📋 任务创建结果:', createResult)
 
-      loadStudents() // 刷新列表
-      message.success(result.message || '导入完成')
+      if (!createResult.task_id) {
+        // 没有task_id，可能是直接返回结果（旧版API）
+        setImportProgress(100)
+        setImportResults({
+          total: createResult.total || mappedData.length,
+          created: createResult.success || 0,
+          updated: createResult.updated || 0,
+          skipped: createResult.skipped || 0,
+          errors: createResult.errors || [],
+          created_classes: createResult.created_classes || 0,
+          relations_created: createResult.relations_created || 0
+        })
+        setImporting(false)
+        setImportStep(2)
+        loadStudents()
+        message.success(createResult.message || '导入成功')
+        return
+      }
+
+      // 有task_id，开始轮询进度
+      const taskId = createResult.task_id
+      const totalRecords = createResult.total || mappedData.length
+
+      message.info(`开始处理 ${totalRecords} 条数据...`)
+
+      // 轮询任务状态
+      let pollCount = 0
+      const maxPolls = 300 // 最多轮询5分钟
+
+      const pollStatus = async () => {
+        pollCount++
+
+        try {
+          const statusResult = await academicService.students.getImportStatus(taskId)
+
+          if (!statusResult.data) {
+            if (pollCount < maxPolls) {
+              setTimeout(pollStatus, 500)
+            }
+            return
+          }
+
+          const taskData = statusResult.data
+          const taskProgress = taskData.progress
+
+          // 更新进度条
+          if (taskProgress) {
+            const percent = Math.round(taskProgress.percentage || 0)
+            setImportProgress(percent)
+          }
+
+          // 检查任务状态
+          if (taskData.status === 'completed') {
+            setImportProgress(100)
+
+            const result = taskData.result || {}
+            console.log('📦 任务完成，结果:', result)
+
+            // 设置导入结果 - 确保所有字段都有默认值
+            setImportResults({
+              total: result.total || totalRecords,
+              created: result.success || result.created || 0,
+              updated: result.updated || 0,
+              skipped: result.skipped || 0,
+              errors: result.errors || [],
+              created_classes: result.created_classes || 0,
+              relations_created: result.relations_created || 0
+            })
+
+            setImporting(false)
+            setImportStep(2)
+            loadStudents()
+            message.success(result.message || `导入完成！创建 ${result.success || 0} 个学生`)
+            return
+          }
+
+          if (taskData.status === 'failed') {
+            setImporting(false)
+            setImportProgress(0)
+            message.error(taskData.error || '导入失败')
+            return
+          }
+
+          // 继续轮询
+          if (pollCount < maxPolls) {
+            const interval = taskProgress && taskProgress.percentage > 90 ? 300 : 500
+            setTimeout(pollStatus, interval)
+          } else {
+            setImporting(false)
+            message.warning('导入超时，请检查后台任务状态')
+          }
+
+        } catch (error) {
+          console.error('轮询失败:', error)
+          if (pollCount < maxPolls) {
+            setTimeout(pollStatus, 1000)
+          }
+        }
+      }
+
+      // 立即开始第一次轮询
+      pollStatus()
     } catch (error) {
       setImporting(false)
       setImportProgress(0)
@@ -911,6 +1012,7 @@ const Students = () => {
     setImportResults(null)
     setImportProgress(0)
     setAutoCreateClasses(true)
+    setIndexField('student_no')
   }
 
   // 表格列定义 - 按照新的字段结构
@@ -1009,9 +1111,9 @@ const Students = () => {
       width: 180,
       align: 'center',
       render: (text) => (
-        <span 
-          style={{ 
-            fontFamily: 'monospace', 
+        <span
+          style={{
+            fontFamily: 'monospace',
             fontSize: '12px',
             whiteSpace: 'nowrap'
           }}
@@ -1027,8 +1129,8 @@ const Students = () => {
       width: 120,
       align: 'center',
       render: (text) => (
-        <span style={{ 
-          fontFamily: 'monospace', 
+        <span style={{
+          fontFamily: 'monospace',
           color: text ? '#666' : '#ccc',
           fontSize: '12px'
         }}>
@@ -1053,10 +1155,10 @@ const Students = () => {
         // 前端兜底转换民族代码为中文
         const convertEthnicity = (code) => {
           if (!code || code === 'null' || code === 'none') return '汉族'
-          
+
           // 如果已经是中文，直接返回
           if (/[\u4e00-\u9fff]/.test(code)) return code
-          
+
           // 完整的民族代码映射表（与后端保持一致）
           const ethnicityMap = {
             '01': '汉族', '1': '汉族',
@@ -1117,14 +1219,14 @@ const Students = () => {
             '56': '基诺族',
             'han': '汉族', 'mongol': '蒙古族', 'hui': '回族', 'unknown': '汉族'
           }
-          
+
           return ethnicityMap[String(code).toLowerCase()] || '汉族'
         }
-        
+
         return <span>{convertEthnicity(text)}</span>
       },
       filters: Object.entries(statistics.ethnicityStats)
-        .sort(([,a], [,b]) => b - a) // 按人数排序
+        .sort(([, a], [, b]) => b - a) // 按人数排序
         .slice(0, 10) // 只显示前10个民族
         .map(([ethnicity, count]) => ({
           text: `${ethnicity} (${count}人)`,
@@ -1195,7 +1297,7 @@ const Students = () => {
           }
           return ethnicityMap[String(code).toLowerCase()] || '汉族'
         }
-        
+
         const ethnicity = convertEthnicity(record.ethnicity)
         if (Array.isArray(value)) {
           return value.includes(ethnicity)
@@ -1276,9 +1378,9 @@ const Students = () => {
       width: 180,
       align: 'center',
       render: (text) => (
-        <span 
-          style={{ 
-            fontFamily: 'monospace', 
+        <span
+          style={{
+            fontFamily: 'monospace',
             fontSize: '12px',
             whiteSpace: 'nowrap'
           }}
@@ -1296,20 +1398,20 @@ const Students = () => {
       render: (text, record) => {
         // 如果已有学生来源，直接显示
         if (text && text !== '未知') return <span>{text}</span>
-        
+
         // 尝试从身份证号提取籍贯
         if (record.id_card) {
           const origin = extractOriginFromIdCard(record.id_card)
           return <span style={{ color: '#1890ff' }}>{origin}</span>
         }
-        
+
         // 尝试从学籍号提取籍贯（学籍号格式：G+身份证号）
         if (record.student_no && record.student_no.startsWith('G') && record.student_no.length === 19) {
           const idCard = record.student_no.substring(1) // 去掉开头的G
           const origin = extractOriginFromIdCard(idCard)
           return <span style={{ color: '#1890ff' }}>{origin}</span>
         }
-        
+
         return <span style={{ color: '#ccc' }}>未知</span>
       }
     },
@@ -1375,7 +1477,7 @@ const Students = () => {
     setIsModalVisible(true)
     setEditingStudentId(record.id) // 设置编辑中的学生ID
     dispatch(setSelectedStudent(record))
-    
+
     // 设置表单值 - 只映射Student模型中实际存在的字段
     const formValues = {
       real_name: record.real_name || '',
@@ -1446,7 +1548,7 @@ const Students = () => {
       }
     })
   }
-  
+
   // 永久删除所有学生
   const handlePermanentDeleteAll = () => {
     Modal.confirm({
@@ -1512,25 +1614,25 @@ const Students = () => {
         // 移除了非Student模型字段：grade_code, class_code, class_name, origin
         // 这些字段是从班级关系中派生的，不应该直接提交到Student API
       }
-      
+
       console.log('提交的学生数据:', submitData)
       console.log('表单原始值:', values)
       console.log('编辑中的学生ID:', editingStudentId)
       console.log('Redux中的selectedStudent:', students.selectedStudent)
-      
+
       if (modalType === 'create') {
         const result = await dispatch(createStudent(submitData)).unwrap()
         console.log('创建结果:', result)
         message.success('学生创建成功')
       } else {
-        const result = await dispatch(updateStudent({ 
+        const result = await dispatch(updateStudent({
           studentId: editingStudentId, // 使用本地状态的学生ID
-          studentData: submitData 
+          studentData: submitData
         })).unwrap()
         console.log('更新结果:', result)
         message.success('学生更新成功')
       }
-      
+
       setIsModalVisible(false)
       setEditingStudentId(null) // 清除编辑中的学生ID
       form.resetFields()
@@ -1553,12 +1655,12 @@ const Students = () => {
       page: pagination.current,
       page_size: pagination.pageSize
     }
-    
+
     // 处理多选过滤器 - 现在后端完全支持
     if (filters.gender && filters.gender.length > 0) {
       params.gender = Array.isArray(filters.gender) ? filters.gender.join(',') : filters.gender
     }
-    
+
     // 年级过滤 - 支持多选
     if (filters.grade_code && filters.grade_code.length > 0) {
       if (Array.isArray(filters.grade_code)) {
@@ -1569,7 +1671,7 @@ const Students = () => {
         params.grade_code = filters.grade_code
       }
     }
-    
+
     // 班级过滤 - 支持多选
     if (filters.class_code && filters.class_code.length > 0) {
       if (Array.isArray(filters.class_code)) {
@@ -1580,20 +1682,20 @@ const Students = () => {
         params.class_code = filters.class_code
       }
     }
-    
+
     if (filters.ethnicity && filters.ethnicity.length > 0) {
       params.ethnicity = Array.isArray(filters.ethnicity) ? filters.ethnicity.join(',') : filters.ethnicity
     }
     if (filters.status && filters.status.length > 0) {
       params.status = Array.isArray(filters.status) ? filters.status.join(',') : filters.status
     }
-    
+
     // 处理排序
     if (sorter.field) {
       params.sort_by = sorter.field
       params.sort_order = sorter.order === 'ascend' ? 'asc' : 'desc'
     }
-    
+
     loadStudents(params)
   }
 
@@ -1601,37 +1703,65 @@ const Students = () => {
   const handleExport = async () => {
     try {
       console.log('开始导出学生数据...')
+      message.loading({ content: '正在导出学生数据...', key: 'export' })
+
+      // 调用后端导出API获取JSON数据
       const response = await academicService.students.export('excel')
-      
-      // 创建下载链接
-      const blob = new Blob([response.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      })
-      
-      const url = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      
-      // 从响应头获取文件名，或使用默认文件名
-      const contentDisposition = response.headers['content-disposition']
-      let filename = '学生信息.xlsx'
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename=(.+)/)
-        if (filenameMatch) {
-          filename = filenameMatch[1]
-        }
+      console.log('API响应:', response)
+      console.log('response.data:', response.data)
+      const exportItems = response.data?.data || []
+      console.log('exportItems:', exportItems)
+
+      if (exportItems.length === 0) {
+        message.warning({ content: '没有可导出的学生数据', key: 'export' })
+        return
       }
-      
-      link.download = filename
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(url)
-      
-      message.success('学生数据导出成功')
+
+      // 构建导出数据
+      const exportData = exportItems.map(item => ({
+        '年级编号': item.grade_code || '',
+        '班级编号': item.class_code || '',
+        '班级名称': item.class_name || '',
+        '学籍号': item.student_no || '',
+        '民族代码': item.ethnicity_code || '1',
+        '姓名': item.student_name || '',
+        '性别': item.gender_code || '',
+        '出生日期': item.birth_date || '',
+        '家庭住址': item.home_address || '',
+        '身份证号': item.id_card || '',
+        '教育ID': item.education_id || ''
+      }))
+
+      // 创建工作簿
+      const ws = XLSX.utils.json_to_sheet(exportData)
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, '学生信息')
+
+      // 设置列宽
+      ws['!cols'] = [
+        { wch: 8 },  // 年级编号
+        { wch: 10 }, // 班级编号
+        { wch: 12 }, // 班级名称
+        { wch: 22 }, // 学籍号
+        { wch: 8 },  // 民族代码
+        { wch: 10 }, // 姓名
+        { wch: 6 },  // 性别
+        { wch: 12 }, // 出生日期
+        { wch: 30 }, // 家庭住址
+        { wch: 20 }, // 身份证号
+        { wch: 20 }  // 教育ID
+      ]
+
+      // 生成文件名
+      const now = dayjs().format('YYYYMMDD_HHmmss')
+      const fileName = `学生信息_${now}.xlsx`
+
+      // 下载文件
+      XLSX.writeFile(wb, fileName)
+      message.success({ content: `导出成功：${exportData.length} 条记录`, key: 'export' })
     } catch (error) {
       console.error('导出失败:', error)
-      message.error(`导出失败: ${error.response?.data?.detail || error.message}`)
+      message.error({ content: `导出失败: ${error.response?.data?.detail || error.message}`, key: 'export' })
     }
   }
 
@@ -1643,22 +1773,39 @@ const Students = () => {
           管理学生信息、档案和班级分配
         </p>
       </div>
-      
+
       <div className="page-content">
         {/* 搜索和操作区域 */}
         <Card style={{ marginBottom: '16px' }}>
           <Row gutter={[16, 16]} align="middle">
             <Col xs={24} sm={12} md={8} lg={6}>
-              <Input 
-                placeholder="搜索学生姓名、学籍号、教育ID" 
-                allowClear 
+              <Input
+                placeholder="搜索学生姓名、学籍号、教育ID"
+                allowClear
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 onPressEnter={handleSearch}
                 prefix={<SearchOutlined />}
               />
             </Col>
-            
+
+            <Col xs={12} sm={8} md={4} lg={3}>
+              <AcademicYearSelector
+                value={currentYear || undefined}
+                onChange={(value) => {
+                  setTemporaryYear(value)
+                  loadStudents({ page: 1, academic_year: value === 'all' ? '' : value })
+                }}
+                showAllOption={true}
+                style={{ width: '100%' }}
+              />
+            </Col>
+            {isUsingTempYear && (
+              <Col>
+                <Tag color="orange">临时切换</Tag>
+              </Col>
+            )}
+
             <Col xs={24} sm={12} md={8} lg={6}>
               <Space wrap>
                 <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
@@ -1669,6 +1816,7 @@ const Students = () => {
                   setFilterGrade('')
                   setFilterClass('')
                   setFilterGender('')
+                  setTemporaryYear(null)
                   loadStudents({ page: 1 })
                 }}>
                   重置
@@ -1678,13 +1826,13 @@ const Students = () => {
                 </Button>
               </Space>
             </Col>
-            
+
             <Col xs={24} sm={12} md={8} lg={12} style={{ textAlign: 'right' }}>
               <Space wrap>
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
                   添加学生
                 </Button>
-                <Button 
+                <Button
                   type="primary"
                   icon={<UploadOutlined />}
                   onClick={() => setSmartImportVisible(true)}
@@ -1697,18 +1845,18 @@ const Students = () => {
                 >
                   导出数据
                 </Button>
-                <Button 
-                  danger 
-                  icon={<ClearOutlined />} 
+                <Button
+                  danger
+                  icon={<ClearOutlined />}
                   onClick={handleDeleteAll}
                   disabled={students.total === 0}
                 >
                   清空学生
                 </Button>
-                <Button 
-                  danger 
+                <Button
+                  danger
                   type="primary"
-                  icon={<ExclamationCircleOutlined />} 
+                  icon={<ExclamationCircleOutlined />}
                   onClick={handlePermanentDeleteAll}
                   disabled={students.total === 0}
                 >
@@ -1717,7 +1865,7 @@ const Students = () => {
               </Space>
             </Col>
           </Row>
-          
+
           <Row style={{ marginTop: '8px' }}>
             <Col span={24} style={{ textAlign: 'right' }}>
               <div style={{ color: '#8c8c8c', fontSize: 14 }}>
@@ -1726,7 +1874,7 @@ const Students = () => {
             </Col>
           </Row>
         </Card>
-        
+
         {/* 数据统计面板 */}
         <Card style={{ marginBottom: '16px' }} title="数据统计概览">
           <Row gutter={[16, 16]}>
@@ -1764,7 +1912,7 @@ const Students = () => {
             </Col>
           </Row>
         </Card>
-        
+
         {/* 学生列表 - 按照V1的表格样式 */}
         <div className="enhanced-table">
           <Table
@@ -1784,7 +1932,7 @@ const Students = () => {
                 loadStudents({ page, page_size: pageSize })
               }
             }}
-            scroll={{ 
+            scroll={{
               x: 1600,  // 增加50px缓冲
               y: 'calc(100vh - 500px)',
               scrollToFirstRowOnChange: true
@@ -1837,7 +1985,7 @@ const Students = () => {
               </Form.Item>
             </Col>
           </Row>
-          
+
           {/* 第二行：学籍号和教育ID */}
           <Row gutter={16}>
             <Col span={12}>
@@ -1858,7 +2006,7 @@ const Students = () => {
               </Form.Item>
             </Col>
           </Row>
-          
+
           {/* 第三行：出生日期和民族 */}
           <Row gutter={16}>
             <Col span={12}>
@@ -1867,7 +2015,7 @@ const Students = () => {
                 label="出生日期"
                 rules={[{ required: true, message: '请选择出生日期!' }]}
               >
-                <DatePicker 
+                <DatePicker
                   placeholder="请选择出生日期"
                   style={{ width: '100%' }}
                   format="YYYY-MM-DD"
@@ -1941,7 +2089,7 @@ const Students = () => {
               </Form.Item>
             </Col>
           </Row>
-          
+
           {/* 第四行：身份证号和状态 */}
           <Row gutter={16}>
             <Col span={12}>
@@ -1968,7 +2116,7 @@ const Students = () => {
               </Form.Item>
             </Col>
           </Row>
-          
+
           {/* 第五行：家庭住址 */}
           <Row gutter={16}>
             <Col span={24}>
@@ -1980,7 +2128,7 @@ const Students = () => {
               </Form.Item>
             </Col>
           </Row>
-          
+
           {/* 班级分配（仅创建时显示） */}
           {modalType === 'create' && (
             <Row gutter={16}>
@@ -1989,7 +2137,7 @@ const Students = () => {
                   name="class_id"
                   label="分配班级（可选）"
                 >
-                  <Select 
+                  <Select
                     placeholder="请选择班级（可选，创建后可单独分配）"
                     showSearch
                     allowClear
@@ -2027,23 +2175,29 @@ const Students = () => {
             <>
               <Typography.Title level={4}>学生数据智能导入</Typography.Title>
               <Alert
-                message="支持多种导入模式和学籍号信息自动提取"
+                message="三种导入模式 + 索引字段选择"
                 description={
                   <div>
-                    <p>• 系统支持增量导入、智能更新和全量覆盖三种模式</p>
-                    <p>• <strong>学籍号信息自动提取：</strong>学籍号格式为G+身份证号，系统将自动提取出生日期、性别、籍贯等信息</p>
+                    <p><strong>导入模式说明：</strong></p>
+                    <ul style={{ marginLeft: 20, marginTop: 5, marginBottom: 10 }}>
+                      <li><strong>增量导入：</strong>只添加Excel中不存在的新学生，已存在的学生跳过</li>
+                      <li><strong>填充数据：</strong>只为已存在的学生填充空字段（如教育ID、家庭住址），不创建新学生，不覆盖已有数据</li>
+                      <li><strong style={{ color: '#ff4d4f' }}>覆盖导入：</strong>⚠️ 先清空所有现有学生，然后导入新数据（谨慎使用）</li>
+                    </ul>
+                    <p><strong>索引字段：</strong>用于匹配学生的唯一标识，可选择"学籍号"或"教育ID"</p>
+                    <p style={{ marginTop: 8, color: '#666' }}>💡 提示：学籍号格式为G+身份证号，系统会自动提取出生日期、性别、籍贯等信息</p>
                   </div>
                 }
                 type="info"
                 showIcon
                 style={{ marginBottom: 20 }}
               />
-              
+
               <Space direction="vertical" style={{ width: '100%' }}>
                 <div>
                   <Typography.Text strong>第一步：选择导入模式</Typography.Text>
-                  <Radio.Group 
-                    value={importMode} 
+                  <Radio.Group
+                    value={importMode}
                     onChange={(e) => setImportMode(e.target.value)}
                     style={{ marginTop: 10, width: '100%' }}
                   >
@@ -2051,7 +2205,9 @@ const Students = () => {
                       {importModeOptions.map(option => (
                         <Radio key={option.value} value={option.value}>
                           <div>
-                            <Typography.Text strong>{option.label}</Typography.Text>
+                            <Typography.Text strong style={{ color: option.value === 'replace' ? '#ff4d4f' : 'inherit' }}>
+                              {option.label}
+                            </Typography.Text>
                             <br />
                             <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
                               {option.description}
@@ -2062,12 +2218,36 @@ const Students = () => {
                     </Space>
                   </Radio.Group>
                 </div>
-                
+
+                <div style={{ marginTop: 20 }}>
+                  <Typography.Text strong>索引字段（用于匹配学生）</Typography.Text>
+                  <div style={{ marginTop: 10 }}>
+                    <Radio.Group
+                      value={indexField}
+                      onChange={(e) => setIndexField(e.target.value)}
+                    >
+                      <Space direction="vertical" style={{ width: '100%' }}>
+                        {indexFieldOptions.map(option => (
+                          <Radio key={option.value} value={option.value}>
+                            <div>
+                              <Typography.Text strong>{option.label}</Typography.Text>
+                              <br />
+                              <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                                {option.description}
+                              </Typography.Text>
+                            </div>
+                          </Radio>
+                        ))}
+                      </Space>
+                    </Radio.Group>
+                  </div>
+                </div>
+
                 <div style={{ marginTop: 20 }}>
                   <Typography.Text strong>班级管理选项</Typography.Text>
                   <div style={{ marginTop: 10 }}>
-                    <Radio.Group 
-                      value={autoCreateClasses} 
+                    <Radio.Group
+                      value={autoCreateClasses}
                       onChange={(e) => setAutoCreateClasses(e.target.value)}
                     >
                       <Radio value={true}>
@@ -2091,9 +2271,9 @@ const Students = () => {
                     </Radio.Group>
                   </div>
                 </div>
-                
+
                 <Divider />
-                
+
                 <div>
                   <Typography.Text strong>第二步：上传Excel文件</Typography.Text>
                   <div style={{ marginTop: 10 }}>
@@ -2123,13 +2303,13 @@ const Students = () => {
                 showIcon
                 style={{ marginBottom: 20 }}
               />
-              
+
               <div style={{ marginBottom: 20 }}>
                 <Typography.Title level={5}>数据预览（前5行）</Typography.Title>
                 <Table
-                  columns={excelHeaders.map(header => ({ 
-                    title: header, 
-                    dataIndex: header, 
+                  columns={excelHeaders.map(header => ({
+                    title: header,
+                    dataIndex: header,
                     key: header,
                     width: 120,
                     ellipsis: true
@@ -2179,7 +2359,7 @@ const Students = () => {
                   {importing ? '导入中...' : '开始导入'}
                 </Button>
               </div>
-              
+
               {importing && (
                 <div style={{ marginTop: 20 }}>
                   <Progress percent={importProgress} status="active" />
@@ -2195,7 +2375,7 @@ const Students = () => {
             <div style={{ textAlign: 'center', padding: 20 }}>
               <div style={{ fontSize: 48, marginBottom: 20 }}>✅</div>
               <Typography.Title level={4}>数据导入完成！</Typography.Title>
-              
+
               <div style={{ marginTop: 20, textAlign: 'left' }}>
                 <Typography.Title level={5}>导入结果统计：</Typography.Title>
                 <div style={{ background: '#f5f5f5', padding: 16, borderRadius: 8 }}>
@@ -2203,10 +2383,16 @@ const Students = () => {
                   <p><Typography.Text strong style={{ color: '#52c41a' }}>成功创建：</Typography.Text> {importResults.created} 条</p>
                   <p><Typography.Text strong style={{ color: '#1890ff' }}>成功更新：</Typography.Text> {importResults.updated} 条</p>
                   <p><Typography.Text strong style={{ color: '#faad14' }}>跳过重复：</Typography.Text> {importResults.skipped} 条</p>
-                  <p><Typography.Text strong style={{ color: '#ff4d4f' }}>处理失败：</Typography.Text> {importResults.errors.length} 条</p>
+                  <p><Typography.Text strong style={{ color: '#ff4d4f' }}>处理失败：</Typography.Text> {importResults.errors?.length || 0} 条</p>
+                  {importResults.created_classes > 0 && (
+                    <p><Typography.Text strong style={{ color: '#722ed1' }}>创建班级：</Typography.Text> {importResults.created_classes} 个</p>
+                  )}
+                  {importResults.relations_created > 0 && (
+                    <p><Typography.Text strong style={{ color: '#13c2c2' }}>建立关联：</Typography.Text> {importResults.relations_created} 个</p>
+                  )}
                 </div>
-                
-                {importResults.errors.length > 0 && (
+
+                {importResults.errors?.length > 0 && (
                   <div style={{ marginTop: 16 }}>
                     <Typography.Title level={6}>错误详情：</Typography.Title>
                     <div style={{ maxHeight: 200, overflow: 'auto', background: '#fff2f0', padding: 12, borderRadius: 4 }}>
@@ -2219,7 +2405,7 @@ const Students = () => {
                   </div>
                 )}
               </div>
-              
+
               <div style={{ marginTop: 30 }}>
                 <Button type="primary" onClick={() => {
                   resetSmartImport()

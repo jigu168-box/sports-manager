@@ -68,7 +68,7 @@ class NationalStandardVersion(Base):
     migration_records = relationship("StandardMigrationRecord", foreign_keys="StandardMigrationRecord.target_version_id", back_populates="target_version")
 
 class NationalStandardItem(Base):
-    """国家标准项目表"""
+    """国家标准项目表 - 简化版"""
     __tablename__ = "national_standard_items"
     __table_args__ = {'extend_existing': True}
     
@@ -78,31 +78,16 @@ class NationalStandardItem(Base):
     # 项目基本信息
     item_code = Column(String(50), nullable=False, comment="项目代码")
     item_name = Column(String(100), nullable=False, comment="项目名称")
-    item_type = Column(String(20), default=StandardItemType.REQUIRED.value, comment="项目类型")
     
     # 适用范围
     grade = Column(String(50), nullable=False, comment="年级")
     gender = Column(String(10), nullable=False, comment="性别")
-    age_range = Column(String(20), comment="年龄范围")
     
-    # 测试标准
-    unit = Column(String(20), comment="单位")
-    min_value = Column(Float, comment="最小值")
-    max_value = Column(Float, comment="最大值")
-    test_method = Column(Text, comment="测试方法")
-    equipment_requirements = Column(Text, comment="器材要求")
+    # 评分标准 (JSON格式存储完整评分表)
+    scoring_table = Column(JSON, comment="评分表")
     
-    # 评分标准 (JSON格式存储)
-    scoring_criteria = Column(JSON, comment="评分标准")
-    
-    # 项目权重和配置
-    weight = Column(Float, default=1.0, comment="权重")
-    is_active = Column(Boolean, default=True, comment="是否启用")
-    sort_order = Column(Integer, default=0, comment="排序")
-    
-    # 备注信息
-    notes = Column(Text, comment="备注")
-    changes_from_previous = Column(Text, comment="与上一版本的变化")
+    # 显示顺序
+    display_order = Column(Integer, default=99, comment="显示顺序")
     
     created_at = Column(DateTime, server_default=func.now(), comment="创建时间")
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间")

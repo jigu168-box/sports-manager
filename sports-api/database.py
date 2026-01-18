@@ -8,7 +8,7 @@ from base import Base
 # 创建数据库引擎
 engine = create_engine(
     settings.database_url,
-    echo=settings.debug,  # 开发环境下打印SQL语句
+    echo=False,  # 关闭SQL日志以提升性能
     pool_pre_ping=True,   # 连接池预检查
     pool_recycle=300      # 连接回收时间（5分钟）
 )

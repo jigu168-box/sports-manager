@@ -31,20 +31,20 @@ class V2AuthIntegrationMiddleware(BaseHTTPMiddleware):
         
         # 需要认证的路径模式
         self.protected_paths = [
-            "/api/v2/sports/tests",
-            "/api/v2/sports/data-sync",
-            "/api/v2/admin",
-            "/api/v2/academic"
+            "/api/sports/tests",
+            "/api/sports/data-sync",
+            "/api/admin",
+            "/api/academic"
         ]
         
         # 公开访问的路径（不需要认证）
         self.public_paths = [
-            "/api/v2/auth/login",
-            "/api/v2/auth/register",
-            "/api/v2/",
-            "/api/v2/sports/tests/health",
-            "/api/v2/sports/tests/debug/info",
-            "/api/v2/admin/system/academic-year",  # 公开的学年查询接口
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/",
+            "/api/sports/tests/health",
+            "/api/sports/tests/debug/info",
+            "/api/admin/system/academic-year",  # 公开的学年查询接口
             "/docs",
             "/openapi.json",
             "/favicon.ico"
@@ -53,30 +53,30 @@ class V2AuthIntegrationMiddleware(BaseHTTPMiddleware):
         # 路径权限映射
         self.path_permissions = {
             # 体测管理权限
-            "POST /api/v2/sports/tests/": PermissionType.PHYSICAL_TEST_CREATE,
-            "PUT /api/v2/sports/tests/": PermissionType.PHYSICAL_TEST_UPDATE,
-            "DELETE /api/v2/sports/tests/": PermissionType.PHYSICAL_TEST_DELETE,
-            "POST /api/v2/sports/tests/batch-import": PermissionType.PHYSICAL_TEST_CREATE,
-            "PUT /api/v2/sports/tests/approve": PermissionType.PHYSICAL_TEST_APPROVE,
-            "GET /api/v2/sports/tests/export": PermissionType.PHYSICAL_TEST_EXPORT,
-            "POST /api/v2/sports/tests/records/batch-update": PermissionType.PHYSICAL_TEST_UPDATE,
-            "DELETE /api/v2/sports/tests/records/batch": PermissionType.PHYSICAL_TEST_DELETE,
+            "POST /api/sports/tests/": PermissionType.PHYSICAL_TEST_CREATE,
+            "PUT /api/sports/tests/": PermissionType.PHYSICAL_TEST_UPDATE,
+            "DELETE /api/sports/tests/": PermissionType.PHYSICAL_TEST_DELETE,
+            "POST /api/sports/tests/batch-import": PermissionType.PHYSICAL_TEST_CREATE,
+            "PUT /api/sports/tests/approve": PermissionType.PHYSICAL_TEST_APPROVE,
+            "GET /api/sports/tests/export": PermissionType.PHYSICAL_TEST_EXPORT,
+            "POST /api/sports/tests/records/batch-update": PermissionType.PHYSICAL_TEST_UPDATE,
+            "DELETE /api/sports/tests/records/batch": PermissionType.PHYSICAL_TEST_DELETE,
             
             # 管理员权限
-            "POST /api/v2/admin/users/": PermissionType.USER_MANAGE,
-            "PUT /api/v2/admin/users/": PermissionType.USER_MANAGE,
-            "DELETE /api/v2/admin/users/": PermissionType.USER_MANAGE,
-            "GET /api/v2/admin/system/": PermissionType.SYSTEM_ADMIN,
-            "POST /api/v2/admin/system/": PermissionType.SYSTEM_ADMIN,
-            "PUT /api/v2/admin/system/": PermissionType.SYSTEM_CONFIG,
+            "POST /api/admin/users/": PermissionType.USER_MANAGE,
+            "PUT /api/admin/users/": PermissionType.USER_MANAGE,
+            "DELETE /api/admin/users/": PermissionType.USER_MANAGE,
+            "GET /api/admin/system/": PermissionType.SYSTEM_ADMIN,
+            "POST /api/admin/system/": PermissionType.SYSTEM_ADMIN,
+            "PUT /api/admin/system/": PermissionType.SYSTEM_CONFIG,
             
             # 学术管理权限
-            "POST /api/v2/academic/students/": PermissionType.STUDENT_CREATE,
-            "PUT /api/v2/academic/students/": PermissionType.STUDENT_UPDATE,
-            "DELETE /api/v2/academic/students/": PermissionType.STUDENT_DELETE,
-            "POST /api/v2/academic/classes/": PermissionType.CLASS_CREATE,
-            "PUT /api/v2/academic/classes/": PermissionType.CLASS_UPDATE,
-            "DELETE /api/v2/academic/classes/": PermissionType.CLASS_DELETE,
+            "POST /api/academic/students/": PermissionType.STUDENT_CREATE,
+            "PUT /api/academic/students/": PermissionType.STUDENT_UPDATE,
+            "DELETE /api/academic/students/": PermissionType.STUDENT_DELETE,
+            "POST /api/academic/classes/": PermissionType.CLASS_CREATE,
+            "PUT /api/academic/classes/": PermissionType.CLASS_UPDATE,
+            "DELETE /api/academic/classes/": PermissionType.CLASS_DELETE,
         }
     
     def is_public_path(self, path: str) -> bool:
@@ -116,7 +116,7 @@ class V2AuthIntegrationMiddleware(BaseHTTPMiddleware):
                     return permission
         
         # 默认权限检查
-        if path.startswith("/api/v2/sports/tests"):
+        if path.startswith("/api/sports/tests"):
             if method in ["GET"]:
                 return PermissionType.PHYSICAL_TEST_READ
             elif method in ["POST"]:

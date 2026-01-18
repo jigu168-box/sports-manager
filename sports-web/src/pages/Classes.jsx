@@ -16,7 +16,11 @@ import {
   setSelectedClass, clearClassesError
 } from '../store/dataSlice'
 import { academicService } from '../services'
+import * as XLSX from 'xlsx'
+import dayjs from 'dayjs'
 import ClassCompletionModal from '../components/ClassManagement/ClassCompletionModal'
+import { AcademicYearSelector } from '../components/common'
+import { useAcademicYear } from '../contexts'
 
 const { Option } = Select
 const { TextArea } = Input
@@ -24,7 +28,10 @@ const { TextArea } = Input
 const ClassesV2 = () => {
   const dispatch = useDispatch()
   const { classes, students, selectedClass } = useSelector(state => state.data)
-  
+
+  // 使用全局学年Context
+  const { currentYear, systemYear, setTemporaryYear, isUsingTempYear } = useAcademicYear()
+
   // 本地状态
   const [isModalVisible, setIsModalVisible] = useState(false)
   const [isDetailModalVisible, setIsDetailModalVisible] = useState(false)
@@ -32,10 +39,8 @@ const ClassesV2 = () => {
   const [modalType, setModalType] = useState('create')
   const [searchText, setSearchText] = useState('')
   const [filterGrade, setFilterGrade] = useState('')
-  const [filterSchoolYear, setFilterSchoolYear] = useState('')
   const [selectedClassDetail, setSelectedClassDetail] = useState(null)
   const [autoGenerateCode, setAutoGenerateCode] = useState(true)
-  const [currentAcademicYear, setCurrentAcademicYear] = useState('')
   const [form] = Form.useForm()
 
   // 班级编码自动生成函数
@@ -67,29 +72,11 @@ const ClassesV2 = () => {
     return `${gradeMap[gradeCode] || gradeCode}${schoolMap[schoolCode] || '校区'}${classNumber}班`
   }
 
-  // 获取当前学年
-  const fetchCurrentAcademicYear = async () => {
-    try {
-      const response = await academicService.academicYear.getCurrent()
-      setCurrentAcademicYear(response.current_academic_year)
-      return response.current_academic_year
-    } catch (error) {
-      const currentYear = new Date().getFullYear()
-      const defaultYear = `${currentYear}-${currentYear + 1}`
-      setCurrentAcademicYear(defaultYear)
-      return defaultYear
-    }
-  }
-
-  const getCurrentAcademicYear = () => {
-    return currentAcademicYear || (() => {
-      const currentYear = new Date().getFullYear()
-      return `${currentYear}-${currentYear + 1}`
-    })()
-  }
+  // 使用全局学年（从Context获取）
+  const getCurrentAcademicYear = () => systemYear
 
   // 计算需要补全信息的班级数量
-  const incompleteClassesCount = classes.items?.filter(cls => 
+  const incompleteClassesCount = classes.items?.filter(cls =>
     !cls.class_teacher_name || cls.class_teacher_name === '待分配' || cls.class_teacher_name.trim() === ''
   ).length || 0
 
@@ -102,18 +89,19 @@ const ClassesV2 = () => {
     }
     if (searchText) searchParams.search = searchText
     if (filterGrade) searchParams.grade = filterGrade
-    if (filterSchoolYear) searchParams.academic_year = filterSchoolYear
+    // 使用全局学年筛选：'all' 表示不筛选，其他值正常传递
+    if (currentYear && currentYear !== 'all') {
+      searchParams.academic_year = currentYear
+    }
     dispatch(fetchClasses(searchParams))
   }
 
-  // 初始加载
+  // 初始加载 - 使用全局学年
   useEffect(() => {
-    const initializeData = async () => {
-      await fetchCurrentAcademicYear()
+    if (systemYear) {
       fetchClassesList()
     }
-    initializeData()
-  }, [])
+  }, [systemYear])
 
   // 错误处理
   useEffect(() => {
@@ -189,12 +177,28 @@ const ClassesV2 = () => {
       render: (teacher) => teacher || <span style={{ color: '#ccc' }}>未分配</span>
     },
     {
+      title: '副班主任',
+      dataIndex: 'assistant_teacher_name',
+      key: 'assistant_teacher_name',
+      width: 80,
+      ellipsis: true,
+      render: (teacher) => teacher || <span style={{ color: '#ccc' }}>未分配</span>
+    },
+    {
       title: '体育教师',
       dataIndex: 'sports_teacher_name',
       key: 'sports_teacher_name',
       width: 80,
       ellipsis: true,
       render: (teacher) => teacher || <span style={{ color: '#ccc' }}>未分配</span>
+    },
+    {
+      title: '教室',
+      dataIndex: 'classroom',
+      key: 'classroom',
+      width: 100,
+      ellipsis: true,
+      render: (classroom) => classroom || <span style={{ color: '#ccc' }}>未分配</span>
     },
     {
       title: '学生数',
@@ -258,8 +262,7 @@ const ClassesV2 = () => {
     setModalType('create')
     setIsModalVisible(true)
     form.resetFields()
-    const academicYear = currentAcademicYear || await fetchCurrentAcademicYear()
-    form.setFieldsValue({ academic_year: academicYear, status: 'active' })
+    form.setFieldsValue({ academic_year: systemYear, status: 'active' })
   }
 
   // 处理编辑班级
@@ -267,8 +270,34 @@ const ClassesV2 = () => {
     setModalType('edit')
     setIsModalVisible(true)
     dispatch(setSelectedClass(record))
+
+    // 年级名称到表单值的映射
+    const gradeToFormValue = {
+      '一年级': '1', '二年级': '2', '三年级': '3',
+      '四年级': '4', '五年级': '5', '六年级': '6',
+      '初一': '7', '初二': '8', '初三': '9',
+      '高一': '10', '高二': '11', '高三': '12'
+    }
+
+    // 年级编号到表单值的映射
+    const gradeCodeToFormValue = {
+      '11': '1', '12': '2', '13': '3',
+      '14': '4', '15': '5', '16': '6',
+      '21': '7', '22': '8', '23': '9',
+      '31': '10', '32': '11', '33': '12'
+    }
+
+    // 确定年级表单值
+    let gradeFormValue = record.grade
+    if (gradeToFormValue[record.grade]) {
+      gradeFormValue = gradeToFormValue[record.grade]
+    } else if (record.grade_code && gradeCodeToFormValue[record.grade_code]) {
+      gradeFormValue = gradeCodeToFormValue[record.grade_code]
+    }
+
     form.setFieldsValue({
       ...record,
+      grade: gradeFormValue,
       max_students: record.max_student_count,
       academic_year: record.academic_year || getCurrentAcademicYear(),
       status: record.status || 'active'
@@ -295,16 +324,38 @@ const ClassesV2 = () => {
   // 处理表单提交
   const handleSubmit = async (values) => {
     try {
+      // 年级编号到年级名称的映射
+      const gradeNameMap = {
+        '1': '一年级', '2': '二年级', '3': '三年级',
+        '4': '四年级', '5': '五年级', '6': '六年级',
+        '7': '初一', '8': '初二', '9': '初三',
+        '10': '高一', '11': '高二', '12': '高三'
+      }
+
+      // 年级编号到年级代码的映射
+      const gradeCodeMap = {
+        '1': '11', '2': '12', '3': '13',
+        '4': '14', '5': '15', '6': '16',
+        '7': '21', '8': '22', '9': '23',
+        '10': '31', '11': '32', '12': '33'
+      }
+
       if (modalType === 'create' && autoGenerateCode && values.grade && values.schoolType && values.classNumber) {
         values.class_code = generateClassCode(values.grade, values.schoolType, values.classNumber)
         values.class_name = parseClassCode(values.class_code)
       }
       if (!values.academic_year) values.academic_year = getCurrentAcademicYear()
 
+      // 转换年级值为正确的格式
+      const gradeValue = values.grade
+      const gradeName = gradeNameMap[gradeValue] || gradeValue
+      const gradeCode = gradeCodeMap[gradeValue] || gradeValue
+
       const submitData = {
         class_code: values.class_code,
         class_name: values.class_name || values.class_code,
-        grade: values.grade,
+        grade: gradeName,  // 年级名称（如"一年级"）
+        grade_code: gradeCode,  // 年级编号（如"11"）
         academic_year: values.academic_year,
         class_teacher_name: values.class_teacher_name,
         assistant_teacher_name: values.assistant_teacher_name,
@@ -353,21 +404,51 @@ const ClassesV2 = () => {
   // 处理导出班级数据
   const handleExport = async () => {
     try {
+      message.loading({ content: '正在导出班级数据...', key: 'export' })
+
       const response = await academicService.classes.export('excel')
-      const blob = new Blob([response.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      })
-      const url = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = '班级信息.xlsx'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(url)
-      message.success('班级数据导出成功')
+      const exportItems = response.data?.data || []
+
+      if (exportItems.length === 0) {
+        message.warning({ content: '没有可导出的班级数据', key: 'export' })
+        return
+      }
+
+      // 构建导出数据
+      const exportData = exportItems.map(item => ({
+        '年级编号': item.grade_code || '',
+        '班级编号': item.class_code || '',
+        '班级名称': item.class_name || '',
+        '年级': item.grade || '',
+        '学年': item.academic_year || '',
+        '班主任': item.class_teacher_name || '',
+        '副班主任': item.assistant_teacher_name || '',
+        '体育教师': item.sports_teacher_name || '',
+        '教室位置': item.classroom || '',
+        '最大学生数': item.max_student_count || 0,
+        '当前学生数': item.student_count || 0,
+        '状态': item.status || '',
+        '描述': item.description || ''
+      }))
+
+      // 创建工作簿
+      const ws = XLSX.utils.json_to_sheet(exportData)
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, '班级信息')
+
+      // 设置列宽
+      ws['!cols'] = [
+        { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 10 }, { wch: 12 },
+        { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 },
+        { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 20 }
+      ]
+
+      // 生成文件名
+      const now = dayjs().format('YYYYMMDD_HHmmss')
+      XLSX.writeFile(wb, `班级信息_${now}.xlsx`)
+      message.success({ content: `导出成功：${exportData.length} 条记录`, key: 'export' })
     } catch (error) {
-      message.error(`导出失败: ${error.response?.data?.detail || error.message}`)
+      message.error({ content: `导出失败: ${error.response?.data?.detail || error.message}`, key: 'export' })
     }
   }
 
@@ -481,22 +562,32 @@ const ClassesV2 = () => {
             <Option value="8">初二</Option>
             <Option value="9">初三</Option>
           </Select>
-          <Select
-            placeholder="筛选学年"
-            value={filterSchoolYear || undefined}
-            onChange={setFilterSchoolYear}
-            allowClear
-            style={{ width: 140 }}
-          >
-            <Option value="2024-2025">2024-2025学年</Option>
-            <Option value="2025-2026">2025-2026学年</Option>
-            <Option value="2026-2027">2026-2027学年</Option>
-          </Select>
+          <AcademicYearSelector
+            value={currentYear || undefined}
+            onChange={(value) => {
+              setTemporaryYear(value)
+              // 选择后立即触发搜索
+              const searchParams = {
+                page: 1,
+                page_size: classes.pageSize || 20
+              }
+              if (searchText) searchParams.search = searchText
+              if (filterGrade) searchParams.grade = filterGrade
+              if (value && value !== 'all') searchParams.academic_year = value
+              dispatch(fetchClasses(searchParams))
+            }}
+            showAllOption={true}
+            allowClear={false}
+            style={{ width: 160 }}
+          />
+          {isUsingTempYear && (
+            <Tag color="orange" style={{ marginLeft: 4 }}>临时切换</Tag>
+          )}
           <Button icon={<SearchOutlined />} type="primary" onClick={handleSearch}>搜索</Button>
-          <Button icon={<ReloadOutlined />} onClick={() => { setSearchText(''); setFilterGrade(''); setFilterSchoolYear(''); fetchClassesList() }}>重置</Button>
-          
+          <Button icon={<ReloadOutlined />} onClick={() => { setSearchText(''); setFilterGrade(''); setTemporaryYear(null); fetchClassesList() }}>重置</Button>
+
           <div style={{ flex: 1 }} />
-          
+
           <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>添加班级</Button>
           <Button icon={<DownloadOutlined />} onClick={handleExport}>导出</Button>
           <Button danger icon={<ClearOutlined />} onClick={handleClearAllClasses} disabled={classes.total === 0}>清空</Button>
@@ -693,8 +784,8 @@ const ClassesV2 = () => {
             <Descriptions.Item label="教室">{selectedClassDetail.classroom || '未分配'}</Descriptions.Item>
             <Descriptions.Item label="学生人数">{selectedClassDetail.student_count || 0}人</Descriptions.Item>
             <Descriptions.Item label="状态">
-              <Badge status={selectedClassDetail.status === 'active' ? 'success' : 'default'} 
-                     text={selectedClassDetail.status === 'active' ? '正常' : '停用'} />
+              <Badge status={selectedClassDetail.status === 'active' ? 'success' : 'default'}
+                text={selectedClassDetail.status === 'active' ? '正常' : '停用'} />
             </Descriptions.Item>
             <Descriptions.Item label="描述" span={2}>{selectedClassDetail.description || '无'}</Descriptions.Item>
           </Descriptions>

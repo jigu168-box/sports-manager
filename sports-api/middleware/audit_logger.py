@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 审计日志中间件
 记录所有关键操作的审计日志
@@ -35,45 +35,45 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         # 需要审计的操作类型
         self.audit_operations = {
             # 认证操作
-            "POST /api/v2/auth/login": "用户登录",
-            "POST /api/v2/auth/logout": "用户登出",
-            "POST /api/v2/auth/register": "用户注册",
-            "POST /api/v2/auth/change-password": "修改密码",
+            "POST /api/auth/login": "用户登录",
+            "POST /api/auth/logout": "用户登出",
+            "POST /api/auth/register": "用户注册",
+            "POST /api/auth/change-password": "修改密码",
             
             # 用户管理操作
-            "POST /api/v2/admin/users/": "创建用户",
-            "PUT /api/v2/admin/users/": "更新用户",
-            "DELETE /api/v2/admin/users/": "删除用户",
-            "PUT /api/v2/admin/users/*/role": "修改用户角色",
-            "PUT /api/v2/admin/users/*/status": "修改用户状态",
-            "POST /api/v2/admin/users/*/reset-password": "重置用户密码",
+            "POST /api/admin/users/": "创建用户",
+            "PUT /api/admin/users/": "更新用户",
+            "DELETE /api/admin/users/": "删除用户",
+            "PUT /api/admin/users/*/role": "修改用户角色",
+            "PUT /api/admin/users/*/status": "修改用户状态",
+            "POST /api/admin/users/*/reset-password": "重置用户密码",
             
             # 体测管理操作
-            "POST /api/v2/sports/tests/": "创建体测记录",
-            "PUT /api/v2/sports/tests/": "更新体测记录",
-            "DELETE /api/v2/sports/tests/": "删除体测记录",
-            "POST /api/v2/sports/tests/batch-import": "批量导入体测记录",
-            "PUT /api/v2/sports/tests/approve": "审核体测记录",
-            "POST /api/v2/sports/tests/records/batch-update": "批量更新体测记录",
-            "DELETE /api/v2/sports/tests/records/batch": "批量删除体测记录",
-            "GET /api/v2/sports/tests/export": "导出体测数据",
+            "POST /api/sports/tests/": "创建体测记录",
+            "PUT /api/sports/tests/": "更新体测记录",
+            "DELETE /api/sports/tests/": "删除体测记录",
+            "POST /api/sports/tests/batch-import": "批量导入体测记录",
+            "PUT /api/sports/tests/approve": "审核体测记录",
+            "POST /api/sports/tests/records/batch-update": "批量更新体测记录",
+            "DELETE /api/sports/tests/records/batch": "批量删除体测记录",
+            "GET /api/sports/tests/export": "导出体测数据",
             
             # 学生管理操作
-            "POST /api/v2/academic/students/": "创建学生",
-            "PUT /api/v2/academic/students/": "更新学生",
-            "DELETE /api/v2/academic/students/": "删除学生",
-            "POST /api/v2/academic/students/batch-import": "批量导入学生",
+            "POST /api/academic/students/": "创建学生",
+            "PUT /api/academic/students/": "更新学生",
+            "DELETE /api/academic/students/": "删除学生",
+            "POST /api/academic/students/batch-import": "批量导入学生",
             
             # 班级管理操作
-            "POST /api/v2/academic/classes/": "创建班级",
-            "PUT /api/v2/academic/classes/": "更新班级",
-            "DELETE /api/v2/academic/classes/": "删除班级",
+            "POST /api/academic/classes/": "创建班级",
+            "PUT /api/academic/classes/": "更新班级",
+            "DELETE /api/academic/classes/": "删除班级",
             
             # 系统管理操作
-            "POST /api/v2/admin/system/backup": "创建系统备份",
-            "POST /api/v2/admin/system/maintenance": "切换维护模式",
-            "PUT /api/v2/admin/system/settings": "更新系统设置",
-            "POST /api/v2/admin/system/clear-cache": "清理系统缓存",
+            "POST /api/admin/system/backup": "创建系统备份",
+            "POST /api/admin/system/maintenance": "切换维护模式",
+            "PUT /api/admin/system/settings": "更新系统设置",
+            "POST /api/admin/system/clear-cache": "清理系统缓存",
         }
     
     def get_client_ip(self, request: Request) -> str:

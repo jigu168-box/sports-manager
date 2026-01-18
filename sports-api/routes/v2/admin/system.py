@@ -4,6 +4,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from database import get_db
 from auth import get_current_user_from_token
 from schemas import BaseResponse
@@ -156,8 +157,14 @@ async def create_system_backup(admin_user = Depends(require_admin), db: Session 
         backup_filename = f"backup_{timestamp}.db"
         backup_path = os.path.join(backup_dir, backup_filename)
         
-        # 备份数据库
-        db_path = "sports_teaching.db"  # 根据实际数据库路径调整
+        # 备份数据库 - 使用config中的数据库路径
+        from config import settings
+        # 从DATABASE_URL中提取实际的数据库文件路径
+        if settings.database_url.startswith("sqlite:///"):
+            db_path = settings.database_url.replace("sqlite:///", "")
+        else:
+            db_path = "sports-api/sports_teaching.db"
+        
         if os.path.exists(db_path):
             shutil.copy2(db_path, backup_path)
         
@@ -167,7 +174,6 @@ async def create_system_backup(admin_user = Depends(require_admin), db: Session 
             "backup_path": backup_path,
             "timestamp": timestamp
         }
-        
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"创建系统备份失败: {str(e)}")
 

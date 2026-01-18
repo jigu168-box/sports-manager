@@ -13,22 +13,36 @@ from sqlalchemy.orm import Session
 from typing import Dict, List
 from pydantic import BaseModel
 
-# 假设这些依赖已存在
-try:
-    from database import get_db
-    from auth import get_current_user, require_admin
-except ImportError:
-    # 如果依赖不存在，提供简单的替代
-    def get_db():
-        pass
-    
-    def get_current_user():
-        return {"id": 1, "username": "admin"}
-    
-    def require_admin():
-        return {"id": 1, "username": "admin", "is_admin": True}
+from database import get_db
+from auth import get_current_user_from_token
 
 from services.academic_year_promotion_service import AcademicYearPromotionService
+
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+security = HTTPBearer(auto_error=False)
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer(auto_error=False)),
+    db: Session = Depends(get_db)
+):
+    """获取当前用户（可选认证）"""
+    if credentials:
+        try:
+            return get_current_user_from_token(credentials, db)
+        except:
+            pass
+    return None
+
+def require_admin(
+    credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer()),
+    db: Session = Depends(get_db)
+):
+    """需要管理员权限"""
+    user = get_current_user_from_token(credentials, db)
+    if not user or user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="需要管理员权限")
+    return user
 
 router = APIRouter(prefix="/academic-year-promotion", tags=["学年升级管理"])
 
