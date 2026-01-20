@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>登记卡打印 - 国家学生体质健康标准测试数据管理与报送系统（北京市）</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=9;IE=EDGE">
+    <meta name="keywords" content="体质健康" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-store">
+    <META HTTP-EQUIV="Cache-Control" CONTENT="no-cache,no-store, must-revalidate">
+    <META HTTP-EQUIV="pragma" CONTENT="no-cache">
+    <META HTTP-EQUIV="expires" CONTENT="-1">
+    <!-- basic styles -->
+
+    <link href="/Public/assets/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="/Public/assets/css/indexpage.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/Public/assets/css/font-awesome.min.css" />
+
+    
+
+    <!-- page specific plugin styles -->
+
+    <!--<link rel="stylesheet" href="/Public/assets/css/prettify.css" />-->
+
+    <!-- fonts -->
+
+    <link rel="stylesheet" href="http://fonts.googleapis.com/css?family=Open+Sans:400,300" />
+
+    <!-- ace styles -->
+
+    <link rel="stylesheet" href="/Public/assets/css/ace.min.css" />
+    <link rel="stylesheet" href="/Public/assets/css/ace-rtl.min.css" />
+    <link rel="stylesheet" href="/Public/assets/css/ace-skins.min.css" />
+
+    <link rel="stylesheet" href="/Public/assets/css/select2.css" />
+    <!--<link rel="stylesheet" href="/Public/assets/css/fileinput.min.css" />-->
+    <link rel="stylesheet" type="text/css" href="/Public/assets/js/uploadify/uploadify.css">
+
+        <!-- inline styles related to this page -->
+
+    <!-- ace settings handler -->
+
+    <meta id="tJVUbxMSD1eX" content="WbWcX6oucjK5J7bXUaDiEZKI_1miIkrZoqkPj2m.LbT.XxrRcC_BqTUuoSqp0FXiKlcKvxIDeGPwpuBKhw0lga" r='m'><!--[if lt IE 9]><script r='m'>document.createElement("section")</script><![endif]--><script type="text/javascript" r='m'>$_ts=window['$_ts'];if(!$_ts)$_ts={};$_ts.nsd=19200;$_ts.cd="qxrErrAltAWqh1LmqalccrWqqaQkrc0qlaqxqGWkhAqsqqWrqa3zqqWmxnLcHqVacqAPqaqztGVsqkQUcpWqqa3krn0qlaqemaLRqqWlqaVzqkamWq9loAWcxnLklaqkqqWrhAqsqqWoqagzqqWkh1LlqaqacGAFlaqxqaWqhAqkrn0jrqW4h1LkqalztGEkrOqjvalCWAVmWO8IEZIvfCTWue0fOwOwo81NyGoGS6kn2wuOFsCa8MH1HMyjqqVmraAc7r9KUvg2t9DzwVzWQ9aTwJrv89TJU0wDyn00APQeUTPBhnEvts3SU7EBEOYQJCRx5CmksUSuJYkmpKYAKvg6Vegfi2y8JnGfB1Z6WYfFtcDB3YJwYV7apJ7u8v0uskRynvwsQUJCxOvlKkqNxnVLWty8U19vJOwbyYrnYoTSAovQK2YvAv3S8jfEA1QdUmZu7nlPtsaaKY_uEsE6A6xcFX0SVuaS1V2CuOYT12TlV9teiYz8J17bEMWnWkY3KPGf.swoInzA1usswYNIpTyvQQYyMVpJRP3ySmGat1Q2tktBJ2T3t1VCJ5YS1bf7pvTX4Kz.3VrWVKo3Fox0xuTIKtZBEPQNWkT8aPZPJ03NAu.bJD2ls2rQ8_3CJKmZ32xVCcl_U2g6tcDehuA0KmLLEFTE1kw1WvRz0Km.3orkJnCS3sfa1o3biQp3Wc9vx1Gua2g7xuwXV9OoVTLaFDfeRXfzRux1MDfE5VAPHTyQJc5eE1auKmLLEFauQ0xiW6S0SvmiUsTp1sk.WvwPs0qbiQp3Wc9vx1G_N2ywt1Q0YoknsspTVuZjsBmj1lroI9wLnVSrxueQUuiuE1ENWkmRU.WfJDAuJbxGubr7ImmnJCdLsuwtF0RCph0yKTgTtn3f7uwwKc92WDv3JCSeJ0ZZsJrEJDmVpYpGeCyoAPQeUTPBhnEvtsl6U7EBEOmLQYSlNuVuRkJN36s1MumLUC7e1Xgfi2y8JnGfB1ZTKmG.xOFzsmfdI6xBRWgTQ2wj12Wu4DpEAbA2H2OlWnavxn7ZJQx8hcQaH0wyNb2vwOxn3DKBpDfpwCLjYzwlEOe8UkABB1l7HsYFK15eJYxb10zXJjTA1VmrVVTA.upk3kWnp1D2Km7Tt1Vbh_LSUYGNxsxae9pWwuTGwbs3s9NYMsmuYMmDsKAvHYe3.nZPxn9uWY4chnEnJuVnJJmuMKECUVwC5Dfn3bRP1v.5EsN8UOQLEM0BJsT3KPGfjormVma5QThYFCxTHKJm8Z26WCTGAc3ySmGat1Q2tkc7U20Nxur5Y7wUM6RpFkpSulwEYKzfAbvy86lvHTSIW4WfEP9aJT287nlgAVTsJUM3sKeCA9RuJtyMJ02vKkTlBs2MUOV.xPDuJOm3Kc7biZY_wKNaWUx6emV6FmSaMKUwWVwXwcV5KWAuhcQvtuVujTywt1QdQb57VUpzVYyWQdy68KehYCzB6lNrxueQUuiuE1ENHseRU.WfisxwsOYruKwtsOJKAK6Jp6RsRC2V3.0yKTgTtn3f7upwKc92pUIi1KS61OyqJzQCiVxfYYmGTlSYpcQeUTPBhnEvtslCU7EBE9w0Mlx242mg3sxDQD4nRTRF3YRGRegfi2y8JnGfB1Z0WYfFtcow8YepWP9aVj7nsK7upYQ6evmb12TDxOvlKkqNxnVLWF28U19vA0em5lAgQurUwYBvssJd1UJpFBNGpnQdUmZu7nlPtsQ0KY_uEVpT1K2bVwyt1C3a1CYuumV0MYL5MKteiYz8J17bEMW_Wmf3tnRo_vRXskR0R6k2wDESKvTeFIQ6sCm9xsy3SkW7xnQ.WuUcUPavAkwt38L6puRds0SijmJNw6V5IlvpQPEdU2a0h40fhkaCK29BBVRNY6ZnsK6iQb9TJYwSYJm1FDxqKlVfNYfMJ192xP5XJmT3t1YcJBzLWoebpYpL.DT7JKeNVkIhVVS9xuTIKtZBEPQNH2287nmoVUS5ROsb8K2spurmYdfLY6mNWoYnBs2MUOV.xPDuWkR3Kc7b1eJx3sp9U0esy9l6MKrTsV_.RCwsRcV5KWAuhcQvtuQua2g7x0TIUDj7pVzKJUYqK7VuQVNtpvpBC9APHTyQJc5eE1aZWTNRh4ThRkpZFbxF5Vp.HDxksTkmAVyEWTxkEFY3KuVNx13BNOwwKc92socXK0YdAbmGAzyt39RoRbwJ_vquRcQeUTPBhnEvts30WQx8hcwWYlyQNTx3Wb2cJDvb1DRQMKRiQtwPEOe8UkABB1l7JkVCKY_uEV2bKP2fVwR_Q2YBYbefaDeIIVTbJlteiYz8J17bEMW4UYGNxVT0_lfgV0fu1Vdo1bJnJCTSWwp9RoAvHYe3.nZPxn90WY4chnxH3sYpw87CKUYOIVzTZkw6Fu3aRsI5EsN8UOQLEM0BJkR3KPGfTomWWYYCM9MgFl2PY2wMAJ3S81zTAc3ySmGat1Q2tkXXU20Nx0NoWzwAwDyHH6waeUwuRD0aMCU239QvHTSIW4WfEP90H2287nmJVkrbWssB82NItCTWwWz1AYJbJsmlBs2MUOV.xPDuJOJ3Kc7bsB34AsmzWOpx59Rzpmxhs6M81CxFwcV5KWAuhcQvtuQ_a2g7x0f6HVkgsOrxpCmxhwyaw2mFF9YlZ9EPHTyQJc5eE1a0JspRU.Wfs9SAA9yfN62RFTTDAsHKslfp3OrNA.0yKTgTtn3f7ulTKmG.x96spb2FQYfrpIf7RoYrUYmN4K2LVUA2H2OlWnavxn7CWQx8hcwhw2g056ph3Orw3DhLs02t3bY1QZrnEOe8UkABB1l7JkJFK15esUwPWkqus7TWVswHslRle9wyVoTbAnD2Km7Tt1Vbh_QCUYGNxVz2ynTWQ0ZTFYhVJkpVsVTbAXR2W0EvHYe3.nZPxn9aJT4chnxtFKgaVQYWW9y1w9Tu_uLaMbfrK04XEsN8UOQLEM0BJOp3KPGfu0q0wUSPMYBiWupAYuxxKQyoiYNHpP3ySmGat1Q2tkK.U20NxTwsQje4WlE61lfq4YxiAuJatbM.FlQvHTSIW4WfEP9SH2287nm1Abz.UsMQYVpBAmqeWXTDMsTrAmpnBs2MUOV.xPDuJOp3Kc7bVQY91vYH1sl_C2Ag10WTFCsQ8VSvpcV5KWAuhcQvtu3_a2g7xTwbF96WY1ydMumwVe00AOJ7JlTqSCEPHTyQJc5eE1auWmNRh4TAWoResYSqnTJTF0yTW08LUkfsJ9xkEFY3KuVNx13B.OmwKc92YuhnMkw9QvYYQz2XVlpGRUpY0TNERcQeUTPBhnEvts3aU7EBE23asKwi6kwoATYwVUo.A9NuVYyhYJgfi2y8JnGfB1ZSKmG.x2IpQYJKQDy.ABSHRCNJsvYxTOpOJoA2H2OlWnavxn7nJQx8hcwAVTT.ZbfupbeCHlMh3U2BAC2oYJrnEOe8UkABB1l7WsJFK15eYUqCMoY61XwXRCyiKDJoyKe_FDmVAnD2Km7Tt1Vbh_70UYGNxYJWuC9uYCzVV0u_WD0StuYqRBruV9EvHYe3.nZPxn9dJT4chnxwHlAZh8zmFKEn3UTR.lT7QsRlsDhXEsN8UOQLEM0Bikm3KPGfSCS_sUrHVVUYYvxVUVfjF5LnpbJXpP3ySmGat1Q2tkcvU20NxTeTF5zh36wxFmmyyOpz1lq0R0I7F0QvHTSIW4WfEP96K29BBYSlFopfVloTsVJWHsR6WJTusoYtAlWfNYfMJc92t6k_MCRC3oYnFBSbhnQNWkp8aPZPRkY1wooXwkpkMKpvWjw2pl2lYVq_4Pl_U2g6tcDehuWSKmLLEIT1JCfDWvyonbxAsbrjJVMVJC2vQ0qbiQp3Wc9vx1G0.Yywt1w2KTBnsYRvpTYv8j76WVNtYYJSCDmfxueQUuiuE1ENJkeRU.Wf32NPQ1LSNvxKplyJMojBK0WZYVTxA.0yKTgTtn3f7ul0KmG.xbkCMkRWHmynsHNHJ0rU3myNnumswVA2H2OlWnavxn7SJWx8hcwbwOpU6Om9w9xTWC5.R2wGIc2aM5NcEOe8UkABB1l7WsYFK15e3opKpOrqFeEzsVyoQCJnyT26YT3np1D2Km7Tt1Vbh_aSUYGNxKr0yKrfW2RO1u1LWCRxYKe.3HznU0EvHYe3.nZPxn9THm4chnxfIDTOVJxGRDepWkR.4CNLU0rtHl6XEsN8UOQLEM0BWOp3KPGf5sx3Q2Y9YO8SslAaQmYfwQSTKoeHRP3ySmGat1Q2tkKBU20NxCenwIytAbzzwYJS5YSislyxVOht3VQvHTSIW4WfEP9nJ2287nmNKOQuHoH0VKZZQTwDRBluKU0TQCTcBs2MUOV.xPDuiOY3Kc7bFieXwVJqMoJUe92I3kxAUb4bi2AuRcV5KWAuhcQvtuE0a2g7xCzbUDotWlxDWUxc3WwpKvRe30Sa.VEPHTyQJc5eE1aCW2NRh4TuFbz9pbNT49ruMYwP1uogVU9SpDNkEFY3KuVNx13BNOmwKc92woMRWVzAMoJEse2tAOEnWklS7KSJAPQeUTPBhnEvtsZCU7EBEvphsTy00CeNF6SWVvKBK2xNImYcsXgfi2y8JnGfB1ZuKmG.xvhXJ2eqRlzNKeSJV17nUYWCSvrfQCA2H2OlWnavxn7TWWx8hcw6wvw2.lGg3lePF2hSMD2hMYyMhQYcEOe8UkABB1l7WswFK15eQopJ1KNcM8yD30fksOau_2rnM0J8R1D2Km7Tt1Vbh_G0U128JnGfB1Z6HYfFtco.FUmBUYGe3zwPwbTLYlmJ0Tr.3VSqxOvlKkqNxnVLJjR8U19vQOmH0UNKJ2x21bIVJPypJ2R6sHp7Q1QdUmZu7nlPtsQaKY_uEUYzHDgCRJS0FbSdAbe6T62up0qTYl1eiYz8J17bEMW_imf3tnRTjK0uQ0L0V0vjRb0.M9NuAzxlJlf0xsy3SkW7xnQ.JsHcUPavQ07Z8B3TMDJj3kRQZKYtF99SWV.mQPEdU2a0h40fhkqaK29BBUYJMUe8wYjBQlTQYKzDFdm6pKTVsbVfNYfMJ192xP5NiT0NUO3LEMrXRCfStc3BjsNwKc92Q0.m32RDwUmTwiyjJYrw16J7uOY2wcQeUTPBhnEvtsZuU7EBEvTq1TJbjkpHJmR.w6IAY6w1A026szGfi2y8JnGfB1ZnJYfFtcovYb2FFKa0JIxfRkmbwOrsdYYNsDfCxOvlKkqNxnVLJtN8U19vICSHNv2NUUTjVUsN3vxUVvr0wz2631QdUmZu7nlPtsldKY_uEUL.FUeZQIxVVCStH6ATeUwNY9pmRCteiYz8J17bEMWnWYf3tnRy7UrnUDNVJYu71sR.ImWuhImCYbS0xsy3SkW7xnQ.Hk.cUPavICen8BmnYmS1ADRcCkmXJOmIFVtz3PEdU2a0h40fhka0K2257CTTFK9.UTPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhTz8x0Q.1drXR1NxFDJjZ1S7FbxXFPDuw6xa3mNRhdmCMD9NFUmBZneXQD2.K1dlWnS.QDzLhdmCMD9NFUmBZneXQD2.K1dlWnS.QDzLhdmCMD9NFUmBZneXQD2.K1dlWnS8UPYFhHw7MKqjFCz9eb0Bxn2uwvM_U20NF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tmOlEYgj3br58Xe6UCpTMPzP5CyNFTNfMKd_hDJjwCE.RIRBR1Nf3vrPebeHF02XFbFSRCZvtUJCwBN8U12.QbfB7CTTFK9.FvMuMT0NUOQLKWAfUPNP3oy_46wIRoYXtCh4Mb2.KbmzMdL73CN63Pz2ebe2tbmPQDhCM0e.1KyjR.mvMnQNQ6RC52ywtKznFD5uMUYNF1zjwBJBU128Jnf3Scm8tbxGIv.BwTe9wKg.3BzXFKzF3KTB5PSOFvwPtCUCMCVj3Kxa3BRBsCzxMbNb7KwBxn2uwvM_U20NF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tD6jMCaNF6xLM4JzwK2NtCNCZCewtYg6tmOlEYgjQbxbhiS6M6w93Dl7_vJ7FbpOxPd.QUYGKmLLM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FtmPBhCyaFK7LM8NBMc2.QbfB7CTTFK2FKY_YqPfXR6pswzxmFkyIslxU4Y76MuyNYUijJVfGwkS0MHwD1KesIseYeomLQ2rmsuOwsYYG3vxXQZwRwCE53ORBdYNHWCz13KnjiDSlJ9SZ8dwiWoJSAueU_brpHVTfWTBZJ9Z.RkVu3INf3PzBwke..kwNRTr5396pVUA.RkVu3INf3PzBwkeauVNrR0eDFbvzsCL.RkVu3INf3PzBwkeRul2vF2pT3bupJVa.M6AdR_z4wVJEJCelemNFH9waR0oiQ6w0JVSWYtpHwsmd3VyASCNhwlaZMDhUMlysVmrQA7zahbA6WDRbdKlXM63ZIUhS1CwAVkWTRWRJhbA6WDRbdKlXM63ZtbtzJDxGRCVjF8agwlesVbR402rlJDrIH0uJKVmKWupoJBLSQAVmraVuvaEnrpmBQoIBQkL0JsqeJF70ikWZHsq6.qWDRkQaRbMeqaW0WuVlcFgTWsQ0HulT.uWqksEnWsiXJO3erp8_R1jEkm1kxsN0xxv1oqIGrrWyTGqXvMP.GNnQqaVqqGWovnH0wwuYBzervjt1ZUK4DUKClV8cAADY5d_f4otT7ywHeGqHJkA0WjguisECWAAc.GWtJkESHkXvJkVnJaQlqyZkqqVlJaAcjqlaWvZ.RKhZhCmLwnz2QdAB3URLtCYTePePRDg.Rbh.hCx7FnzbMXZB3vZ6tCQBdDxPtKRLF1dZQ6qNRvp6hdSawP2fRvqB5Ce7tKmLRnd4MDJetKJ.w4JvMKEN3b2B7CRBQ12PIDFuRKS9tKmL3hJ2MoWN3Kzz7CYBF6l.3bu.hCwfRnzOFdqBRCSOtCJy7Cz7w12BwoiuF6pbtKyvMhJjMbWNMbNj7CNXwP2XwDtuFvJjtKT2QMJN3UJ9tCyu5bA7M6YGtDv7hCNCFb9LMdRfhD2j3cfXjCE7FDp6tD4CRnSLMDLLMBpThDfj3nfXZoV7FoV0tD4BJnSLwK3LMXebRn2LwCWBZvJatKf0M1da3KLNFbpZhdr9Rn2jFC3BZDe2tKNu3PdawKlNwKR6h5eG3UVNwCr276JvFc26MKcuQCS7tUwLFXS6hoY.3cfu4Cg7wUY0toHBwnSTwUJZh5eaRc2TIPfuybq7wDSftoh.8nS0RbfuWMJS3126Rb9B4KxntUwP3ndzRvWNwCLLQIxT3P26QCEB4Uwzw120Rb5uQDRetUp.h5STRn2CQDVB4opbtUR5wnd.3vENQKR5h5z98P2SMbEB_CNb3n2uF6ozRbyStUJaRMJ68olNQUwv76YuwP2Sw61uwUfftUr2wMJ0RKwTt6JXdPe6FoW.QCuyR1SnFbmPWMJ0Qo3NQDmfZPegRCG.IDd7h6fNwvZL8dxBhoTTFPf44DZ7IUZ.IPd2FvqmrAQqUhzQpqVrKcrPdAWlKPmfJAiMUcpFsAQmiyZrikVmrOVkvOEqrAVorqiIqa";if($_ts.lcd)$_ts.lcd();</script><script type="text/javascript" charset="utf-8" src="/e2lbYO6nUeo5/h34ibUyfNNRt.a27bebb.js" r='m'></script><script src="/Public/assets/js/ace-extra.min.js"></script>
+
+    <!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
+
+        <!-- basic scripts -->
+
+        <script src="/Public/assets/js/jquery.min.js"></script>
+    <script type="text/javascript">
+        window.jQuery || document.write("<script src='/Public/assets/js/jquery.min.js'>"+"<"+"/script>");
+    </script>
+        
+
+    <script type="text/javascript">
+        if("ontouchend" in document) document.write("<script src='/Public/assets/js/jquery.mobile.custom.min.js'>"+"<"+"/script>");
+    </script>
+    <script src="/Public/assets/js/bootstrap.min.js"></script>
+    <script src="/Public/assets/js/typeahead-bs2.min.js"></script>
+
+    <!-- page specific plugin scripts -->
+
+    <!--<script src="/Public/assets/js/prettify.js"></script>-->
+
+    <!-- ace scripts -->
+
+    <script src="/Public/assets/js/ace-elements.min.js"></script>
+    <script src="/Public/assets/js/ace.min.js"></script>
+<meta name="token" content="dca749f467ecbe8569d5be54eada07b2_dd2596d67fe992796d1dd87065aef4c9" /></head>
+
+
+	<!-- navber -->
+	<!-- 加载页面 // -->
+		<body>
+		<div class="navbar navbar-default" id="navbar">
+			<script type="text/javascript">
+				try{ace.settings.check('navbar' , 'fixed')}catch(e){}
+			</script>
+
+			<div class="navbar-container" id="navbar-container">
+				<div class="navbar-header pull-left">
+					<a href="/" class="navbar-brand">
+						<small>
+							国家学生体质健康标准测试数据管理与报送系统（北京市）						</small>
+					</a><!-- /.brand -->
+				</div><!-- /.navbar-header -->
+
+<!--				<div class="navbar-header pull-right" role="navigation">-->
+<div class="navbar-header pull-right" >
+   <span class="user-info">
+									<small>欢迎,</small>
+									北京市丰台区东高地第二小学								</span>
+<!--					<ul class="nav ace-nav">
+						 顶部菜单 
+						<li class="light-blue">
+							
+								<span class="user-info">
+									<small>欢迎,</small>
+									北京市丰台区东高地第二小学								</span>
+							
+						</li>
+					</ul> /.ace-nav -->
+				</div><!-- /.navbar-header -->
+			</div><!-- /.container -->
+		</div>
+            
+		<!-- 左侧菜单 -->
+
+		<div class="main-container" id="main-container">
+			<script type="text/javascript">
+				try{ace.settings.check('main-container' , 'fixed')}catch(e){}
+			</script>
+
+			<div class="main-container-inner">
+				<a class="menu-toggler" id="menu-toggler" href="#">
+					<span class="menu-text"></span>
+				</a>
+				
+				<div class="sidebar" id="sidebar">
+					<script type="text/javascript">
+						try{ace.settings.check('sidebar' , 'fixed')}catch(e){}
+					</script>
+
+					<ul class="nav nav-list">
+					<li 						>
+							<a href="/index.php/Home/Index/index.html">
+								<!--<i class="icon-text-width"></i>-->
+								<span class="menu-text"> 首页 </span>
+															</a>
+
+													</li><li 						>
+							<a href="#" class="dropdown-toggle">
+								<!--<i class="icon-text-width"></i>-->
+								<span class="menu-text"> 学生基础数据 </span>
+								<b class="arrow icon-angle-down"></b>							</a>
+
+							<ul class="submenu">
+							<li >
+									<a href="/index.php/Home/Show/stuInfo.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)查看学生基础数据									</a>
+								</li>							</ul>						</li><li 						class="active open">
+							<a href="#" class="dropdown-toggle">
+								<!--<i class="icon-text-width"></i>-->
+								<span class="menu-text"> 体质数据上报 </span>
+								<b class="arrow icon-angle-down"></b>							</a>
+
+							<ul class="submenu">
+							<li >
+									<a href="/index.php/Home/Down/template.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)下载数据模板									</a>
+								</li><li >
+									<a href="/index.php/Home/Up/index.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)上传体质信息(有全国学籍号)									</a>
+								</li><li >
+									<a href="/index.php/Home/Up/phydata2.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)上传体质信息(无全国学籍号)									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/phyUpStatus.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)查看学生体质上传情况									</a>
+								</li><li >
+									<a href="/index.php/Home/Down/receipt.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)下载学生体质成绩回执单									</a>
+								</li><li >
+									<a href="/index.php/Home/Up/phydataSubmit.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)学生体质数据上报									</a>
+								</li><li class="active">
+									<a href="/index.php/Home/Show/printRegister.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)登记卡打印									</a>
+								</li><li >
+									<a href="/index.php/Home/Down/manage.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)测试环境信息管理									</a>
+								</li><li >
+									<a href="/index.php/Home/Down/cshedu.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										兼容教育部体测模版数据导出									</a>
+								</li>							</ul>						</li><li 						>
+							<a href="#" class="dropdown-toggle">
+								<!--<i class="icon-text-width"></i>-->
+								<span class="menu-text"> 数据查询 </span>
+								<b class="arrow icon-angle-down"></b>							</a>
+
+							<ul class="submenu">
+							<li >
+									<a href="/index.php/Home/Show/upNum.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)查看受检/未检/免体人数									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/phydata.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)查看学生体质成绩									</a>
+								</li><li >
+									<a href="/index.php/Home/Export/schoolUpStatus.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)导出学校上传情况									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/phydataRanking.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)测试总成绩排名									</a>
+								</li>							</ul>						</li><li 						>
+							<a href="#" class="dropdown-toggle">
+								<!--<i class="icon-text-width"></i>-->
+								<span class="menu-text"> 历史数据修改管理 </span>
+								<b class="arrow icon-angle-down"></b>							</a>
+
+							<ul class="submenu">
+							<li >
+									<a href="/index.php/Home/Show/historyStudent.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										补录学生历史学籍									</a>
+								</li><li >
+									<a href="/index.php/Home/Up/historyPhyData.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										历史数据修改（模板下载）									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/historyUpStatus.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										查看历史修改数据									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/historyPhyData.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										历史数据查询									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/showhis.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										回执单历史修改查询									</a>
+								</li>							</ul>						</li><li 						>
+							<a href="#" class="dropdown-toggle">
+								<!--<i class="icon-text-width"></i>-->
+								<span class="menu-text"> 数据统计分析 </span>
+								<b class="arrow icon-angle-down"></b>							</a>
+
+							<ul class="submenu">
+							<li >
+									<a href="/index.php/Home/Show/weightStat.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)学生身高标准体重统计表									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/stat.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)总体成绩统计表									</a>
+								</li><li >
+									<a href="/index.php/Home/Show/zonghe.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										(中小学)综合数据查询									</a>
+								</li>							</ul>						</li><li 						>
+							<a href="#" class="dropdown-toggle">
+								<!--<i class="icon-text-width"></i>-->
+								<span class="menu-text"> 系统管理 </span>
+								<b class="arrow icon-angle-down"></b>							</a>
+
+							<ul class="submenu">
+							<li >
+									<a href="/index.php/Home/Manage/editPwd.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										修改密码									</a>
+								</li><li >
+									<a href="/index.php/Home/Index/logout.html">
+										<!--<i class="icon-double-angle-right"></i>-->
+										退出系统									</a>
+								</li>							</ul>						</li>					</ul><!-- /.nav-list -->
+
+					<div class="sidebar-collapse" id="sidebar-collapse">
+						<i class="icon-double-angle-left" data-icon1="icon-double-angle-left" data-icon2="icon-double-angle-right"></i>
+					</div>
+
+					<script type="text/javascript">
+						try{ace.settings.check('sidebar' , 'collapsed')}catch(e){}
+					</script>
+				</div>
+
+
+				<!--页面开始-->
+				<div class="main-content">
+					<div class="breadcrumbs" id="breadcrumbs">
+						<script type="text/javascript">
+							try{ace.settings.check('breadcrumbs' , 'fixed')}catch(e){}
+						</script>
+
+						<ul class="breadcrumb">
+							<li>
+								<i class="icon-home home-icon"></i>
+								<a href="/index.php/Home/Index/index.html">首页</a>
+							</li>
+							<li class="active">登记卡打印</li>
+						</ul><!-- .breadcrumb -->
+					</div>
+
+					<div class="page-content">
+						<div class="page-header">
+						</div><!-- /.page-header -->
+							<div class="row">
+								<div class="col-xs-12">
+									<div class="col-sm-12">
+										<div class="widget-box">
+											<div class="widget-header widget-header-flat">
+											<h4>打印说明</h4>
+											</div>					
+											<div class="widget-body">
+												<div class="widget-main">
+													<p>打印说明：为保证您的打印格式标准，建议使用指定浏览器进行浏览打印。在线打印推荐浏览器：IE8、9、11。<!--如格式显示异常，请通过“登记卡下载”下载登记卡至本地进行打印。</p>
+
+													<p>注：请不要使用迅雷等下载工具。</p>
+													-->
+													<p>打印前请点击浏览器工具栏的打印机图标：</p>
+
+													<p>1.选择“页面设置”</p>
+
+													<p>2.页眉、页脚下拉框选择“-空-”并保存设置。</p>
+                                                                                                        
+                                                                                                        <p>3.页边距设为空。</p>
+
+													<p>如需使用页面“另存网页”功能，需对浏览器安全进行设置：</p>
+
+													<p>1.选择浏览器“工具”</p>
+
+													<p>2.点击“Internet选项”</p>
+
+													<p>3.选择“安全”</p>
+
+													<p>4.点击“自定义级别”</p>
+
+													<p>5.将“对标记为可安全执行脚本的ActiveX控件执行脚本”及“对未标记为可安全执行脚本的ActiveX控件初始化并执行脚本（不安全）”设置为“启用”，点击“确定”进行保存设置。</p>
+												</div>
+											</div>
+										</div>
+
+										<hr />
+																				<div class="row">
+
+											<form action="" method="post" id="showForm">
+												<input value="showList" type="hidden" id="ac" name="ac"/>
+												<select name="town_id" id="town_id"  class="select2 width-15"><option value='110106' selected>丰台区</option></select>
+												<select name="school_code" id="school_code"  class="select2 width-25"><option value='01060222' selected>北京市丰台区东高地第二小学</option></select>
+												<select name="school_grade" id="school_grade"  class="select2 width-10"><option value="0">--年级--</option><option value='11' >一年级</option><option value='12' >二年级</option><option value='13' >三年级</option><option value='14' >四年级</option><option value='15' >五年级</option><option value='16' >六年级</option></select>
+												<select name="class_num" id="class_num"  class="select2 width-15"><option value="0">--班级--</option></select>
+												&nbsp;&nbsp;&nbsp;
+												<input type="button" class="btn btn-small btn-white" value="查看" onclick='cx()'/>&nbsp;
+												<input type="button" class="btn btn-small  btn-white" onclick="checkform()" value="打印" />&nbsp;&nbsp;&nbsp;
+												<span id="chooseBtn">
+												<input type="checkbox" name="chooseBtn" value="on">是否计算毕业成绩
+												</span>
+											<input type="hidden" name="token" value="dca749f467ecbe8569d5be54eada07b2_dd2596d67fe992796d1dd87065aef4c9" /></form>
+
+											<hr />
+
+											<div class="table-responsive">
+													<table id="sample-table-1" class="table table-striped table-bordered table-hover">
+														<thead>
+															<tr>
+																<th>教育ID号</th>
+																<th>姓名</th>
+																<th class="hidden-480">学校名称</th>
+																<th class="hidden-480">年级</th>
+																<th class="hidden-480">班级</th>
+																<th class="hidden-480">性别</th>
+																<th class="hidden-480">全国学籍号</th>
+																<th class="hidden-480">学年总分</th>
+																<th class="hidden-480">评价</th>
+																<th>操作</th>
+															</tr>
+														</thead>
+
+														<tbody>
+																										
+														</tbody>
+													</table>
+											</div><!-- /.table-responsive -->
+										</div>
+									</div>
+								</div>
+							</div>
+							<div class="row">
+								<div class="col-xs-12">
+									<div class="row">
+										<div class="col-sm-12">
+
+										</div>
+									</div>
+									<div class="row">
+										<div class="col-sm-12">
+
+										</div><!-- /span -->
+										<!--page-->
+																				<!--/page-->
+									</div><!-- /row -->
+								</div>
+							</div>
+					</div><!-- /.page-content -->
+				</div><!-- /.main-content -->
+			</div><!-- /.main-container-inner -->
+
+			<a href="#" id="btn-scroll-up" class="btn-scroll-up btn btn-sm btn-inverse">
+				<i class="icon-double-angle-up icon-only bigger-110"></i>
+			</a>
+		</div><!-- /.main-container -->
+
+		<!-- inline scripts related to this page -->
+		<script src="/Public/assets/js/select2.min.js"></script>
+		<script src='/Public/assets/js/jquery.form.js'></script>
+		<script src='/Public/assets/js/is_chzh.js'></script>
+		<script type="text/javascript">
+			jQuery(function($) {
+				$(".select2").select2();
+				$('#chooseBtn').hide();				
+				//学校下拉框
+				$('#town_id').change(function(){
+					ajaxSelectSchool('school','school_code');
+				});
+				//年级下拉框
+				$('#school_code').change(function(){
+					ajaxSelectSchool('grade','school_grade');
+				});
+				//班级下拉框
+				$('#school_grade').change(function(){
+					ajaxSelectSchool('class','class_num');
+
+					$.post("/index.php/Home/Show/ifwu.html",{school_year : school_year, town_id : town_id, school_code : school_code, school_grade: school_grade},function(result){
+						if(result.errno == 0){
+
+							if(result.optionstr==2){
+								if($('#school_grade').val() == 21 || $('#school_grade').val() == 24 || $('#school_grade').val() == 33){
+									$('#chooseBtn').show();
+								}else{$('#chooseBtn').hide();}
+							}else{
+								if($('#school_grade').val() == 16 || $('#school_grade').val() == 23 || $('#school_grade').val() == 33){
+									$('#chooseBtn').show();
+								}else{$('#chooseBtn').hide();}
+							}
+						}
+					},'json');
+
+				});
+			});
+			function checkform(){
+				var school_grade = $('#school_grade').val();
+				var class_num = $('#class_num').val();
+
+				if(school_grade == 0 || class_num == 0){
+					alert('请选择要打印的班级');
+					return false;
+				}
+				$("#showForm").attr("target","_blank");
+				$('#ac').val('printList');
+				$('#showForm').submit();
+			}
+                        function cx(){
+                                $("#showForm").attr("target","_self");
+				$('#ac').val('showList');
+				$('#showForm').submit();
+			}
+		</script>
+
+</body>
+</html>
+<script type='text/javascript' src='https://webchat.7moor.com/javascripts/7moorInit.js?accessId=4c009bb0-b58b-11e8-ad04-a7764aee503c&autoShow=true&language=ZHCN' async='async'></script>
+<script>
+    var _hmt = _hmt || [];
+    (function() {
+        var hm = document.createElement("script");
+        hm.src = "https://hm.baidu.com/hm.js?cc16ffaed70b8b21f9d7b9be7740ce25";
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(hm, s);
+    })();
+</script>

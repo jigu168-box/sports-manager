@@ -1,0 +1,613 @@
+/**
+ * 国家学生体质健康标准 - 成绩登记卡打印样式
+ * 统一表格结构样式
+ */
+
+/* 打印预览容器 */
+.print-preview {
+    background: #f5f5f5;
+    padding: 20px;
+    border-radius: 8px;
+    overflow: auto;
+    max-height: 70vh;
+}
+
+/* 登记卡容器 - 默认竖版 */
+.score-card-print {
+    background: white;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 12mm 15mm;
+    box-sizing: border-box;
+    font-family: "SimSun", "宋体", serif;
+    font-size: 10pt;
+    color: #000;
+}
+
+/* 横版视图 - 初中/高中/大学使用 */
+.score-card-print.landscape {
+    width: 297mm;
+    min-height: 210mm;
+    padding: 10mm 12mm;
+    font-size: 8pt;
+}
+
+.score-card-container {
+    width: 100%;
+}
+
+/* 头部 */
+.card-header {
+    text-align: center;
+    margin-bottom: 8px;
+    position: relative;
+}
+
+.attachment-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 10pt;
+}
+
+.card-title {
+    font-size: 14pt;
+    font-weight: bold;
+    margin: 0;
+    padding: 0;
+}
+
+/* 学校信息 - 靠右显示带下划线 */
+.school-info-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    margin-bottom: 6px;
+    padding-right: 0;
+}
+
+.school-label {
+    font-size: 10pt;
+    margin-right: 4px;
+}
+
+.school-underline {
+    display: inline-block;
+    min-width: 150px;
+    border-bottom: 1px solid #000;
+    padding-bottom: 2px;
+    font-size: 10pt;
+    text-align: center;
+}
+
+/* 学生信息行 - flex布局实现独立列宽 */
+.flex-cell {
+    padding: 0 !important;
+}
+
+.info-flex-row {
+    display: flex;
+    width: 100%;
+}
+
+.info-flex-row .info-label-narrow {
+    flex: 0 0 10%;
+    border-right: 1px solid #000;
+    padding: 4px 6px;
+    text-align: center;
+    font-size: 9pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    box-sizing: border-box;
+}
+
+.info-flex-row .info-value-wide {
+    flex: 0 0 23.33%;
+    border-right: 1px solid #000;
+    padding: 4px 6px;
+    text-align: center;
+    font-size: 9pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    box-sizing: border-box;
+}
+
+.info-flex-row .info-value-wide:last-child {
+    border-right: none;
+}
+
+/* 成绩表格 */
+.score-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+    table-layout: fixed;
+}
+
+.score-table td {
+    border: 1px solid #000;
+    padding: 3px 5px;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 9pt;
+}
+
+/* 表头样式 */
+.score-table .section-header {
+    background: #f0f0f0;
+    font-weight: bold;
+}
+
+.score-table .year-header {
+    background: #f0f0f0;
+    font-weight: bold;
+}
+
+.score-table .sub-header {
+    background: #f8f8f8;
+    font-weight: normal;
+    font-size: 9pt;
+}
+
+/* 加分指标区域 - flex布局实现等宽 */
+.bonus-header-cell {
+    background: #f0f0f0;
+    padding: 0 !important;
+    height: 28px;
+}
+
+.bonus-data-cell {
+    padding: 0 !important;
+    height: 28px;
+}
+
+.bonus-flex {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+/* 使用伪元素画中间分隔线（贯穿上下边框） */
+.bonus-flex::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: #000;
+    margin-top: -4px;
+    margin-bottom: -4px;
+}
+
+.bonus-item {
+    flex: 1;
+    text-align: center;
+    padding: 3px 5px;
+    font-size: 9pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.score-table .header-row td {
+    background: #f0f0f0;
+}
+
+/* 测试项目单元格 */
+.score-table .item-cell {
+    text-align: center;
+    padding: 2px 5px;
+    font-size: 9pt;
+    line-height: 1.2;
+}
+
+.score-table .unit-text {
+    font-size: 8pt;
+    color: #333;
+}
+
+/* 成绩单元格 */
+.score-table .score-cell {
+    height: 22px;
+}
+
+/* 标准分/加分行 */
+.score-table .section-label {
+    background: #f0f0f0;
+    font-weight: bold;
+    text-align: center;
+}
+
+.score-table .highlight-row td {
+    background: #f0f0f0;
+}
+
+/* 汇总行 */
+.score-table .summary-label {
+    background: transparent;
+    font-weight: normal;
+    text-align: center;
+}
+
+.score-table .summary-value {
+    text-align: center;
+    height: 24px;
+}
+
+/* 学生信息行 */
+.unified-table .info-label {
+    width: 10%;
+    background: transparent;
+    font-weight: normal;
+    text-align: center;
+}
+
+.unified-table .info-value {
+    text-align: center;
+    font-weight: normal;
+}
+
+/* 表头样式 */
+.unified-table .section-header {
+    background: #f0f0f0;
+    font-weight: bold;
+    width: 18%;
+}
+
+.unified-table .year-header {
+    background: #f0f0f0;
+    font-weight: bold;
+}
+
+.unified-table .sub-header {
+    background: #f8f8f8;
+    font-weight: normal;
+    font-size: 9pt;
+}
+
+.unified-table .header-row td {
+    background: #f0f0f0;
+}
+
+/* 测试项目单元格 */
+.unified-table .item-cell {
+    text-align: left;
+    padding: 2px 5px;
+    font-size: 9pt;
+    line-height: 1.2;
+    width: 18%;
+}
+
+.unified-table .unit-text {
+    font-size: 8pt;
+    color: #333;
+}
+
+/* 成绩单元格 */
+.unified-table .score-cell {
+    height: 20px;
+    min-width: 30px;
+}
+
+/* 标准分/加分行 */
+.unified-table .section-label {
+    background: #f0f0f0;
+    font-weight: bold;
+    text-align: center;
+}
+
+.unified-table .highlight-row td {
+    background: #f0f0f0;
+}
+
+/* 汇总行 */
+.unified-table .summary-label {
+    background: transparent;
+    font-weight: normal;
+    text-align: center;
+    width: 18%;
+}
+
+.unified-table .summary-value {
+    text-align: center;
+    height: 24px;
+}
+
+/* 5-6年级宽表格 */
+.unified-table.wide {
+    font-size: 8pt;
+}
+
+.unified-table.wide td {
+    padding: 2px 3px;
+    font-size: 8pt;
+}
+
+.unified-table.wide .item-cell {
+    width: 15%;
+    font-size: 8pt;
+}
+
+.unified-table.wide .section-header {
+    width: 15%;
+}
+
+.unified-table.wide .score-cell {
+    min-width: 25px;
+}
+
+/* 底部 */
+.card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    margin-top: 5px;
+}
+
+.stamp-area {
+    font-size: 10pt;
+}
+
+.date-area {
+    font-size: 10pt;
+    text-align: right;
+}
+
+/* 打印样式 */
+@media print {
+
+    body {
+        margin: 0;
+        padding: 0;
+    }
+
+    .score-card-print {
+        width: 100%;
+        min-height: auto;
+        padding: 5mm;
+        box-shadow: none;
+        margin: 0;
+    }
+
+    .print-preview {
+        background: none;
+        padding: 0;
+    }
+
+    /* 隐藏非打印元素 */
+    .ant-card-head,
+    .ant-row,
+    .ant-divider {
+        display: none !important;
+    }
+}
+
+/* 横向打印 */
+@media print {
+    .print-landscape {
+        /* 横向打印使用浏览器设置，这里调整内容适应横向 */
+    }
+
+    .print-landscape .score-card-print {
+        width: 100%;
+        padding: 3mm;
+    }
+}
+
+/* 打印容器基础样式 */
+.print-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.print-card-wrapper {
+    page-break-after: always;
+}
+
+.print-card-wrapper:last-child {
+    page-break-after: auto;
+}
+
+/* PDF导出时的样式 */
+.pdf-export-container {
+    background: white !important;
+    padding: 0 !important;
+}
+
+.pdf-export-container .score-card-print {
+    margin: 0;
+    box-shadow: none;
+}
+
+/* 1张/页布局（默认） */
+.layout-1up .print-container {
+    flex-direction: column;
+}
+
+.layout-1up .score-card-print {
+    width: 210mm;
+    min-height: 297mm;
+}
+
+/* 一纸两卡布局 - 上下排版 */
+.layout-2up .print-container,
+.print-body.layout-2up {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.layout-2up .print-card-wrapper,
+.print-body.layout-2up .print-card-wrapper {
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+
+.layout-2up .score-card-print,
+.print-body.layout-2up .score-card-print {
+    width: 100%;
+    min-height: auto;
+    max-height: 48vh;
+    padding: 3mm 8mm;
+    font-size: 7pt;
+    transform: scale(0.95);
+    transform-origin: top center;
+    overflow: hidden;
+}
+
+.layout-2up .score-card-print .card-title,
+.print-body.layout-2up .score-card-print .card-title {
+    font-size: 10pt;
+    margin-bottom: 4px;
+}
+
+.layout-2up .score-card-print .score-table td,
+.print-body.layout-2up .score-card-print .score-table td {
+    padding: 1px 3px;
+    font-size: 7pt;
+}
+
+.layout-2up .score-card-print .card-footer,
+.print-body.layout-2up .score-card-print .card-footer {
+    padding-top: 2px;
+    margin-top: 2px;
+}
+
+/* 一纸四卡布局 */
+.layout-4up .print-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 3mm;
+}
+
+.layout-4up .score-card-print {
+    width: 100%;
+    min-height: auto;
+    padding: 3mm;
+    font-size: 6pt;
+    transform: scale(0.7);
+    transform-origin: top left;
+}
+
+.layout-4up .score-card-print .card-title {
+    font-size: 9pt;
+}
+
+/* 页码 */
+.page-number {
+    position: absolute;
+    bottom: 8mm;
+    width: 100%;
+    text-align: center;
+    font-size: 9pt;
+}
+
+/* ======================== */
+/* 附表7：免测申请表样式 */
+/* ======================== */
+.exemption-table .info-label {
+    background: #f5f5f5;
+    text-align: center;
+    font-weight: normal;
+    padding: 8px 4px;
+    vertical-align: middle;
+}
+
+.exemption-table .info-value {
+    text-align: center;
+    padding: 8px 4px;
+    vertical-align: middle;
+}
+
+.exemption-table .reason-label {
+    background: #f5f5f5;
+    text-align: center;
+    vertical-align: top;
+    padding: 12px 4px;
+    font-weight: normal;
+    writing-mode: vertical-lr;
+    text-orientation: upright;
+    letter-spacing: 2px;
+}
+
+.exemption-table .reason-content {
+    padding: 15px;
+    vertical-align: top;
+    height: 180px;
+    position: relative;
+}
+
+.exemption-table .reason-area {
+    min-height: 100px;
+}
+
+.exemption-table .applicant-row,
+.exemption-table .stamp-row {
+    text-align: right;
+    margin-top: 10px;
+    padding-right: 40px;
+}
+
+.exemption-table .date-row {
+    text-align: right;
+    padding-right: 40px;
+}
+
+.exemption-table .signature-cell {
+    padding: 15px;
+    height: 80px;
+    vertical-align: top;
+}
+
+.exemption-table .signature-label {
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.exemption-table .signature-area {
+    min-height: 40px;
+}
+
+.exemption-table .opinion-label {
+    background: #f5f5f5;
+    text-align: center;
+    vertical-align: top;
+    padding: 12px 4px;
+    font-weight: normal;
+    writing-mode: vertical-lr;
+    text-orientation: upright;
+    letter-spacing: 2px;
+}
+
+.exemption-table .opinion-content {
+    padding: 15px;
+    vertical-align: top;
+    height: 200px;
+    position: relative;
+}
+
+.exemption-table .opinion-area {
+    min-height: 120px;
+}
+
+.exemption-note {
+    margin-top: 15px;
+    font-size: 9pt;
+    color: #333;
+}
+
+/* 免测申请表专用样式 */
+.exemption-table td {
+    font-size: 14pt !important;
+    font-weight: bold;
+}

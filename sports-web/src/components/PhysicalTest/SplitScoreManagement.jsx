@@ -7,6 +7,8 @@ import { fetchStudents, fetchClasses } from '../../store/dataSlice'
 import { getTestItemsForGrade } from '../../utils/gradeStageMapping'
 // 注意：前端不再重新计算分数，直接使用后端返回的 item_scores
 import { academicService } from '../../services/academic'
+import { useAcademicYear } from '../../contexts'
+import AcademicYearSelector from '../common/AcademicYearSelector'
 import PhysicalTestImportExport from './PhysicalTestImportExport'
 import * as XLSX from 'xlsx'
 import dayjs from 'dayjs'
@@ -21,6 +23,9 @@ const SplitScoreManagement = () => {
   const [editingId, setEditingId] = useState(null)
   const [searchForm] = Form.useForm()
 
+  // 使用全局学年Context
+  const { currentYear, systemYear, setTemporaryYear, isUsingTempYear } = useAcademicYear()
+
   // 服务端分页参数
   const [pagination, setPagination] = useState({ current: 1, pageSize: 20, total: 0 })
   const [filters, setFilters] = useState({ grade: '', class_code: '', search: '', untestedOnly: false })
@@ -30,6 +35,9 @@ const SplitScoreManagement = () => {
   const [leftWidth, setLeftWidth] = useState(35)
   const [isDragging, setIsDragging] = useState(false)
   const containerRef = useRef(null)
+
+  // 请求追踪 - 用于防止旧请求覆盖新请求的结果
+  const requestIdRef = useRef(0)
 
   // 年级班级树状态
   const [expandedKeys, setExpandedKeys] = useState([])
@@ -48,8 +56,12 @@ const SplitScoreManagement = () => {
   const { testRecords } = useSelector(state => state.physicalTest)
   const { students, classes, schoolInfo = {} } = useSelector(state => state.data)
 
+
   // 加载学生数据 - 服务端分页
   const loadStudents = useCallback((params = {}) => {
+    // 支持显式传递 academic_year，避免闭包问题
+    const yearToUse = 'academic_year' in params ? params.academic_year : currentYear
+
     const queryParams = {
       page: params.page || pagination.current,
       page_size: params.pageSize || pagination.pageSize,
@@ -74,6 +86,10 @@ const SplitScoreManagement = () => {
     if (untested) {
       queryParams.physical_test_status = 'untested'
     }
+    // 添加学年筛选
+    if (yearToUse) {
+      queryParams.academic_year = yearToUse
+    }
 
     dispatch(fetchStudents(queryParams))
       .unwrap()
@@ -87,7 +103,7 @@ const SplitScoreManagement = () => {
       .catch((error) => {
         message.error('加载学生数据失败: ' + error)
       })
-  }, [dispatch, pagination.current, pagination.pageSize, filters])
+  }, [dispatch, pagination.current, pagination.pageSize, filters, currentYear])
 
   // 加载体测统计数据 - 从后端API获取
   const loadTestStatistics = useCallback(async (gradeFilter = '', classCodeFilter = '') => {
@@ -95,6 +111,7 @@ const SplitScoreManagement = () => {
       const params = new URLSearchParams()
       if (gradeFilter) params.append('grade', gradeFilter)
       if (classCodeFilter) params.append('class_code', classCodeFilter)
+      if (currentYear) params.append('academic_year', currentYear)
 
       const response = await fetch(`/api/sports/tests/statistics/overview?${params.toString()}`, {
         headers: {
@@ -112,29 +129,28 @@ const SplitScoreManagement = () => {
     } catch (error) {
       console.error('加载体测统计失败:', error)
     }
-  }, [])
+  }, [currentYear])
 
   // 加载体测记录 - 加载所有记录（分页加载）
   const loadTestRecords = useCallback(async () => {
     try {
-      console.log('开始加载体测记录...')
+      // 构建查询参数（包含学年筛选）
+      const yearParam = currentYear ? `&academic_year=${currentYear}` : ''
 
       // 首先获取第一页，了解总数
-      const firstPageResult = await dispatch(fetchTestRecords({ page: 1, page_size: 100 })).unwrap()
-      console.log('第一页加载完成:', firstPageResult.total, '条记录')
+      const firstPageResult = await dispatch(fetchTestRecords({ page: 1, page_size: 100, academic_year: currentYear })).unwrap()
 
       let allRecords = [...(firstPageResult.items || [])]
 
       // 如果总数超过100，继续加载剩余页
       if (firstPageResult.total > 100) {
         const totalPages = Math.ceil(firstPageResult.total / 100)
-        console.log('需要加载', totalPages, '页')
 
         // 并行加载剩余页
         const promises = []
         for (let page = 2; page <= totalPages; page++) {
           promises.push(
-            fetch(`/api/sports/tests?page=${page}&page_size=100`, {
+            fetch(`/api/sports/tests?page=${page}&page_size=100${yearParam}`, {
               headers: {
                 'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
                 'Content-Type': 'application/json'
@@ -150,9 +166,8 @@ const SplitScoreManagement = () => {
         }
 
         const results = await Promise.all(promises)
-        results.forEach((result, index) => {
+        results.forEach((result) => {
           if (result.items) {
-            console.log('第', index + 2, '页加载了', result.items.length, '条记录')
             allRecords.push(...result.items)
           }
         })
@@ -160,11 +175,10 @@ const SplitScoreManagement = () => {
 
       // 更新Redux store中的记录
       dispatch(setTestRecords(allRecords))
-      console.log('✅ 体测记录加载完成，总数:', allRecords.length)
     } catch (error) {
       console.error('❌ 加载体测记录失败:', error)
     }
-  }, [dispatch])
+  }, [dispatch, currentYear])
 
   // 加载班级列表（用于筛选下拉框）
   useEffect(() => {
@@ -175,14 +189,34 @@ const SplitScoreManagement = () => {
       return
     }
 
-    dispatch(fetchClasses({ page_size: 100 }))
-    loadStudents({ page: 1 })
+    // 增加请求ID，用于追踪最新请求
+    requestIdRef.current += 1
+    const thisRequestId = requestIdRef.current
+    console.log(`[学年切换] 开始加载 ${currentYear}, 请求ID: ${thisRequestId}`)
+
+    // 学年变化时，重置筛选条件和选中状态
+    setFilters({ grade: '', class_code: '', search: '', untestedOnly: false })
+    setSelectedStudent(null)
+    setSelectedClassKey(null)
+    setExpandedKeys([])
+    // 清空年级和班级学生数统计，避免学年切换时数据不匹配
+    setGradeStudentCounts({})
+    setClassStudentCounts({})
+
+    dispatch(fetchClasses({ page_size: 100, academic_year: currentYear }))
+    loadStudents({ page: 1, grade: '', class_code: '', search: '', untestedOnly: false, academic_year: currentYear })
     loadTestRecords()
     loadTestStatistics() // 加载全局统计
 
     // 加载学生统计信息（获取年级和班级人数）
-    academicService.students.getStatistics()
+    academicService.students.getStatistics({ academic_year: currentYear })
       .then(response => {
+        // 检查这是否仍然是最新的请求
+        if (thisRequestId !== requestIdRef.current) {
+          console.log(`[学年切换] 忽略过期响应, 请求ID: ${thisRequestId}, 当前: ${requestIdRef.current}`)
+          return
+        }
+
         if (response.success && response.data) {
           // 年级统计
           if (response.data.gradeStats) {
@@ -206,7 +240,8 @@ const SplitScoreManagement = () => {
       .catch(error => {
         console.error('加载统计数据失败:', error)
       })
-  }, [dispatch])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentYear]) // 当学年变化时重新加载
 
   // 注意：评分标准现在由后端计算并存储在 item_scores 字段中
   // 前端不再需要加载评分标准或重新计算分数
@@ -228,9 +263,7 @@ const SplitScoreManagement = () => {
 
   // 同步学生数据和体测记录
   const synchronizedData = useMemo(() => {
-    console.log('=== 同步学生和体测数据 ===')
-    console.log('体测记录数量:', testRecords.items?.length || 0)
-    console.log('学生数量:', students.items?.length || 0)
+    // 使用 student_id 作为主键进行匹配
 
     // 使用 student_id 作为主键进行匹配
     const testRecordsMap = new Map()
@@ -254,15 +287,12 @@ const SplitScoreManagement = () => {
           if (record.sit_up !== null && record.sit_up !== undefined) testItems.sitUps = record.sit_up
           if (record.run_50m_8x !== null && record.run_50m_8x !== undefined) testItems.run50m8x = record.run_50m_8x
 
-          console.log('添加体测记录到Map:', studentId, '测试项目:', testItems)
           testRecordsMap.set(studentId, {
             ...record,
             testItems: testItems
           })
         }
       })
-
-    console.log('体测记录Map大小:', testRecordsMap.size)
 
     const result = (students.items || []).map(student => {
       const educationId = student.education_id || student.educationId || student.student_no
@@ -290,16 +320,14 @@ const SplitScoreManagement = () => {
       }
 
       if (existingRecord) {
-        console.log('✓ 找到体测记录:', studentName, student.id, '成绩项数:', Object.keys(existingRecord.testItems).length)
-
         return {
           ...baseFields,
           testDate: existingRecord.test_date || '',
           testItems: existingRecord.testItems,
           itemScores: existingRecord.item_scores || {},  // 后端计算的各项得分
-          totalScore: existingRecord.total_score || 0,
+          totalScore: (existingRecord.total_score || 0) - (existingRecord.bonus_score || 0),  // 标准分 = 学年总分 - 加分
           bonusScore: existingRecord.bonus_score || 0,
-          compositeScore: existingRecord.composite_score || 0,
+          compositeScore: existingRecord.total_score || 0,  // 学年总分 = 标准分 + 加分，后端存储为 total_score
           gradeLevel: existingRecord.grade || '',
           studentStatus: existingRecord.student_status || '正常',
           remark: existingRecord.test_notes || ''
@@ -318,7 +346,6 @@ const SplitScoreManagement = () => {
     })
 
     const withRecords = result.filter(r => r.testDate).length
-    console.log('同步完成: 总学生数', result.length, '有体测记录', withRecords)
     return result
   }, [testRecords, students.items])
 
@@ -439,10 +466,11 @@ const SplitScoreManagement = () => {
     // 添加年级学生数统计
     const gradeNodes = Array.from(gradeMap.values()).map(gradeNode => {
       const gradeName = gradeNode.title
-      const count = gradeStudentCounts[gradeName]
+      // 如果年级在班级列表中存在，则显示人数（没有数据时默认为0）
+      const count = gradeStudentCounts[gradeName] ?? 0
       return {
         ...gradeNode,
-        title: count ? `${gradeName} (${count}人)` : gradeName
+        title: `${gradeName} (${count}人)`
       }
     })
 
@@ -912,7 +940,7 @@ const SplitScoreManagement = () => {
       后端各项得分: itemScoresMap,
       总分: selectedStudent.totalScore,
       加分: selectedStudent.bonusScore,
-      综合分: selectedStudent.compositeScore
+      学年总分: selectedStudent.compositeScore
     })
 
     // 计算等级（用于显示）
@@ -969,7 +997,7 @@ const SplitScoreManagement = () => {
                 </Text>
               </div>
               <div style={{ whiteSpace: 'nowrap' }}>
-                <Text type="secondary">综合分：</Text>
+                <Text type="secondary">学年总分：</Text>
                 <Text strong style={{ color: '#ff4d4f', fontSize: 20 }}>
                   {selectedStudent.compositeScore || '--'}
                 </Text>
@@ -1164,6 +1192,29 @@ const SplitScoreManagement = () => {
           </Form.Item>
           <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} loading={students.loading}>搜索</Button>
           <Button icon={<ReloadOutlined />} onClick={handleReset}>重置</Button>
+          <Divider type="vertical" />
+          <AcademicYearSelector
+            value={currentYear || undefined}
+            onChange={(value) => {
+              setTemporaryYear(value)
+              loadStudents({ page: 1 })
+            }}
+            showAllOption={false}
+            allowClear={false}
+            style={{ width: 140 }}
+          />
+          {isUsingTempYear && (
+            <span style={{
+              padding: '2px 8px',
+              background: '#fff7e6',
+              border: '1px solid #ffd591',
+              borderRadius: 4,
+              fontSize: 12,
+              color: '#d46b08'
+            }}>
+              临时切换
+            </span>
+          )}
           <div style={{ flex: 1 }} />
           <PhysicalTestImportExport onImportComplete={handleImportComplete} />
           <Button icon={<ExportOutlined />} onClick={handleExport}>导出</Button>

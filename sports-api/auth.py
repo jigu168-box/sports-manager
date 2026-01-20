@@ -133,9 +133,18 @@ class AuthService:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
             user_id: str = payload.get("sub")
             if user_id is None:
+                print(f"DEBUG verify_token: token有效但没有sub字段")
                 return None
+            print(f"DEBUG verify_token: token验证成功, user_id={user_id}")
             return payload
-        except JWTError:
+        except jwt.ExpiredSignatureError:
+            print(f"DEBUG verify_token: token已过期")
+            return None
+        except jwt.JWTClaimsError as e:
+            print(f"DEBUG verify_token: JWT claims错误: {e}")
+            return None
+        except JWTError as e:
+            print(f"DEBUG verify_token: JWT验证失败: {e}")
             return None
 
 # 权限类型枚举

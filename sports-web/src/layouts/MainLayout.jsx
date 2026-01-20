@@ -81,6 +81,14 @@ const MainLayoutV2 = ({ children }) => {
           label: '成绩管理',
         },
         {
+          key: '/physical-test/score-calculator',
+          label: '成绩计算器',
+        },
+        {
+          key: '/physical-test/score-report',
+          label: '成绩登记卡',
+        },
+        {
           key: '/physical-test/statistics',
           label: '统计分析',
         },
@@ -134,6 +142,8 @@ const MainLayoutV2 = ({ children }) => {
     '/physical-test': '体测概览',
     '/physical-test/test-items': '测试项目',
     '/physical-test/score-management': '成绩管理',
+    '/physical-test/score-calculator': '成绩计算器',
+    '/physical-test/score-report': '成绩登记卡',
     '/physical-test/statistics': '统计分析',
     '/sports-meet': '运动会概览',
     '/sports-meet/management': '运动会管理',
@@ -209,9 +219,9 @@ const MainLayoutV2 = ({ children }) => {
 
   return (
     <AntLayout style={{ minHeight: '100vh' }}>
-      <Sider 
-        trigger={null} 
-        collapsible 
+      <Sider
+        trigger={null}
+        collapsible
         collapsed={collapsed}
         style={{
           overflow: 'auto',
@@ -239,7 +249,7 @@ const MainLayoutV2 = ({ children }) => {
           border: '1px solid rgba(255, 255, 255, 0.1)',
           cursor: 'pointer'
         }}
-        onClick={() => navigate('/')}
+          onClick={() => navigate('/')}
         >
           {collapsed ? '体育V2' : '体育教学辅助系统V2'}
         </div>
@@ -255,9 +265,9 @@ const MainLayoutV2 = ({ children }) => {
           }}
         />
       </Sider>
-      
-      <AntLayout style={{ 
-        marginLeft: collapsed ? 80 : 200, 
+
+      <AntLayout style={{
+        marginLeft: collapsed ? 80 : 200,
         transition: 'margin-left 0.2s',
         background: '#f5f5f5'
       }}>
@@ -287,7 +297,7 @@ const MainLayoutV2 = ({ children }) => {
                 transition: 'all 0.3s ease'
               }}
             />
-            
+
             <Breadcrumb
               items={getBreadcrumbItems()}
               style={{
@@ -296,10 +306,10 @@ const MainLayoutV2 = ({ children }) => {
               }}
             />
           </div>
-          
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
+
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
             gap: 16,
             padding: '0 8px'
           }}>
@@ -316,9 +326,9 @@ const MainLayoutV2 = ({ children }) => {
               arrow
               trigger={['click']}
             >
-              <Avatar 
-                style={{ 
-                  backgroundColor: '#1890ff', 
+              <Avatar
+                style={{
+                  backgroundColor: '#1890ff',
                   cursor: 'pointer',
                   boxShadow: '0 2px 8px rgba(24, 144, 255, 0.3)',
                   transition: 'all 0.3s ease'
@@ -328,7 +338,7 @@ const MainLayoutV2 = ({ children }) => {
             </Dropdown>
           </div>
         </Header>
-        
+
         <Content
           style={{
             margin: '24px 24px 24px 24px',

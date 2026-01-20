@@ -638,6 +638,8 @@ const Students = () => {
     const searchParams = {
       page: students.page || 1,
       page_size: students.pageSize || 20,
+      // 默认使用当前选择的学年，除非明确指定了 academic_year
+      academic_year: currentYear,
       ...params
     }
 
@@ -665,13 +667,14 @@ const Students = () => {
     dispatch(fetchStudents(searchParams))
   }
 
-  // 初始加载
+  // 初始加载 和 学年变化时重新加载
   useEffect(() => {
-    loadStudents()
+    loadStudents({ page: 1 })
     fetchStatistics() // 获取统计数据
     // 获取班级列表用于筛选
     dispatch(fetchClasses({ page: 1, page_size: 100 }))
-  }, [])
+  }, [currentYear]) // 当学年变化时重新加载
+
 
   // 错误处理
   useEffect(() => {
@@ -1821,7 +1824,7 @@ const Students = () => {
                 }}>
                   重置
                 </Button>
-                <Button icon={<ReloadOutlined />} onClick={() => loadStudents()}>
+                <Button icon={<ReloadOutlined />} onClick={() => loadStudents({ academic_year: currentYear })}>
                   刷新
                 </Button>
               </Space>

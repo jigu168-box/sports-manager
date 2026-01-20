@@ -117,8 +117,8 @@ export const academicService = {
     },
 
     // 获取学生统计信息
-    getStatistics: async () => {
-      const response = await api.get('/academic/students/statistics');
+    getStatistics: async (params = {}) => {
+      const response = await api.get('/academic/students/statistics', { params });
       return response.data;
     }
   },

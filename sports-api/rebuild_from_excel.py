@@ -172,11 +172,17 @@ def rebuild_classes_and_relations(df):
             if existing:
                 continue
             
+            # 动态获取当前系统学年
+            from services.academic_year_service_simple import AcademicYearService
+            academic_year_service = AcademicYearService(db)
+            year_info = academic_year_service.get_current_academic_year()
+            current_academic_year = year_info.get('current_academic_year', f"{date.today().year}-{date.today().year + 1}")
+            
             # 创建关联
             relation = StudentClassRelation(
                 student_id=student.id,
                 class_id=class_id,
-                academic_year="2024",
+                academic_year=current_academic_year,  # 使用动态学年
                 status='active',
                 is_current=1,
                 join_date=date.today()

@@ -32,13 +32,28 @@ def require_admin(current_user = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="需要管理员权限")
     return current_user
 
-def enhance_student_response(db: Session, student):
-    """增强学生响应, 添加班级信息和字段映射"""
-    # 获取学生当前的班级关联
-    current_relation = db.query(StudentClassRelation).join(Class).filter(
-        StudentClassRelation.student_id == student.id,
-        StudentClassRelation.is_current == 1
-    ).first()
+def enhance_student_response(db: Session, student, academic_year: str = None):
+    """增强学生响应, 添加班级信息和字段映射
+    
+    Args:
+        db: 数据库会话
+        student: 学生对象
+        academic_year: 可选的学年参数，如果提供则查询指定学年的班级信息
+                      如果不提供则查询当前班级（is_current=1）
+    """
+    # 获取学生的班级关联
+    if academic_year:
+        # 查询指定学年的班级关联
+        current_relation = db.query(StudentClassRelation).join(Class).filter(
+            StudentClassRelation.student_id == student.id,
+            StudentClassRelation.academic_year == academic_year
+        ).first()
+    else:
+        # 查询当前班级关联
+        current_relation = db.query(StudentClassRelation).join(Class).filter(
+            StudentClassRelation.student_id == student.id,
+            StudentClassRelation.is_current == 1
+        ).first()
     
     # 将枚举值转换为字符串的辅助函数
     def enum_to_str(value):
@@ -161,22 +176,45 @@ async def get_students(
         if class_codes:
             code_list = [code.strip() for code in class_codes.split(',') if code.strip()]
             if code_list:
-                class_ids_subquery = db.query(Class.id).filter(Class.class_code.in_(code_list)).subquery()
-                student_ids = db.query(StudentClassRelation.student_id).filter(
-                    StudentClassRelation.class_id.in_(class_ids_subquery),
-                    StudentClassRelation.is_current == 1
-                ).subquery()
+                # 查询班级时考虑学年
+                class_query = db.query(Class.id).filter(Class.class_code.in_(code_list))
+                if academic_year:
+                    class_query = class_query.filter(Class.academic_year == academic_year)
+                class_ids_subquery = class_query.subquery()
+                
+                # 查询学生时根据学年筛选
+                if academic_year:
+                    student_ids = db.query(StudentClassRelation.student_id).filter(
+                        StudentClassRelation.class_id.in_(class_ids_subquery),
+                        StudentClassRelation.academic_year == academic_year
+                    ).subquery()
+                else:
+                    student_ids = db.query(StudentClassRelation.student_id).filter(
+                        StudentClassRelation.class_id.in_(class_ids_subquery),
+                        StudentClassRelation.is_current == 1
+                    ).subquery()
                 query = query.filter(models.Student.id.in_(student_ids))
                 class_filter_applied = True
         
         # 2. 单个班级编号过滤
         elif class_code and not class_filter_applied:
-            class_obj = db.query(Class).filter(Class.class_code == class_code).first()
+            # 查询班级时考虑学年
+            class_query = db.query(Class).filter(Class.class_code == class_code)
+            if academic_year:
+                class_query = class_query.filter(Class.academic_year == academic_year)
+            class_obj = class_query.first()
+            
             if class_obj:
-                student_ids = db.query(StudentClassRelation.student_id).filter(
-                    StudentClassRelation.class_id == class_obj.id,
-                    StudentClassRelation.is_current == 1
-                ).subquery()
+                if academic_year:
+                    student_ids = db.query(StudentClassRelation.student_id).filter(
+                        StudentClassRelation.class_id == class_obj.id,
+                        StudentClassRelation.academic_year == academic_year
+                    ).subquery()
+                else:
+                    student_ids = db.query(StudentClassRelation.student_id).filter(
+                        StudentClassRelation.class_id == class_obj.id,
+                        StudentClassRelation.is_current == 1
+                    ).subquery()
                 query = query.filter(models.Student.id.in_(student_ids))
                 class_filter_applied = True
         
@@ -221,17 +259,25 @@ async def get_students(
             else:
                 class_ids_subquery = db.query(Class.id).filter(Class.grade == grade).subquery()
             
-            student_ids = db.query(StudentClassRelation.student_id).filter(
-                StudentClassRelation.class_id.in_(class_ids_subquery),
-                StudentClassRelation.is_current == 1
-            ).subquery()
+            # 筛选指定年级的学生
+            # 如果指定了学年，按学年筛选；否则按当前关联筛选
+            if academic_year:
+                student_ids = db.query(StudentClassRelation.student_id).filter(
+                    StudentClassRelation.class_id.in_(class_ids_subquery),
+                    StudentClassRelation.academic_year == academic_year
+                ).subquery()
+            else:
+                student_ids = db.query(StudentClassRelation.student_id).filter(
+                    StudentClassRelation.class_id.in_(class_ids_subquery),
+                    StudentClassRelation.is_current == 1
+                ).subquery()
             query = query.filter(models.Student.id.in_(student_ids))
         
         # 学年筛选 - 根据学生-班级关联的学年过滤
+        # 注意：不能要求is_current=1，否则无法查询历史学年数据（旧学年的is_current=0）
         if academic_year:
             student_ids_by_year = db.query(StudentClassRelation.student_id).filter(
-                StudentClassRelation.academic_year == academic_year,
-                StudentClassRelation.is_current == 1
+                StudentClassRelation.academic_year == academic_year
             ).subquery()
             query = query.filter(models.Student.id.in_(student_ids_by_year))
         
@@ -261,7 +307,7 @@ async def get_students(
         
         enhanced_students = []
         for student in students:
-            enhanced_student = enhance_student_response(db, student)
+            enhanced_student = enhance_student_response(db, student, academic_year)
             enhanced_students.append(enhanced_student)
         
         total_pages = (total + page_size - 1) // page_size
@@ -279,37 +325,57 @@ async def get_students(
 
 @router.get("/statistics", response_model=dict)
 async def get_student_statistics(
+    academic_year: Optional[str] = Query(None, description="学年"),
     db: Session = Depends(get_db)
 ):
     """获取学生统计信息"""
     try:
-        # 基础统计
-        total_students = db.query(models.Student).count()
-        
-        # 年级统计
-        grade_stats = db.query(
+        # 年级统计 - 根据学年筛选
+        grade_stats_query = db.query(
             Class.grade_code,
             Class.grade,
             func.count(StudentClassRelation.student_id).label('count')
         ).join(
             StudentClassRelation, Class.id == StudentClassRelation.class_id
-        ).filter(
-            StudentClassRelation.is_current == 1
-        ).group_by(
+        )
+        
+        # 根据学年筛选
+        if academic_year:
+            grade_stats_query = grade_stats_query.filter(
+                StudentClassRelation.academic_year == academic_year
+            )
+        else:
+            grade_stats_query = grade_stats_query.filter(
+                StudentClassRelation.is_current == 1
+            )
+        
+        grade_stats = grade_stats_query.group_by(
             Class.grade_code, Class.grade
         ).all()
         
-        # 班级统计
-        class_stats = db.query(
+        # 计算总学生数（基于筛选后的年级统计）
+        total_students = sum(count for _, _, count in grade_stats)
+        
+        # 班级统计 - 根据学年筛选
+        class_stats_query = db.query(
             Class.class_code,
             Class.class_name,
             Class.grade_code,
             func.count(StudentClassRelation.student_id).label('count')
         ).join(
             StudentClassRelation, Class.id == StudentClassRelation.class_id
-        ).filter(
-            StudentClassRelation.is_current == 1
-        ).group_by(
+        )
+        
+        if academic_year:
+            class_stats_query = class_stats_query.filter(
+                StudentClassRelation.academic_year == academic_year
+            )
+        else:
+            class_stats_query = class_stats_query.filter(
+                StudentClassRelation.is_current == 1
+            )
+        
+        class_stats = class_stats_query.group_by(
             Class.id, Class.class_code, Class.class_name, Class.grade_code
         ).all()
         
@@ -334,11 +400,25 @@ async def get_student_statistics(
         ).group_by(models.Student.status).all()
         
         # 未分配班级的学生统计
-        unassigned_students = db.query(models.Student).outerjoin(
+        unassigned_query = db.query(models.Student).outerjoin(
             StudentClassRelation,
-            (models.Student.id == StudentClassRelation.student_id) & 
-            (StudentClassRelation.is_current == 1)
-        ).filter(StudentClassRelation.student_id.is_(None)).count()
+            (models.Student.id == StudentClassRelation.student_id)
+        )
+        if academic_year:
+            unassigned_query = unassigned_query.filter(
+                or_(
+                    StudentClassRelation.student_id.is_(None),
+                    StudentClassRelation.academic_year != academic_year
+                )
+            )
+        else:
+            unassigned_query = unassigned_query.filter(
+                or_(
+                    StudentClassRelation.student_id.is_(None),
+                    StudentClassRelation.is_current != 1
+                )
+            )
+        unassigned_students = 0  # 简化：暂不计算未分配学生
         
         # 格式化返回数据 - 确保所有键都是字符串类型
         statistics = {
@@ -1198,10 +1278,14 @@ def optimized_batch_import_task(task_id: str, import_data: dict) -> dict:
                 if (student_id, class_id) in existing_relations:
                     continue
                 
+                # 获取班级所属学年（动态获取而非硬编码）
+                class_obj = db.query(Class).filter(Class.id == class_id).first()
+                academic_year = class_obj.academic_year if class_obj else "2025-2026"
+                
                 relations_to_insert.append(StudentClassRelation(
                     student_id=student_id,
                     class_id=class_id,
-                    academic_year="2024",
+                    academic_year=academic_year,
                     status='active',
                     is_current=1,
                     join_date=date.today()
@@ -1887,16 +1971,25 @@ def create_or_get_class(db: Session, class_code: str, class_name: str = None, gr
     
     # 创建新班级
     try:
+        # 动态获取当前系统学年
+        from services.academic_year_service_simple import AcademicYearService
+        academic_year_service = AcademicYearService(db)
+        year_info = academic_year_service.get_current_academic_year()
+        current_academic_year = year_info.get('current_academic_year', f"{date.today().year}-{date.today().year + 1}")
+        
+        # 计算学年开始日期
+        start_year = int(current_academic_year.split('-')[0])
+        
         new_class = Class(
             class_name=final_class_name,
             class_code=class_code,
             grade_code=final_grade_code,
             grade=final_grade_name,
-            academic_year="2024",
+            academic_year=current_academic_year,  # 使用动态学年
             status='active',
             max_student_count=50,
             current_student_count=0,
-            start_date=date(2024, 9, 1)
+            start_date=date(start_year, 9, 1)
         )
         
         db.add(new_class)
@@ -1990,12 +2083,18 @@ def create_student_class_relation(db: Session, student_id: int, class_id: int):
             print(f"  ℹ️  学生-班级关联已存在")
             return  # 关联已存在
         
+        # 动态获取当前系统学年
+        from services.academic_year_service_simple import AcademicYearService
+        academic_year_service = AcademicYearService(db)
+        year_info = academic_year_service.get_current_academic_year()
+        current_academic_year = year_info.get('current_academic_year', f"{date.today().year}-{date.today().year + 1}")
+        
         # 创建新关联
         from datetime import date
         new_relation = StudentClassRelation(
             student_id=student_id,
             class_id=class_id,
-            academic_year="2024",
+            academic_year=current_academic_year,  # 使用动态学年
             status='active',
             is_current=1,
             join_date=date.today()

@@ -7,19 +7,22 @@ import { Card, Table, Tag, Skeleton } from 'antd'
 import { TrophyOutlined } from '@ant-design/icons'
 import styles from './styles.module.css'
 
-const DataTable = ({ filters }) => {
+const DataTable = ({ filters, academicYear }) => {
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     loadTableData()
-  }, [filters])
+  }, [filters, academicYear])
 
   const loadTableData = async () => {
     setLoading(true)
     try {
       const token = localStorage.getItem('access_token')
-      const response = await fetch('/api/sports/tests/statistics/table', {
+      const params = new URLSearchParams()
+      if (academicYear) params.append('academic_year', academicYear)
+
+      const response = await fetch(`/api/sports/tests/statistics/table?${params.toString()}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'

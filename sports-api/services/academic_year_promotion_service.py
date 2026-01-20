@@ -274,7 +274,12 @@ class AcademicYearPromotionService:
                 
                 if next_grade and next_grade != '毕业':
                     # 创建新班级名称
-                    new_class_name = class_name.replace(grade, next_grade) if grade in class_name else f"{next_grade}{class_code}班"
+                    # 如果原班级名包含年级（如"一年级1班"），则替换年级部分
+                    # 否则保持原名（如"主校区1班"保持不变，因为班级名和年级是独立的）
+                    if grade in class_name:
+                        new_class_name = class_name.replace(grade, next_grade)
+                    else:
+                        new_class_name = class_name  # 保持原名
                     
                     # 为新学年生成唯一的班级编码
                     new_class_code = self._generate_unique_class_code(new_year, next_grade_code, class_code)
@@ -323,9 +328,12 @@ class AcademicYearPromotionService:
                 """), {'code': new_first_grade_code, 'year': new_year}).scalar()
                 
                 if existing == 0:
+                    # 使用模板的原始班级名称（如"主校区1班"）
+                    new_class_name = template['class_name']
+                    
                     new_class_id = self._create_new_class(
                         new_year=new_year,
-                        class_name=template['class_name'],  # 保持班级名称不变（如"一年级11011班"）
+                        class_name=new_class_name,  # 保持原始命名
                         class_code=new_first_grade_code,
                         grade='一年级',
                         grade_code='11',
@@ -458,8 +466,14 @@ class AcademicYearPromotionService:
             self.logger.error(f"创建班级失败: {str(e)}")
             return None
     
-    def promote_students(self, new_year: str, dry_run: bool = False) -> Dict:
-        """执行学生升年级"""
+    def promote_students(self, new_year: str, dry_run: bool = False, class_mapping: Dict[int, int] = None) -> Dict:
+        """执行学生升年级
+        
+        Args:
+            new_year: 新学年
+            dry_run: 是否仅预览不执行
+            class_mapping: 旧班级ID到新班级ID的映射字典 {old_class_id: new_class_id}
+        """
         try:
             current_year_info = self.academic_year_service.get_current_academic_year()
             if not current_year_info['success']:
@@ -517,25 +531,36 @@ class AcademicYearPromotionService:
                         error_count += 1
                 
                 elif next_grade:
-                    # 查找对应的新班级 - 使用源班级ID映射
-                    new_class = self.db.execute(text("""
-                        SELECT nc.id, nc.class_name 
-                        FROM classes nc
-                        WHERE nc.academic_year = :new_year 
-                        AND nc.grade = :next_grade 
-                        AND EXISTS (
-                            SELECT 1 FROM classes oc 
-                            WHERE oc.id = :current_class_id 
-                            AND oc.class_code = SUBSTR(nc.class_code, -LENGTH(oc.class_code))
-                        )
-                        LIMIT 1
-                    """), {
-                        'new_year': new_year,
-                        'next_grade': next_grade,
-                        'current_class_id': current_class_id
-                    }).fetchone()
+                    new_class = None
+                    new_class_id = None
                     
-                    # 如果上面的查询没找到，尝试简单匹配
+                    # 优先使用映射关系
+                    if class_mapping and current_class_id in class_mapping:
+                        mapped_class_id = class_mapping[current_class_id]
+                        new_class = self.db.execute(text("""
+                            SELECT id, class_name FROM classes WHERE id = :class_id
+                        """), {'class_id': mapped_class_id}).fetchone()
+                    
+                    # 如果映射没找到，尝试按年级和编码后缀匹配
+                    if not new_class:
+                        # 获取原班级编码的后3位作为班级序号
+                        class_suffix = class_code[-3:] if len(class_code) >= 3 else class_code
+                        next_grade_code = self.GRADE_CODE_PROMOTION_MAP.get(current_grade_code, '')
+                        expected_new_code = f"{next_grade_code}{class_suffix}"
+                        
+                        new_class = self.db.execute(text("""
+                            SELECT id, class_name FROM classes 
+                            WHERE academic_year = :new_year 
+                            AND grade = :next_grade 
+                            AND class_code = :expected_code
+                            LIMIT 1
+                        """), {
+                            'new_year': new_year,
+                            'next_grade': next_grade,
+                            'expected_code': expected_new_code
+                        }).fetchone()
+                    
+                    # 最后的降级方案：按年级任意匹配
                     if not new_class:
                         new_class = self.db.execute(text("""
                             SELECT id, class_name FROM classes 
@@ -720,8 +745,18 @@ class AcademicYearPromotionService:
             if not class_creation['success']:
                 return class_creation
             
-            # 4. 执行学生升级
-            student_promotion = self.promote_students(new_year, dry_run=False)
+            # 构建班级映射字典 {旧班级ID: 新班级ID}
+            class_mapping = {}
+            for class_info in class_creation.get('new_classes', []):
+                source_id = class_info.get('source_class_id')
+                new_id = class_info.get('new_class_id')
+                if source_id and new_id:
+                    class_mapping[source_id] = new_id
+            
+            self.logger.info(f"构建班级映射: {len(class_mapping)} 个班级")
+            
+            # 4. 执行学生升级（传递班级映射）
+            student_promotion = self.promote_students(new_year, dry_run=False, class_mapping=class_mapping)
             if not student_promotion['success']:
                 return student_promotion
             
@@ -733,6 +768,12 @@ class AcademicYearPromotionService:
             return {
                 'success': True,
                 'message': f'学年升级完成: {new_year}',
+                # 扁平化字段 - 前端期望的格式
+                'new_year': new_year,
+                'promoted_students': student_promotion.get('promoted_count', 0),
+                'graduated_students': student_promotion.get('graduated_count', 0),
+                'new_classes': class_creation.get('classes_created', 0),
+                # 详细数据 - 原有的嵌套结构
                 'analysis': analysis,
                 'preview': preview,
                 'class_creation': class_creation,

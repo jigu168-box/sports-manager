@@ -29,6 +29,8 @@ import Settings from './pages/Settings'
 import PhysicalTestDashboard from './pages/PhysicalTest/Dashboard'
 import TestItems from './pages/PhysicalTest/TestItems'
 import ScoreManagementPage from './pages/PhysicalTest/ScoreManagementPage'
+import ScoreCalculator from './pages/PhysicalTest/ScoreCalculator'
+import ScoreReportCard from './pages/PhysicalTest/ScoreReportCard'
 import StatisticsPage from './pages/PhysicalTest/StatisticsPage'
 
 // 运动会编排系统页面组件
@@ -161,6 +163,8 @@ function App() {
                 <Route path="/physical-test" element={<ProtectedRoute><PhysicalTestDashboard /></ProtectedRoute>} />
                 <Route path="/physical-test/test-items" element={<ProtectedRoute><TestItems /></ProtectedRoute>} />
                 <Route path="/physical-test/score-management" element={<ProtectedRoute><ScoreManagementPage /></ProtectedRoute>} />
+                <Route path="/physical-test/score-calculator" element={<ProtectedRoute><ScoreCalculator /></ProtectedRoute>} />
+                <Route path="/physical-test/score-report" element={<ProtectedRoute><ScoreReportCard /></ProtectedRoute>} />
                 <Route path="/physical-test/statistics" element={<ProtectedRoute><StatisticsPage /></ProtectedRoute>} />
 
                 {/* 运动会编排系统路由 */}

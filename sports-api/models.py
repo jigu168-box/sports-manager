@@ -1,6 +1,6 @@
 # 体育教学辅助网站 - 数据模型定义
 
-from sqlalchemy import Column, Integer, String, Date, Text, Boolean, DateTime, Enum, ForeignKey, Float, JSON
+from sqlalchemy import Column, Integer, String, Date, Text, Boolean, DateTime, Enum, ForeignKey, Float, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from base import Base
@@ -112,11 +112,14 @@ class User(Base):
 class Class(Base):
     """班级信息表"""
     __tablename__ = "classes"
-    __table_args__ = {'extend_existing': True}
+    __table_args__ = (
+        UniqueConstraint('class_code', 'academic_year', name='uix_class_code_academic_year'),
+        {'extend_existing': True}
+    )
     
     id = Column(Integer, primary_key=True, index=True)
     class_name = Column(String(100), nullable=False, comment="班级名称(如主校区1班)")
-    class_code = Column(String(5), unique=True, index=True, comment="班级编号(如11011)")
+    class_code = Column(String(5), index=True, comment="班级编号(如11011)")  # 联合唯一约束: (class_code, academic_year)
     grade = Column(String(20), nullable=False, comment="年级字符串(如一年级)")
     grade_code = Column(String(2), nullable=False, comment="年级编号(如11)")
     academic_year = Column(String(20), nullable=False, comment="学年")

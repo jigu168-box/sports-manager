@@ -25,6 +25,8 @@ import {
 import DataTable from './Dashboard/components/DataTable'
 import { useSelector, useDispatch } from 'react-redux'
 import { fetchClasses } from '../../store/dataSlice'
+import { useAcademicYear } from '../../contexts'
+import AcademicYearSelector from '../common/AcademicYearSelector'
 import './StatisticsDashboard.css'
 
 const { Option } = Select
@@ -69,6 +71,9 @@ const StatisticsDashboard = () => {
   const dispatch = useDispatch()
   const { classes } = useSelector(state => state.data)
 
+  // 使用全局学年Context
+  const { currentYear, systemYear, setTemporaryYear, isUsingTempYear } = useAcademicYear()
+
   const [statistics, setStatistics] = useState(null)
   const [loading, setLoading] = useState(false)
   const [filters, setFilters] = useState({
@@ -95,6 +100,7 @@ const StatisticsDashboard = () => {
       const params = new URLSearchParams()
       if (filters.grade) params.append('grade', filters.grade)
       if (filters.class_code) params.append('class_code', filters.class_code)
+      if (currentYear) params.append('academic_year', currentYear)
       if (forceRefresh) params.append('force_refresh', 'true')
 
       const response = await fetch(`/api/sports/tests/statistics/overview?${params.toString()}`, {
@@ -119,7 +125,7 @@ const StatisticsDashboard = () => {
     } finally {
       setLoading(false)
     }
-  }, [filters])
+  }, [filters, currentYear])
 
   useEffect(() => {
     loadStatistics()
@@ -210,7 +216,7 @@ const StatisticsDashboard = () => {
     ? Math.round((excellentCount * 95 + goodCount * 85 + passCount * 70 + failCount * 50) / scoredCount * 10) / 10
     : 0
 
-  // 综合分等级数据（含加分）- 用于表格显示
+  // 学年总分等级数据（含加分）- 用于表格显示
   const compositeGradeData = [
     { grade: '优秀', count: excellentCount },
     { grade: '良好', count: goodCount },
@@ -515,6 +521,27 @@ const StatisticsDashboard = () => {
         <Row justify="space-between" align="middle">
           <Col>
             <Space size="middle">
+              <AcademicYearSelector
+                value={currentYear || undefined}
+                onChange={(value) => {
+                  setTemporaryYear(value)
+                }}
+                showAllOption={false}
+                allowClear={false}
+                style={{ width: 140 }}
+              />
+              {isUsingTempYear && (
+                <span style={{
+                  padding: '2px 8px',
+                  background: '#fff7e6',
+                  border: '1px solid #ffd591',
+                  borderRadius: 4,
+                  fontSize: 12,
+                  color: '#d46b08'
+                }}>
+                  临时切换
+                </span>
+              )}
               <Select
                 placeholder="选择年级"
                 style={{ width: 140 }}
@@ -642,7 +669,7 @@ const StatisticsDashboard = () => {
       <Row gutter={[16, 16]} className="chart-row">
         <Col xs={24} lg={12}>
           <Card
-            title={<span>📊 综合分等级明细 <span style={{ fontSize: 12, color: '#999', fontWeight: 'normal' }}>（含加分）</span></span>}
+            title={<span>📊 学年总分等级明细 <span style={{ fontSize: 12, color: '#999', fontWeight: 'normal' }}>（含加分）</span></span>}
             className="chart-card"
             extra={<HeartOutlined style={{ color: '#ff4d4f' }} />}
           >
@@ -694,7 +721,7 @@ const StatisticsDashboard = () => {
       </Row>
 
       <div style={{ marginTop: 24 }}>
-        <DataTable filters={filters} />
+        <DataTable filters={filters} academicYear={currentYear} />
       </div>
 
       <div className="dashboard-footer">

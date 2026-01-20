@@ -61,12 +61,12 @@ async def export_classes(
         # 准备导出数据
         export_data = []
         for class_obj in classes:
-            # 获取班级学生数
+            # 获取班级学生数（使用班级的学年而非is_current）
             student_count = db.query(StudentClassRelation).join(
                 models.Student, StudentClassRelation.student_id == models.Student.id
             ).filter(
                 StudentClassRelation.class_id == class_obj.id,
-                StudentClassRelation.is_current == 1,
+                StudentClassRelation.academic_year == class_obj.academic_year,
                 models.Student.status == StatusEnum.active
             ).count()
             
@@ -167,13 +167,13 @@ async def get_classes(
         # 增强班级数据
         enhanced_classes = []
         for class_obj in classes:
-            # 获取班级学生数（修复：只计算有效的学生-班级关联）
+            # 获取班级学生数（使用班级的学年而非is_current，支持历史学年）
             # 通过JOIN确保只计算存在的学生记录，避免计算孤立的关联记录
             student_count = db.query(StudentClassRelation).join(
                 models.Student, StudentClassRelation.student_id == models.Student.id
             ).filter(
                 StudentClassRelation.class_id == class_obj.id,
-                StudentClassRelation.is_current == 1,  # 使用1而不是True，因为SQLite存储布尔值为整数
+                StudentClassRelation.academic_year == class_obj.academic_year,  # 使用班级学年
                 models.Student.status == StatusEnum.active  # 只计算活跃学生
             ).count()
             

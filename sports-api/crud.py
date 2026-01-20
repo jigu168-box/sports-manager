@@ -794,7 +794,8 @@ class PhysicalTestCRUD:
         self,
         db: Session,
         grade: Optional[str] = None,
-        class_code: Optional[str] = None
+        class_code: Optional[str] = None,
+        academic_year: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         获取体测统计概览 - 用于仪表盘
@@ -804,6 +805,8 @@ class PhysicalTestCRUD:
         - totalStudents: 应测人数
         - excellentRate/goodRate/passRate/failRate: 各等级比率
         - gradeDistribution: 各等级人数分布
+        
+        支持按学年筛选
         """
         from models import Student, Class, StudentClassRelation
         
@@ -811,30 +814,61 @@ class PhysicalTestCRUD:
         class_filter_ids = None
         class_obj = None
         
+        # 根据学年筛选班级
         if grade:
-            class_ids = db.query(Class.id).filter(Class.grade == grade).all()
+            class_query = db.query(Class.id).filter(Class.grade == grade)
+            if academic_year:
+                class_query = class_query.filter(Class.academic_year == academic_year)
+            class_ids = class_query.all()
             class_filter_ids = [c[0] for c in class_ids]
             if not class_filter_ids:
                 return self._empty_overview_stats()
         
         if class_code:
-            class_obj = db.query(Class).filter(Class.class_code == class_code).first()
+            class_query = db.query(Class).filter(Class.class_code == class_code)
+            if academic_year:
+                class_query = class_query.filter(Class.academic_year == academic_year)
+            class_obj = class_query.first()
             if not class_obj:
                 return self._empty_overview_stats()
             class_filter_ids = [class_obj.id]
         
-        # 2. 统计总人数（应测人数）
+        # 2. 统计总人数（应测人数）- 根据学年筛选
+        # 注意：历史学年需要包括 active 和 graduated 状态的学生
+        # 因为已毕业学生在其毕业学年时仍应被计入"应测人数"
+        valid_statuses_for_year = ['active', 'graduated'] if academic_year else ['active']
+        
         if class_code and class_obj:
-            total_students = db.query(StudentClassRelation).filter(
-                StudentClassRelation.class_id == class_obj.id,
-                StudentClassRelation.is_current == True,
-                StudentClassRelation.status == 'active'
-            ).count()
+            if academic_year:
+                total_students = db.query(StudentClassRelation).filter(
+                    StudentClassRelation.class_id == class_obj.id,
+                    StudentClassRelation.academic_year == academic_year,
+                    StudentClassRelation.status.in_(valid_statuses_for_year)
+                ).count()
+            else:
+                total_students = db.query(StudentClassRelation).filter(
+                    StudentClassRelation.class_id == class_obj.id,
+                    StudentClassRelation.is_current == True,
+                    StudentClassRelation.status == 'active'
+                ).count()
         elif class_filter_ids:
+            if academic_year:
+                total_students = db.query(StudentClassRelation).filter(
+                    StudentClassRelation.class_id.in_(class_filter_ids),
+                    StudentClassRelation.academic_year == academic_year,
+                    StudentClassRelation.status.in_(valid_statuses_for_year)
+                ).count()
+            else:
+                total_students = db.query(StudentClassRelation).filter(
+                    StudentClassRelation.class_id.in_(class_filter_ids),
+                    StudentClassRelation.is_current == True,
+                    StudentClassRelation.status == 'active'
+                ).count()
+        elif academic_year:
+            # 按学年统计总人数（直接使用 StudentClassRelation.academic_year）
             total_students = db.query(StudentClassRelation).filter(
-                StudentClassRelation.class_id.in_(class_filter_ids),
-                StudentClassRelation.is_current == True,
-                StudentClassRelation.status == 'active'
+                StudentClassRelation.academic_year == academic_year,
+                StudentClassRelation.status.in_(valid_statuses_for_year)
             ).count()
         else:
             total_students = db.query(Student).filter(
@@ -851,6 +885,12 @@ class PhysicalTestCRUD:
         
         if class_filter_ids:
             subquery = subquery.filter(PhysicalTest.class_id.in_(class_filter_ids))
+        elif academic_year:
+            # 按学年筛选体测记录 - 通过班级的学年关联
+            year_class_ids = db.query(Class.id).filter(
+                Class.academic_year == academic_year
+            ).subquery()
+            subquery = subquery.filter(PhysicalTest.class_id.in_(year_class_ids))
         
         subquery = subquery.group_by(PhysicalTest.student_id).subquery()
         
@@ -1001,22 +1041,45 @@ class PhysicalTestCRUD:
         class_id: Optional[int] = None,
         academic_year: Optional[str] = None
     ) -> PhysicalTestStatistics:
-        """获取体测统计数据 - 增强版（支持进度监控）"""
+        """获取体测统计数据 - 增强版（支持进度监控和学年筛选）"""
         
-        # 1. 获取应测学生总数 (基于当前班级关系)
-        student_query = db.query(StudentClassRelation).filter(StudentClassRelation.is_current == True)
+        # 1. 获取应测学生总数
+        # 历史学年需要包括 graduated 状态的学生
+        valid_statuses = ['active', 'graduated'] if academic_year else ['active']
+        
+        if academic_year:
+            # 按学年筛选：使用 StudentClassRelation.academic_year
+            student_query = db.query(StudentClassRelation).filter(
+                StudentClassRelation.academic_year == academic_year,
+                StudentClassRelation.status.in_(valid_statuses)
+            )
+        else:
+            # 当前数据：使用 is_current
+            student_query = db.query(StudentClassRelation).filter(
+                StudentClassRelation.is_current == True,
+                StudentClassRelation.status == 'active'
+            )
+        
         if class_id:
             student_query = student_query.filter(StudentClassRelation.class_id == class_id)
         if grade:
-            student_query = student_query.join(ClassModel).filter(ClassModel.grade == grade)
-        if academic_year:
-            student_query = student_query.join(ClassModel, StudentClassRelation.class_id == ClassModel.id).filter(ClassModel.academic_year == academic_year)
+            # 确保只 join ClassModel 一次
+            student_query = student_query.join(ClassModel, StudentClassRelation.class_id == ClassModel.id).filter(ClassModel.grade == grade)
             
         total_students_count = student_query.count()
         relevant_student_ids = [s.student_id for s in student_query.all()]
         
         # 2. 获取实际测试数据 (针对这些学生)
+        # 需要按班级学年筛选，确保新学年不显示旧学年的体测成绩
         test_query = db.query(PhysicalTest).filter(PhysicalTest.is_official == True)
+        
+        if academic_year:
+            # 按学年筛选体测记录 - 通过班级的学年关联
+            year_class_ids = db.query(ClassModel.id).filter(
+                ClassModel.academic_year == academic_year
+            )
+            test_query = test_query.filter(PhysicalTest.class_id.in_(year_class_ids))
+        
         if relevant_student_ids:
             test_query = test_query.filter(PhysicalTest.student_id.in_(relevant_student_ids))
         else:

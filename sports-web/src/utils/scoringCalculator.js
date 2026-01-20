@@ -816,13 +816,13 @@ export function calculateBonusScore(testItems, grade, gender, itemScores = {}, s
 }
 
 /**
- * 计算综合分（标准分 + 加分）
+ * 计算学年总分（标准分 + 加分）
  * @param {number} standardScore - 标准分
  * @param {number} bonusScore - 加分
- * @returns {number} 综合分（最高120分）
+ * @returns {number} 学年总分（最高120分）
  */
 export function calculateTotalScore(standardScore, bonusScore) {
-  // 综合分 = 标准分 + 加分，最高120分（标准分100 + 加分20）
+  // 学年总分 = 标准分 + 加分，最高120分（标准分100 + 加分20）
   return Math.min(120, standardScore + bonusScore)
 }
 
@@ -857,7 +857,7 @@ export function calculateAllScores(testItems, grade, gender, scoringStandards = 
   // 计算加分（需要itemScores来判断哪些项目达到100分，需要scoringStandards来获取满分成绩）
   const bonusScore = calculateBonusScore(testItems, grade, gender, itemScores, scoringStandards)
 
-  // 计算综合分
+  // 计算学年总分
   const totalScore = calculateTotalScore(standardScore, bonusScore)
 
   return {

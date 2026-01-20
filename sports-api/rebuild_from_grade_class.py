@@ -148,11 +148,11 @@ def rebuild_classes_and_relations():
                 class_code=class_code,
                 grade_code=info['grade_code'],
                 grade=info['grade_name'],
-                academic_year="2024",
+                academic_year="2025-2026",
                 status='active',
                 max_student_count=50,
                 current_student_count=0,
-                start_date=date(2024, 9, 1)
+                start_date=date(2025, 9, 1)
             )
             db.add(new_class)
             db.flush()
@@ -226,7 +226,7 @@ def rebuild_classes_and_relations():
             relation = StudentClassRelation(
                 student_id=student.id,
                 class_id=class_id,
-                academic_year="2024",
+                academic_year="2025-2026",
                 status='active',
                 is_current=1,
                 join_date=date.today()

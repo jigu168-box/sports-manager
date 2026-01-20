@@ -4,6 +4,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
 from sqlalchemy.orm import Session
+from sqlalchemy import or_, func
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date
 import json
@@ -109,6 +110,14 @@ async def get_physical_tests(
         if is_official is not None:
             query = query.filter(PhysicalTest.is_official == is_official)
         
+        # 按学年筛选 - 通过班级的学年关联
+        if academic_year:
+            from models import Class as ClassModel
+            year_class_ids = db.query(ClassModel.id).filter(
+                ClassModel.academic_year == academic_year
+            )
+            query = query.filter(PhysicalTest.class_id.in_(year_class_ids))
+        
         # 使用分页服务
         result = PaginationService.paginate_query(
             db=db,
@@ -191,6 +200,327 @@ async def create_physical_test(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"创建体测记录失败: {str(e)}"
+        )
+
+# ==================== 打印数据API - 必须在 /{test_id} 之前定义 ====================
+
+@router.get("/print-data", response_model=Dict[str, Any])
+async def get_print_data(
+    class_id: Optional[int] = Query(None, description="班级ID（最大打印范围）"),
+    student_ids: Optional[str] = Query(None, description="学生ID列表（逗号分隔）"),
+    academic_year: Optional[str] = Query(None, description="学年"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    获取打印数据 - 用于成绩登记卡打印
+    
+    支持两种模式：
+    1. 按班级ID获取整个班级的打印数据
+    2. 按学生ID列表获取指定学生的打印数据
+    
+    返回学生信息、成绩数据、分数、等级等完整打印所需数据
+    """
+    try:
+        from models import Student, PhysicalTest, Class as ClassModel, StudentClassRelation
+        
+        # 解析学生ID列表
+        student_id_list = []
+        if student_ids:
+            student_id_list = [int(sid.strip()) for sid in student_ids.split(",") if sid.strip()]
+        
+        # 构建查询
+        query = db.query(PhysicalTest).join(
+            Student, PhysicalTest.student_id == Student.id
+        ).outerjoin(
+            ClassModel, PhysicalTest.class_id == ClassModel.id
+        )
+        
+        # 应用筛选条件
+        if student_id_list:
+            query = query.filter(PhysicalTest.student_id.in_(student_id_list))
+        elif class_id:
+            query = query.filter(PhysicalTest.class_id == class_id)
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="必须指定class_id或student_ids"
+            )
+        
+        if academic_year:
+            # 根据学年筛选（通过班级学年或测试日期）
+            query = query.filter(
+                or_(
+                    ClassModel.academic_year == academic_year,
+                    func.extract('year', PhysicalTest.test_date) == int(academic_year.split('-')[0])
+                )
+            )
+        
+        # 获取数据
+        tests = query.all()
+        
+        # 辅助函数：计算年级位置（在模板内的相对位置：1或2）
+        def calculate_grade_position(grade_code: str) -> int:
+            """
+            年级编码规则：
+            - 1-2年级(11,12) -> 模板位置 1,2
+            - 3-4年级(13,14) -> 模板位置 1,2
+            - 5-6年级(15,16) -> 模板位置 1,2
+            - 初中(21,22,23) -> 模板位置 1,2,3
+            - 高中(31,32,33) -> 模板位置 1,2,3
+            - 大学(41,42,43,44) -> 模板位置 1,2,3,4
+            """
+            try:
+                code = int(grade_code)
+                last_digit = code % 10
+                # 小学1-2年级: 11->1, 12->2
+                if code in [11, 12]:
+                    return last_digit
+                # 小学3-4年级: 13->1, 14->2
+                elif code in [13, 14]:
+                    return last_digit - 2
+                # 小学5-6年级: 15->1, 16->2
+                elif code in [15, 16]:
+                    return last_digit - 4
+                # 初中: 21->1, 22->2, 23->3
+                elif code in [21, 22, 23]:
+                    return last_digit
+                # 高中: 31->1, 32->2, 33->3
+                elif code in [31, 32, 33]:
+                    return last_digit
+                # 大学: 41->1, 42->2, 43->3, 44->4
+                elif code in [41, 42, 43, 44]:
+                    return last_digit
+                else:
+                    return 1
+            except:
+                return 1
+        
+        # 辅助函数：获取模版类型
+        def get_template_type(grade_code: str) -> str:
+            try:
+                code = int(grade_code)
+                if code >= 11 and code <= 12:
+                    return "primary12"
+                elif code >= 13 and code <= 14:
+                    return "primary34"
+                elif code >= 15 and code <= 16:
+                    return "primary56"
+                elif code >= 21 and code <= 23:
+                    return "middle"
+                elif code >= 31 and code <= 33:
+                    return "high"
+                elif code >= 41 and code <= 44:
+                    return "university"
+                else:
+                    return "primary12"
+            except:
+                return "primary12"
+        
+        # 构建打印数据
+        students_data = {}
+        for test in tests:
+            student = test.student
+            student_id = student.id
+            
+            if student_id not in students_data:
+                # 获取班级信息
+                class_info = test.class_
+                grade_code = class_info.grade_code if class_info else "11"
+                grade_name = class_info.grade if class_info else ""
+                class_name = class_info.class_name if class_info else ""
+                
+                # 计算年级位置（当前是该学段的第几年）
+                grade_position = calculate_grade_position(grade_code)
+                
+                students_data[student_id] = {
+                    "id": student_id,
+                    "name": student.real_name,
+                    "gender": "男" if student.gender.value == "male" else "女",
+                    "student_no": student.student_no,
+                    "class_name": class_name,
+                    "ethnicity": student.ethnicity or "",
+                    "birthday": student.birth_date.strftime("%Y-%m-%d") if student.birth_date else "",
+                    "grade_code": grade_code,
+                    "grade_name": grade_name,
+                    "grade_position": grade_position,
+                    "template_type": get_template_type(grade_code),
+                    "tests": {}
+                }
+            
+            # 获取学年
+            test_year = class_info.academic_year if class_info else str(test.test_date.year)
+            
+            # 计算BMI
+            bmi = None
+            if test.height and test.weight and test.height > 0:
+                height_m = test.height / 100
+                bmi = round(test.weight / (height_m * height_m), 1)
+            
+            # 获取各项单项分数
+            item_scores = test.item_scores or {}
+            
+            students_data[student_id]["tests"][test_year] = {
+                "test_date": test.test_date.strftime("%Y-%m-%d") if test.test_date else "",
+                "bmi": {
+                    "value": bmi,
+                    "score": item_scores.get("bmi", {}).get("score"),
+                    "grade": item_scores.get("bmi", {}).get("grade")
+                },
+                "vital_capacity": {
+                    "value": test.vital_capacity,
+                    "score": item_scores.get("vital_capacity", {}).get("score"),
+                    "grade": item_scores.get("vital_capacity", {}).get("grade")
+                },
+                "run_50m": {
+                    "value": test.run_50m,
+                    "score": item_scores.get("run_50m", {}).get("score"),
+                    "grade": item_scores.get("run_50m", {}).get("grade")
+                },
+                "sit_and_reach": {
+                    "value": test.sit_and_reach,
+                    "score": item_scores.get("sit_and_reach", {}).get("score"),
+                    "grade": item_scores.get("sit_and_reach", {}).get("grade")
+                },
+                "standing_long_jump": {
+                    "value": test.standing_long_jump,
+                    "score": item_scores.get("standing_long_jump", {}).get("score"),
+                    "grade": item_scores.get("standing_long_jump", {}).get("grade")
+                },
+                "skip_rope": {
+                    "value": test.skip_rope,
+                    "score": item_scores.get("skip_rope", {}).get("score"),
+                    "grade": item_scores.get("skip_rope", {}).get("grade"),
+                    "bonus": item_scores.get("skip_rope", {}).get("bonus", 0)
+                },
+                "sit_up": {
+                    "value": test.sit_up,
+                    "score": item_scores.get("sit_up", {}).get("score"),
+                    "grade": item_scores.get("sit_up", {}).get("grade"),
+                    "bonus": item_scores.get("sit_up", {}).get("bonus", 0)
+                },
+                "pull_up": {
+                    "value": test.pull_up,
+                    "score": item_scores.get("pull_up", {}).get("score"),
+                    "grade": item_scores.get("pull_up", {}).get("grade"),
+                    "bonus": item_scores.get("pull_up", {}).get("bonus", 0)
+                },
+                "run_50m_8x": {
+                    "value": test.run_50m_8x,
+                    "score": item_scores.get("run_50m_8x", {}).get("score"),
+                    "grade": item_scores.get("run_50m_8x", {}).get("grade")
+                },
+                "run_800m": {
+                    "value": test.run_800m,
+                    "score": item_scores.get("run_800m", {}).get("score"),
+                    "grade": item_scores.get("run_800m", {}).get("grade"),
+                    "bonus": item_scores.get("run_800m", {}).get("bonus", 0)
+                },
+                "run_1000m": {
+                    "value": test.run_1000m,
+                    "score": item_scores.get("run_1000m", {}).get("score"),
+                    "grade": item_scores.get("run_1000m", {}).get("grade"),
+                    "bonus": item_scores.get("run_1000m", {}).get("bonus", 0)
+                },
+                "total_score": (test.composite_score or test.total_score or 0) - (test.bonus_score or 0),  # 标准分 = 学年总分 - 加分
+                "bonus_score": test.bonus_score or 0,
+                "composite_score": test.composite_score or test.total_score,  # 学年总分
+                "grade": test.grade
+            }
+        
+        # 为毕业年级（六年级/初三/高三）计算毕业成绩
+        def calculate_graduation_score(student_id: int, current_composite_score: float, grade_code: str) -> dict:
+            """
+            毕业成绩计算公式：毕业当年学年总分×50% + 其他学年平均学年总分×50%
+            适用于：六年级(16)、初三(23)、高三(33)
+            """
+            if not current_composite_score:
+                return {"score": None, "grade": None}
+            
+            # 根据年级确定需要查询的历史年级
+            history_grade_codes = []
+            if grade_code == '16':  # 六年级
+                history_grade_codes = ['15']  # 五年级
+            elif grade_code == '23':  # 初三
+                history_grade_codes = ['21', '22']  # 初一、初二
+            elif grade_code == '33':  # 高三
+                history_grade_codes = ['31', '32']  # 高一、高二
+            else:
+                return {"score": None, "grade": None}
+            
+            # 查询历史年级的体测成绩
+            history_scores = []
+            for hist_grade_code in history_grade_codes:
+                hist_tests = db.query(PhysicalTest).join(
+                    ClassModel, PhysicalTest.class_id == ClassModel.id
+                ).filter(
+                    PhysicalTest.student_id == student_id,
+                    ClassModel.grade_code == hist_grade_code
+                ).all()
+                
+                for hist_test in hist_tests:
+                    score = hist_test.composite_score or hist_test.total_score
+                    if score:
+                        history_scores.append(score)
+            
+            # 计算毕业成绩
+            if history_scores:
+                history_avg = sum(history_scores) / len(history_scores)
+                graduation_score = current_composite_score * 0.5 + history_avg * 0.5
+            else:
+                # 没有历史成绩，只用当年成绩
+                graduation_score = current_composite_score
+            
+            graduation_score = round(graduation_score, 1)
+            
+            # 计算等级
+            if graduation_score >= 90:
+                graduation_grade = "优秀"
+            elif graduation_score >= 75:
+                graduation_grade = "良好"
+            elif graduation_score >= 60:
+                graduation_grade = "及格"
+            else:
+                graduation_grade = "不及格"
+            
+            return {"score": graduation_score, "grade": graduation_grade}
+        
+        # 为毕业年级学生计算毕业成绩
+        for student_id, student_data in students_data.items():
+            grade_code = student_data.get("grade_code", "")
+            if grade_code in ['16', '23', '33']:  # 六年级、初三、高三
+                # 获取当年学年总分
+                tests = student_data.get("tests", {})
+                current_composite = None
+                for year_key, test_data in tests.items():
+                    current_composite = test_data.get("composite_score")
+                    break  # 取第一个（当前学年）
+                
+                if current_composite:
+                    graduation = calculate_graduation_score(student_id, current_composite, grade_code)
+                    student_data["graduation_score"] = graduation["score"]
+                    student_data["graduation_grade"] = graduation["grade"]
+        
+        # 转换为列表
+        result = list(students_data.values())
+        
+        logger.info(f"用户 {current_user.username} 获取打印数据，共 {len(result)} 名学生")
+        
+        return {
+            "success": True,
+            "total": len(result),
+            "students": result,
+            "academic_year": academic_year,
+            "retrieved_at": datetime.now().isoformat()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取打印数据失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"获取打印数据失败: {str(e)}"
         )
 
 # 统计接口 - 必须在 /{test_id} 之前定义
@@ -1329,6 +1659,7 @@ async def get_student_test_records(
 async def get_test_statistics_overview(
     grade: Optional[str] = Query(None, description="年级"),
     class_code: Optional[str] = Query(None, description="班级代码"),
+    academic_year: Optional[str] = Query(None, description="学年"),
     force_refresh: bool = Query(False, description="强制刷新，跳过缓存"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -1339,13 +1670,15 @@ async def get_test_statistics_overview(
     返回已测人数、优秀率、良好率、及格率、不及格率等统计数据
     基于composite_score（综合分=标准分+加分）计算等级，如果为空则使用total_score
     支持缓存机制，可通过force_refresh参数强制刷新
+    支持按学年筛选
     """
     try:
         # 调用统一的CRUD方法获取统计数据
         stats = physical_test_crud.get_overview_statistics(
             db=db,
             grade=grade,
-            class_code=class_code
+            class_code=class_code,
+            academic_year=academic_year
         )
         
         return {
@@ -1401,7 +1734,8 @@ async def get_test_statistics_summary(
 async def get_statistics_table(
     grade: Optional[str] = Query(None, description="年级筛选"),
     class_name: Optional[str] = Query(None, description="班级筛选"),
-    school_year_id: Optional[int] = Query(None, description="学年ID"),
+    academic_year: Optional[str] = Query(None, description="学年"),
+    school_year_id: Optional[int] = Query(None, description="学年ID（已废弃，请使用academic_year）"),
     start_date: Optional[str] = Query(None, description="开始日期"),
     end_date: Optional[str] = Query(None, description="结束日期"),
     db: Session = Depends(get_db),
@@ -1411,6 +1745,7 @@ async def get_statistics_table(
     获取体测统计表格数据 - 按年级汇总
     
     返回各年级的统计汇总数据，用于前端表格展示
+    支持按学年筛选，会过滤出该学年存在的年级
     """
     try:
         from models import Class as ClassModel
@@ -1424,16 +1759,21 @@ async def get_statistics_table(
         else:
             # 动态获取所有活跃年级
             # 过滤掉 None 和 空字符串
-            grade_results = db.query(ClassModel.grade).filter(
+            grade_query = db.query(ClassModel.grade).filter(
                 ClassModel.status == 'active',
                 ClassModel.grade.isnot(None),
                 ClassModel.grade != ""
-            ).distinct().all()
+            )
+            # 按学年筛选班级年级
+            if academic_year:
+                grade_query = grade_query.filter(ClassModel.academic_year == academic_year)
+            grade_results = grade_query.distinct().all()
             grades = [r[0] for r in grade_results if r[0]]
         
         for g in grades:
             try:
-                statistics = physical_test_crud.get_statistics(db, grade=g)
+                # 传递学年参数给 get_statistics
+                statistics = physical_test_crud.get_statistics(db, grade=g, academic_year=academic_year)
                 
                 # 安全获取属性，防止statistics为空
                 summary = getattr(statistics, 'summary', None)
