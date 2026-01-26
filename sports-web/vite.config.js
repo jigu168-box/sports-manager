@@ -9,7 +9,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',  // 后端API地址
+        target: 'http://localhost:8001',  // 后端API地址
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path,
@@ -21,7 +21,7 @@ export default defineConfig({
     port: 4173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',  // 后端API地址
+        target: 'http://localhost:8001',  // 后端API地址
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path,
