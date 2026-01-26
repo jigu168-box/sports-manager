@@ -116,12 +116,12 @@ try:
 except Exception as e:
     logger.error(f"审计日志中间件加载失败: {e}")
 
-# 安全中间件 (暂时禁用进行调试)
-# try:
-#     app.add_middleware(create_simple_security_middleware())
-#     logger.info("安全中间件已加载")
-# except Exception as e:
-#     logger.error(f"安全中间件加载失败: {e}")
+# 安全中间件
+try:
+    app.add_middleware(create_simple_security_middleware())
+    logger.info("安全中间件已加载")
+except Exception as e:
+    logger.error(f"安全中间件加载失败: {e}")
 
 # 请求日志中间件
 @app.middleware("http")

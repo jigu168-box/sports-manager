@@ -38,13 +38,13 @@ class SimpleSecurityMiddleware(BaseHTTPMiddleware):
                 "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com"
             )
         else:
-            # 其他页面使用严格的CSP
+            # 其他页面使用通用的安全配置
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; "
-                "script-src 'self'; "
-                "style-src 'self' 'unsafe-inline'; "
-                "img-src 'self' data:; "
-                "font-src 'self'"
+                "script-src 'self' 'unsafe-inline'; "
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                "img-src 'self' data: https:; "
+                "font-src 'self' data: https://fonts.gstatic.com"
             )
         
         return response
