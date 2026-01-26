@@ -126,7 +126,18 @@ if os.getenv("ENVIRONMENT"):
     settings.environment = os.getenv("ENVIRONMENT")
 
 if os.getenv("CORS_ORIGINS"):
-    settings.cors_origins = os.getenv("CORS_ORIGINS").split(",")
+    import json
+    try:
+        settings.cors_origins = json.loads(os.getenv("CORS_ORIGINS"))
+    except:
+        settings.cors_origins = os.getenv("CORS_ORIGINS").split(",")
+
+if os.getenv("ALLOWED_HOSTS"):
+    import json
+    try:
+        settings.allowed_hosts = json.loads(os.getenv("ALLOWED_HOSTS"))
+    except:
+        settings.allowed_hosts = os.getenv("ALLOWED_HOSTS").split(",")
 
 # 生产环境安全检查
 if settings.environment == "production":
