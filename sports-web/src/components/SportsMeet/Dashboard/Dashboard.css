@@ -1,0 +1,225 @@
+/* Dashboard.css - 星际指挥舱/赛博风格样式表 */
+
+:root {
+  --db-bg: #050510;
+  --db-card-bg: rgba(16, 16, 35, 0.7);
+  --db-accent: #00f2ff;
+  --db-accent-glow: rgba(0, 242, 255, 0.3);
+  --db-gold: #ffaa00;
+  --db-gold-glow: rgba(255, 170, 0, 0.3);
+  --db-error: #ff0055;
+  --db-text-primary: #e0e0ff;
+  --db-text-secondary: #a0a0c0;
+  --db-border: rgba(0, 242, 255, 0.2);
+}
+
+.dashboard-container {
+  background-color: var(--db-bg);
+  /* 动态计算高度：窗口高度 - 顶栏高度 - 抵消后的负边距差 */
+  min-height: calc(100vh - 64px + 48px);
+  color: var(--db-text-primary);
+
+  /* 关键修复：全方位抵消 MainLayout 的 24px 边距 */
+  margin: -24px;
+  /* 宽度加上抵消值，多加 1px 彻底由于浏览器渲染精度导致的右侧白缝 */
+  width: calc(100% + 49px);
+  padding: 40px 60px;
+  box-sizing: border-box;
+
+  background-image:
+    linear-gradient(var(--db-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--db-border) 1px, transparent 1px);
+  background-size: 50px 50px;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: all 0.5s ease;
+  z-index: 1;
+}
+
+/* 全屏沉浸模式：覆盖所有布局，无视边距 */
+.dashboard-container.fullscreen-active {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  margin: 0 !important;
+  width: 100% !important;
+  padding: 40px;
+  min-height: 100vh !important;
+}
+
+.dashboard-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 100, 255, 0.1) 0%, transparent 80%);
+  pointer-events: none;
+}
+
+/* 全屏模式下的容器调整 */
+.dashboard-container.fullscreen {
+  padding: 40px;
+}
+
+/* 玻璃拟态卡片 */
+.db-card {
+  background: var(--db-card-bg) !important;
+  border: 1px solid var(--db-border) !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+  transition: all 0.3s ease;
+}
+
+.db-card:hover {
+  border-color: var(--db-accent) !important;
+  box-shadow: 0 0 15px var(--db-accent-glow);
+  transform: translateY(-2px);
+}
+
+/* 标题样式 */
+.db-title {
+  color: #1890ff !important;
+  text-shadow: 0 0 10px var(--db-accent-glow);
+  letter-spacing: 2px;
+  font-family: 'Orbitron', 'Microsoft YaHei', sans-serif;
+}
+
+/* 统计数据样式 */
+.db-statistic-title {
+  color: var(--db-text-secondary) !important;
+  font-size: 14px !important;
+  text-transform: uppercase;
+}
+
+.db-statistic-value {
+  color: var(--db-accent) !important;
+  font-family: 'Digital-7', monospace;
+  font-weight: bold;
+}
+
+/* 战报扫描效果 */
+@keyframes scanning {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.scan-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--db-accent);
+  box-shadow: 0 0 10px var(--db-accent);
+  animation: scanning 3s linear infinite;
+  pointer-events: none;
+}
+
+/* 呼吸灯效果 */
+@keyframes neon-pulse {
+  0% {
+    box-shadow: 0 0 5px var(--db-accent-glow);
+  }
+
+  50% {
+    box-shadow: 0 0 15px var(--db-accent-glow);
+  }
+
+  100% {
+    box-shadow: 0 0 5px var(--db-accent-glow);
+  }
+}
+
+.neon-border {
+  animation: neon-pulse 2s infinite ease-in-out;
+}
+
+/* 表格定制 */
+.db-table .ant-table {
+  background: transparent !important;
+  color: var(--db-text-primary) !important;
+}
+
+.db-table .ant-table-thead>tr>th {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--db-accent) !important;
+  border-bottom: 2px solid var(--db-border) !important;
+}
+
+.db-table .ant-table-tbody>tr>td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.db-table .ant-table-tbody>tr:hover>td {
+  background: rgba(0, 242, 255, 0.1) !important;
+}
+
+/* 全屏模式下的比例调整 */
+.fullscreen .db-title {
+  font-size: 48px !important;
+}
+
+.fullscreen .ant-statistic-content-value {
+  font-size: 36px !important;
+}
+
+.fullscreen .ant-table {
+  font-size: 18px !important;
+}
+
+/* 刷新动画 */
+.data-syncing {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--db-accent);
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--db-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--db-accent);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+}

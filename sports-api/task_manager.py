@@ -11,6 +11,10 @@ from datetime import datetime
 from enum import Enum
 from dataclasses import dataclass, asdict
 import json
+import logging
+
+# 配置日志
+logger = logging.getLogger(__name__)
 
 class TaskStatus(Enum):
     PENDING = "pending"
@@ -108,7 +112,8 @@ class TaskManager:
                 completed_at=None
             )
         
-        print(f"📋 创建任务: {task_id}")
+        
+        logger.info(f"📋 创建任务: {task_id}")
         return task_id
     
     def start_task(self, task_id: str):
@@ -117,7 +122,7 @@ class TaskManager:
             if task_id in self.tasks:
                 self.tasks[task_id].status = TaskStatus.RUNNING
                 self.tasks[task_id].started_at = datetime.now()
-                print(f"🚀 开始任务: {task_id}")
+                logger.info(f"🚀 开始任务: {task_id}")
     
     def update_progress(self, task_id: str, stage: ImportStage, current: int, total: int, 
                        message: str, details: Optional[str] = None):
@@ -158,7 +163,7 @@ class TaskManager:
         with self.task_lock:
             if task_id in self.tasks:
                 self.tasks[task_id].progress = progress
-                print(f"📊 任务进度 {task_id}: {overall_percentage:.1f}% - {message}")
+                logger.info(f"📊 任务进度 {task_id}: {overall_percentage:.1f}% - {message}")
     
     def complete_task(self, task_id: str, result: Dict[str, Any]):
         """完成任务"""
@@ -179,7 +184,7 @@ class TaskManager:
                     details=f"成功导入 {result.get('success', 0)} 个学生"
                 )
                 
-                print(f"✅ 任务完成: {task_id}")
+                logger.info(f"✅ 任务完成: {task_id}")
     
     def fail_task(self, task_id: str, error: str):
         """任务失败"""
@@ -188,7 +193,7 @@ class TaskManager:
                 self.tasks[task_id].status = TaskStatus.FAILED
                 self.tasks[task_id].error = error
                 self.tasks[task_id].completed_at = datetime.now()
-                print(f"❌ 任务失败: {task_id} - {error}")
+                logger.error(f"❌ 任务失败: {task_id} - {error}")
     
     def get_task(self, task_id: str) -> Optional[TaskInfo]:
         """获取任务信息"""
@@ -212,7 +217,7 @@ class TaskManager:
             
             for task_id in to_remove:
                 del self.tasks[task_id]
-                print(f"🗑️  清理旧任务: {task_id}")
+                logger.info(f"🗑️  清理旧任务: {task_id}")
     
     def list_tasks(self) -> Dict[str, Dict[str, Any]]:
         """列出所有任务"""
@@ -232,7 +237,7 @@ def run_async_task(task_func: Callable, task_id: str, *args, **kwargs):
         except Exception as e:
             error_msg = f"任务执行失败: {str(e)}"
             task_manager.fail_task(task_id, error_msg)
-            print(f"❌ 异步任务异常: {error_msg}")
+            logger.error(f"❌ 异步任务异常: {error_msg}")
             import traceback
             traceback.print_exc()
     

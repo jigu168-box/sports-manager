@@ -13,29 +13,31 @@ import SportsMeetDashboard from '../components/SportsMeetV2/Dashboard/SportsMeet
 import SportsMeetList from '../components/SportsMeetV2/MeetManagement/SportsMeetList'
 import EventsManagement from '../components/SportsMeetV2/Events/EventsManagement'
 import RegistrationTable from '../components/SportsMeetV2/Registration/RegistrationTable'
+import RegistrationTable from '../components/SportsMeetV2/Registration/RegistrationTable'
 import ResultsEntry from '../components/SportsMeetV2/Results/ResultsEntry'
+import RefereeStation from '../components/SportsMeetV2/Referee/RefereeStation'
 
 // V2路由权限守卫
 const V2RouteGuard = ({ children, requiredPermissions = [] }) => {
   // 检查V2认证状态
   const v2Token = localStorage.getItem('v2_token')
   const userPermissions = JSON.parse(localStorage.getItem('v2_user_permissions') || '[]')
-  
+
   if (!v2Token) {
     return <Navigate to="/login-v2" replace />
   }
-  
+
   // 检查权限
   if (requiredPermissions.length > 0) {
-    const hasPermission = requiredPermissions.some(permission => 
+    const hasPermission = requiredPermissions.some(permission =>
       userPermissions.includes(permission) || userPermissions.includes('admin')
     )
-    
+
     if (!hasPermission) {
       return <Navigate to="/unauthorized" replace />
     }
   }
-  
+
   return children
 }
 
@@ -57,7 +59,7 @@ export const sportsRoutes = [
       breadcrumb: ['体育系统V2', '概览']
     }
   },
-  
+
   // V2体测系统路由
   {
     path: '/sports-v2/physical-test',
@@ -123,7 +125,7 @@ export const sportsRoutes = [
       breadcrumb: ['体育系统V2', '体测系统', '数据导出']
     }
   },
-  
+
   // V2运动会系统路由
   {
     path: '/sports-v2/sports-meet',
@@ -175,6 +177,18 @@ export const sportsRoutes = [
     meta: {
       title: 'V2报名管理',
       breadcrumb: ['体育系统V2', '运动会系统', '报名管理']
+    }
+  },
+  {
+    path: '/sports-v2/sports-meet/referee',
+    element: (
+      <V2RouteGuard requiredPermissions={['sports_meet_results']}>
+        <RefereeStation />
+      </V2RouteGuard>
+    ),
+    meta: {
+      title: '裁判工作台',
+      breadcrumb: ['体育系统V2', '运动会系统', '裁判工作台']
     }
   },
   {
@@ -266,6 +280,12 @@ export const sportsMenuItems = [
             path: '/sports-v2/sports-meet/registration'
           },
           {
+            key: 'sports-meet-v2-referee',
+            label: '裁判工作台',
+            path: '/sports-v2/sports-meet/referee',
+            permissions: ['sports_meet_results']
+          },
+          {
             key: 'sports-meet-v2-results',
             label: '成绩管理',
             path: '/sports-v2/sports-meet/results',
@@ -280,11 +300,11 @@ export const sportsMenuItems = [
 // 权限检查工具函数
 export const checkV2Permission = (requiredPermissions = []) => {
   const userPermissions = JSON.parse(localStorage.getItem('v2_user_permissions') || '[]')
-  
+
   if (userPermissions.includes('admin')) {
     return true
   }
-  
+
   return requiredPermissions.some(permission => userPermissions.includes(permission))
 }
 
@@ -294,12 +314,12 @@ export const filterMenuByPermissions = (menuItems) => {
     if (item.permissions && !checkV2Permission(item.permissions)) {
       return false
     }
-    
+
     if (item.children) {
       item.children = filterMenuByPermissions(item.children)
       return item.children.length > 0
     }
-    
+
     return true
   })
 }

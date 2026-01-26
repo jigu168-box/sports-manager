@@ -5,6 +5,7 @@ import authSlice from './authSlice'
 import dataSlice from './dataSlice'
 import physicalTestSlice from './physicalTestSlice'
 import sportsMeetSlice from './sportsMeetSlice'
+import classMatchSlice from './classMatchSlice'
 import adminSlice from './adminSlice'
 
 // 配置 Store
@@ -14,6 +15,7 @@ export const store = configureStore({
     data: dataSlice,
     physicalTest: physicalTestSlice,
     sportsMeet: sportsMeetSlice,
+    classMatch: classMatchSlice,
     admin: adminSlice,
   },
   middleware: (getDefaultMiddleware) =>
@@ -24,8 +26,5 @@ export const store = configureStore({
     }),
   devTools: process.env.NODE_ENV !== 'production',
 })
-
-export type RootState = ReturnType<typeof store.getState>
-export type AppDispatch = typeof store.dispatch
 
 export default store

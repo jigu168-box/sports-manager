@@ -376,5 +376,5 @@ from schemas_sports_meet import (
     PaginatedScheduleResponse, PaginatedResultResponse,
     SportsMeetStatistics, EventStatistics, SportsMeetReport, CertificateData,
     BatchRegistrationCreate, BatchRegistrationApproval, BatchResultCreate,
-    SportsMeetStatusEnum, EventTypeEnum, RegistrationStatusEnum, ScheduleStatusEnum
+    SportsMeetStatusEnum, EventTypeEnum, RegistrationStatusEnum, ScheduleStatusEnum, ResultStatusEnum
 )

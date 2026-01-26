@@ -119,7 +119,7 @@ export const fetchTestRecords = createAsyncThunk(
       if (params.academic_year) queryParams.append('academic_year', params.academic_year)
       if (params.is_official !== undefined) queryParams.append('is_official', params.is_official)
 
-      console.log('fetchTestRecords API调用:', `${API_BASE_URL}/sports/tests?${queryParams}`)
+
 
       const response = await fetch(`${API_BASE_URL}/sports/tests?${queryParams}`, {
         headers: {
@@ -130,15 +130,15 @@ export const fetchTestRecords = createAsyncThunk(
 
       if (!response.ok) {
         const errorText = await response.text()
-        console.error('fetchTestRecords 失败:', response.status, response.statusText, errorText)
+        // console.error('fetchTestRecords 失败:', response.status, response.statusText, errorText)
         throw new Error(`获取体测记录失败: ${response.status} ${response.statusText}`)
       }
 
       const data = await response.json()
-      console.log('fetchTestRecords 返回数据:', data)
+      // console.log('fetchTestRecords 返回数据:', data)
       return data
     } catch (error) {
-      console.error('fetchTestRecords 错误:', error)
+      // console.error('fetchTestRecords 错误:', error)
       return rejectWithValue(error.message)
     }
   }
@@ -172,7 +172,7 @@ export const updateTestRecord = createAsyncThunk(
   'physicalTest/updateTestRecord',
   async (recordData, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/sports/tests/records/${recordData.id}`, {
+      const response = await fetch(`${API_BASE_URL}/sports/tests/${recordData.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
@@ -218,8 +218,8 @@ export const batchImportRecords = createAsyncThunk(
   'physicalTest/batchImportRecords',
   async (importData, { rejectWithValue }) => {
     try {
-      console.log('batchImportRecords 开始，数据量:', importData.length)
-      console.log('发送的数据:', JSON.stringify({ tests: importData }, null, 2))
+      // console.log('batchImportRecords 开始，数据量:', importData.length)
+      // console.log('发送的数据:', JSON.stringify({ tests: importData }, null, 2))
 
       const response = await fetch(`${API_BASE_URL}/sports/tests/batch-import`, {
         method: 'POST',
@@ -230,19 +230,19 @@ export const batchImportRecords = createAsyncThunk(
         body: JSON.stringify({ tests: importData })
       })
 
-      console.log('批量导入响应状态:', response.status, response.statusText)
+      // console.log('批量导入响应状态:', response.status, response.statusText)
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        console.error('批量导入失败，错误数据:', errorData)
+        // console.error('批量导入失败，错误数据:', errorData)
         throw new Error(errorData.detail || `批量导入失败: ${response.status}`)
       }
 
       const result = await response.json()
-      console.log('批量导入成功，返回结果:', result)
+      // console.log('批量导入成功，返回结果:', result)
       return result
     } catch (error) {
-      console.error('batchImportRecords 异常:', error)
+      // console.error('batchImportRecords 异常:', error)
       return rejectWithValue(error.message)
     }
   }

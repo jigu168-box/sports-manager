@@ -7,7 +7,7 @@ export const fetchUsersV2 = createAsyncThunk(
   'admin/fetchUsers',
   async (params = {}, { rejectWithValue }) => {
     try {
-      console.log('获取用户列表V2:', params)
+
       const response = await adminService.users.getList(params)
       return response
     } catch (error) {
@@ -21,7 +21,7 @@ export const createUserV2 = createAsyncThunk(
   'admin/createUser',
   async (userData, { rejectWithValue }) => {
     try {
-      console.log('创建用户V2:', userData)
+
       const response = await adminService.users.create(userData)
       return response
     } catch (error) {
@@ -35,7 +35,7 @@ export const updateUserV2 = createAsyncThunk(
   'admin/updateUser',
   async ({ userId, userData }, { rejectWithValue }) => {
     try {
-      console.log('更新用户V2:', userId, userData)
+
       const response = await adminService.users.update(userId, userData)
       return response
     } catch (error) {
@@ -49,7 +49,7 @@ export const deleteUserV2 = createAsyncThunk(
   'admin/deleteUser',
   async (userId, { rejectWithValue }) => {
     try {
-      console.log('删除用户V2:', userId)
+
       await adminService.users.delete(userId)
       return userId
     } catch (error) {
@@ -63,7 +63,7 @@ export const updateUserRoleV2 = createAsyncThunk(
   'admin/updateUserRole',
   async ({ userId, role }, { rejectWithValue }) => {
     try {
-      console.log('更新用户角色V2:', userId, role)
+
       const response = await adminService.users.updateRole(userId, role)
       return response
     } catch (error) {
@@ -77,7 +77,7 @@ export const toggleUserStatusV2 = createAsyncThunk(
   'admin/toggleUserStatus',
   async ({ userId, status }, { rejectWithValue }) => {
     try {
-      console.log('切换用户状态V2:', userId, status)
+
       const response = await adminService.users.toggleStatus(userId, status)
       return response
     } catch (error) {
@@ -92,7 +92,7 @@ export const fetchSystemInfoV2 = createAsyncThunk(
   'admin/fetchSystemInfo',
   async (_, { rejectWithValue }) => {
     try {
-      console.log('获取系统信息V2')
+
       const response = await adminService.system.getInfo()
       return response
     } catch (error) {
@@ -106,7 +106,7 @@ export const systemHealthCheckV2 = createAsyncThunk(
   'admin/systemHealthCheck',
   async (_, { rejectWithValue }) => {
     try {
-      console.log('系统健康检查V2')
+
       const response = await adminService.system.healthCheck()
       return response
     } catch (error) {
@@ -120,7 +120,7 @@ export const fetchSystemStatisticsV2 = createAsyncThunk(
   'admin/fetchSystemStatistics',
   async (_, { rejectWithValue }) => {
     try {
-      console.log('获取系统统计V2')
+
       const response = await adminService.system.getStatistics()
       return response
     } catch (error) {
@@ -141,31 +141,31 @@ const initialState = {
     loading: false,
     error: null
   },
-  
+
   // 系统信息
   systemInfo: {
     data: null,
     loading: false,
     error: null
   },
-  
+
   // 系统健康状态
   healthStatus: {
     data: null,
     loading: false,
     error: null
   },
-  
+
   // 系统统计
   statistics: {
     data: null,
     loading: false,
     error: null
   },
-  
+
   // 当前选中的用户
   selectedUser: null,
-  
+
   // API版本标识
   apiVersion: 'v2'
 }
@@ -179,24 +179,24 @@ const adminSlice = createSlice({
     setSelectedUser: (state, action) => {
       state.selectedUser = action.payload
     },
-    
+
     // 清除用户错误
     clearUsersError: (state) => {
       state.users.error = null
     },
-    
+
     // 清除系统信息错误
     clearSystemError: (state) => {
       state.systemInfo.error = null
       state.healthStatus.error = null
       state.statistics.error = null
     },
-    
+
     // 重置用户数据
     resetUsers: (state) => {
       state.users = initialState.users
     },
-    
+
     // 重置系统数据
     resetSystemData: (state) => {
       state.systemInfo = initialState.systemInfo
@@ -216,13 +216,13 @@ const adminSlice = createSlice({
         state.users.items = action.payload.items || []
         state.users.total = action.payload.total || 0
         state.users.page = action.payload.page || 1
-        console.log('用户列表更新成功V2:', state.users)
+
       })
       .addCase(fetchUsersV2.rejected, (state, action) => {
         state.users.loading = false
         state.users.error = action.payload
       })
-      
+
       // 创建用户
       .addCase(createUserV2.pending, (state) => {
         state.users.loading = true
@@ -232,13 +232,13 @@ const adminSlice = createSlice({
         state.users.loading = false
         state.users.items.unshift(action.payload)
         state.users.total += 1
-        console.log('用户创建成功V2:', action.payload)
+
       })
       .addCase(createUserV2.rejected, (state, action) => {
         state.users.loading = false
         state.users.error = action.payload
       })
-      
+
       // 更新用户
       .addCase(updateUserV2.pending, (state) => {
         state.users.loading = true
@@ -250,13 +250,13 @@ const adminSlice = createSlice({
         if (index !== -1) {
           state.users.items[index] = action.payload
         }
-        console.log('用户更新成功V2:', action.payload)
+
       })
       .addCase(updateUserV2.rejected, (state, action) => {
         state.users.loading = false
         state.users.error = action.payload
       })
-      
+
       // 删除用户
       .addCase(deleteUserV2.pending, (state) => {
         state.users.loading = true
@@ -266,13 +266,13 @@ const adminSlice = createSlice({
         state.users.loading = false
         state.users.items = state.users.items.filter(item => item.id !== action.payload)
         state.users.total -= 1
-        console.log('用户删除成功V2:', action.payload)
+
       })
       .addCase(deleteUserV2.rejected, (state, action) => {
         state.users.loading = false
         state.users.error = action.payload
       })
-      
+
       // 更新用户角色
       .addCase(updateUserRoleV2.pending, (state) => {
         state.users.loading = true
@@ -284,13 +284,13 @@ const adminSlice = createSlice({
         if (index !== -1) {
           state.users.items[index] = action.payload
         }
-        console.log('用户角色更新成功V2:', action.payload)
+
       })
       .addCase(updateUserRoleV2.rejected, (state, action) => {
         state.users.loading = false
         state.users.error = action.payload
       })
-      
+
       // 切换用户状态
       .addCase(toggleUserStatusV2.pending, (state) => {
         state.users.loading = true
@@ -302,13 +302,13 @@ const adminSlice = createSlice({
         if (index !== -1) {
           state.users.items[index] = action.payload
         }
-        console.log('用户状态切换成功V2:', action.payload)
+
       })
       .addCase(toggleUserStatusV2.rejected, (state, action) => {
         state.users.loading = false
         state.users.error = action.payload
       })
-      
+
       // 获取系统信息
       .addCase(fetchSystemInfoV2.pending, (state) => {
         state.systemInfo.loading = true
@@ -317,13 +317,13 @@ const adminSlice = createSlice({
       .addCase(fetchSystemInfoV2.fulfilled, (state, action) => {
         state.systemInfo.loading = false
         state.systemInfo.data = action.payload
-        console.log('系统信息获取成功V2:', action.payload)
+
       })
       .addCase(fetchSystemInfoV2.rejected, (state, action) => {
         state.systemInfo.loading = false
         state.systemInfo.error = action.payload
       })
-      
+
       // 系统健康检查
       .addCase(systemHealthCheckV2.pending, (state) => {
         state.healthStatus.loading = true
@@ -332,13 +332,13 @@ const adminSlice = createSlice({
       .addCase(systemHealthCheckV2.fulfilled, (state, action) => {
         state.healthStatus.loading = false
         state.healthStatus.data = action.payload
-        console.log('系统健康检查成功V2:', action.payload)
+
       })
       .addCase(systemHealthCheckV2.rejected, (state, action) => {
         state.healthStatus.loading = false
         state.healthStatus.error = action.payload
       })
-      
+
       // 获取系统统计
       .addCase(fetchSystemStatisticsV2.pending, (state) => {
         state.statistics.loading = true
@@ -347,7 +347,7 @@ const adminSlice = createSlice({
       .addCase(fetchSystemStatisticsV2.fulfilled, (state, action) => {
         state.statistics.loading = false
         state.statistics.data = action.payload
-        console.log('系统统计获取成功V2:', action.payload)
+
       })
       .addCase(fetchSystemStatisticsV2.rejected, (state, action) => {
         state.statistics.loading = false

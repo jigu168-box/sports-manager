@@ -19,6 +19,9 @@ from config import settings
 from database import engine, Base, get_db
 from routes import auth, users, students, classes, national_standards
 from routes.v2.main import v2_router
+from routes.v2.sports import dashboard # Import new dashboard router
+from routes.v2.class_match import router as class_match_router # Import class match router
+
 from middleware.simple_auth import create_simple_auth_middleware
 from middleware.simple_security import create_simple_security_middleware
 from middleware.simple_audit import create_simple_audit_middleware
@@ -141,7 +144,8 @@ async def http_exception_handler(request: Request, exc: HTTPException):
     return JSONResponse(
         status_code=exc.status_code,
         content={
-            "error": exc.detail,
+            "detail": exc.detail, # 标准FastAPI格式
+            "error": exc.detail,  # 兼容当前自定义格式
             "status_code": exc.status_code
         }
     )
@@ -152,6 +156,8 @@ if os.path.exists(settings.upload_dir):
 
 # 注册主路由（原v2路由，现为正式版）
 app.include_router(v2_router)
+app.include_router(dashboard.router, prefix="/api/sports/dashboard", tags=["赛事指挥舱"]) # Register dashboard
+app.include_router(class_match_router, prefix="/api/sports", tags=["独立班级赛"]) # Register class match
 
 # 注册国家标准路由
 app.include_router(national_standards.router, tags=["国家标准"])

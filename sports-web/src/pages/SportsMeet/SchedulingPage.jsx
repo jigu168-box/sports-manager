@@ -5,4 +5,4 @@ const SchedulingPage = () => {
   return <SportsMeetScheduling />
 }
 
-;export default SchedulingPage
+export default SchedulingPage

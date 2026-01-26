@@ -5,12 +5,13 @@
 import React, { useState, useRef, useEffect } from 'react'
 import {
     Card, Form, Select, Button, Space, Row, Col, message, Divider,
-    Typography, Modal, Alert
+    Typography, Modal, Switch
 } from 'antd'
 import {
-    PrinterOutlined, QuestionCircleOutlined, TeamOutlined
+    PrinterOutlined, TeamOutlined
 } from '@ant-design/icons'
 import { adminService } from '../../services/admin'
+import { QRCodeSVG } from 'qrcode.react'
 import './ScoreReportCard.css'
 
 const { Title } = Typography
@@ -132,7 +133,7 @@ const gradeToText = (grade) => {
 }
 
 // 小学1-2年级登记卡模版 - 统一表格结构
-const Primary12Template = React.forwardRef(({ student, schoolInfo }, ref) => {
+const Primary12Template = React.forwardRef(({ student, schoolInfo, showClassTeacher, showSportsTeacher, showQRCode }, ref) => {
     // 获取当前学年的测试数据
     const testData = student?.tests ? Object.values(student.tests)[0] : null
     // 根据年级位置确定数据显示在哪一列（1=一年级, 2=二年级）
@@ -142,7 +143,6 @@ const Primary12Template = React.forwardRef(({ student, schoolInfo }, ref) => {
         <div ref={ref} className="score-card-print">
             <div className="score-card-container">
                 <div className="card-header">
-
                     <h2 className="card-title">《国家学生体质健康标准》登记卡（小学1～2年级样表）</h2>
                 </div>
 
@@ -180,8 +180,8 @@ const Primary12Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">姓  名</span>
                                     <span className="info-value-wide">{student?.name || ''}</span>
                                     <span className="info-label-narrow">性  别</span>
-                                    <span className="info-value-wide">{student?.gender || ''}</span>
-                                    <span className="info-label-narrow">学  号</span>
+                                    <span className="info-value-narrow">{student?.gender || ''}</span>
+                                    <span className="info-label-wide">学  号</span>
                                     <span className="info-value-wide">{student?.student_no || ''}</span>
                                 </div>
                             </td>
@@ -193,8 +193,8 @@ const Primary12Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">班  级</span>
                                     <span className="info-value-wide">{student?.class_name || ''}</span>
                                     <span className="info-label-narrow">民  族</span>
-                                    <span className="info-value-wide">{student?.ethnicity || ''}</span>
-                                    <span className="info-label-narrow">出生日期</span>
+                                    <span className="info-value-narrow">{student?.ethnicity || ''}</span>
+                                    <span className="info-label-wide">出生日期</span>
                                     <span className="info-value-wide">{student?.birthday || ''}</span>
                                 </div>
                             </td>
@@ -269,31 +269,39 @@ const Primary12Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                         </tr>
                         {/* 学年总分 */}
                         <tr>
-                            <td className="summary-label">学年总分</td>
+                            <td className="section-label">学年总分</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 1 ? testData?.composite_score : ''}</td>
-                            <td className="summary-label">学年总分</td>
+                            <td className="section-label">学年总分</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 2 ? testData?.composite_score : ''}</td>
                         </tr>
                         {/* 等级评定 */}
                         <tr>
-                            <td className="summary-label">等级评定</td>
+                            <td className="section-label">等级评定</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 1 ? gradeToText(testData?.grade) : ''}</td>
-                            <td className="summary-label">等级评定</td>
+                            <td className="section-label">等级评定</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 2 ? gradeToText(testData?.grade) : ''}</td>
                         </tr>
                         {/* 体育教师签字 */}
                         <tr>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher && gradePosition === 1 ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher && gradePosition === 2 ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         {/* 班主任签字 */}
                         <tr>
                             <td className="summary-label">班主任签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showClassTeacher && gradePosition === 1 ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                             <td className="summary-label">班主任签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showClassTeacher && gradePosition === 2 ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         {/* 家长签字 */}
                         <tr>
@@ -306,8 +314,14 @@ const Primary12Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                 </table>
 
                 <div className="card-footer">
+                    {showQRCode && student?.student_no && (
+                        <div className="qrcode-container-footer">
+                            <QRCodeSVG value={student.student_no} size={60} renderAs="svg" />
+                            <div className="qrcode-label">{student.student_no}</div>
+                        </div>
+                    )}
                     <div className="stamp-area">学校签章：</div>
-                    <div className="date-area">年    月    日</div>
+                    <div className="date-area">{new Date().getFullYear()}年{new Date().getMonth() + 1}月{new Date().getDate()}日</div>
                 </div>
             </div>
         </div>
@@ -315,7 +329,7 @@ const Primary12Template = React.forwardRef(({ student, schoolInfo }, ref) => {
 })
 
 // 小学3-4年级登记卡模版 - 14列统一表格结构
-const Primary34Template = React.forwardRef(({ student, schoolInfo }, ref) => {
+const Primary34Template = React.forwardRef(({ student, schoolInfo, showClassTeacher, showSportsTeacher, showQRCode }, ref) => {
     // 获取当前学年的测试数据
     const testData = student?.tests ? Object.values(student.tests)[0] : null
     // 根据年级位置确定数据显示在哪一列（1=三年级, 2=四年级）
@@ -325,7 +339,6 @@ const Primary34Template = React.forwardRef(({ student, schoolInfo }, ref) => {
         <div ref={ref} className="score-card-print">
             <div className="score-card-container">
                 <div className="card-header">
-
                     <h2 className="card-title">《国家学生体质健康标准》登记卡（小学3～4年级样表）</h2>
                 </div>
 
@@ -362,9 +375,9 @@ const Primary34Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">姓  名</span>
                                     <span className="info-value-wide">{student?.name || ''}</span>
                                     <span className="info-label-narrow">性  别</span>
-                                    <span className="info-value-wide">{student?.gender || ''}</span>
-                                    <span className="info-label-narrow">学  号</span>
-                                    <span className="info-value-wide">{student?.student_code || ''}</span>
+                                    <span className="info-value-narrow">{student?.gender || ''}</span>
+                                    <span className="info-label-wide">学  号</span>
+                                    <span className="info-value-wide">{student?.student_no || ''}</span>
                                 </div>
                             </td>
                         </tr>
@@ -375,8 +388,8 @@ const Primary34Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">班  级</span>
                                     <span className="info-value-wide">{student?.class_name || ''}</span>
                                     <span className="info-label-narrow">民  族</span>
-                                    <span className="info-value-wide">{student?.ethnicity || ''}</span>
-                                    <span className="info-label-narrow">出生日期</span>
+                                    <span className="info-value-narrow">{student?.ethnicity || ''}</span>
+                                    <span className="info-label-wide">出生日期</span>
                                     <span className="info-value-wide">{student?.birthday || ''}</span>
                                 </div>
                             </td>
@@ -451,31 +464,39 @@ const Primary34Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                         </tr>
                         {/* 学年总分 */}
                         <tr>
-                            <td className="summary-label">学年总分</td>
+                            <td className="section-label">学年总分</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 1 ? testData?.composite_score : ''}</td>
-                            <td className="summary-label">学年总分</td>
+                            <td className="section-label">学年总分</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 2 ? testData?.composite_score : ''}</td>
                         </tr>
                         {/* 等级评定 */}
                         <tr>
-                            <td className="summary-label">等级评定</td>
+                            <td className="section-label">等级评定</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 1 ? gradeToText(testData?.grade) : ''}</td>
-                            <td className="summary-label">等级评定</td>
+                            <td className="section-label">等级评定</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 2 ? gradeToText(testData?.grade) : ''}</td>
                         </tr>
                         {/* 体育教师签字 */}
                         <tr>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher && gradePosition === 1 ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher && gradePosition === 2 ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         {/* 班主任签字 */}
                         <tr>
                             <td className="summary-label">班主任签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showClassTeacher && gradePosition === 1 ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                             <td className="summary-label">班主任签字</td>
-                            <td colSpan="6" className="summary-value"></td>
+                            <td colSpan="6" className="summary-value">
+                                <span className="signature-text">{showClassTeacher && gradePosition === 2 ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         {/* 家长签字 */}
                         <tr>
@@ -488,8 +509,14 @@ const Primary34Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                 </table>
 
                 <div className="card-footer">
+                    {showQRCode && student?.student_no && (
+                        <div className="qrcode-container-footer">
+                            <QRCodeSVG value={student.student_no} size={60} renderAs="svg" />
+                            <div className="qrcode-label">{student.student_no}</div>
+                        </div>
+                    )}
                     <div className="stamp-area">学校签章：</div>
-                    <div className="date-area">年    月    日</div>
+                    <div className="date-area">{new Date().getFullYear()}年{new Date().getMonth() + 1}月{new Date().getDate()}日</div>
                 </div>
             </div>
         </div>
@@ -498,7 +525,7 @@ const Primary34Template = React.forwardRef(({ student, schoolInfo }, ref) => {
 
 // 小学5-6年级登记卡模版 - 统一表格结构（含毕业成绩列）
 // 9列结构：单项指标(1) + 五年级(3) + 六年级(3) + 毕业成绩(2)
-const Primary56Template = React.forwardRef(({ student, schoolInfo }, ref) => {
+const Primary56Template = React.forwardRef(({ student, schoolInfo, showClassTeacher, showSportsTeacher, showQRCode }, ref) => {
     // 获取当前学年的测试数据
     const testData = student?.tests ? Object.values(student.tests)[0] : null
     // 根据年级位置确定数据显示在哪一列（1=五年级, 2=六年级）
@@ -508,7 +535,6 @@ const Primary56Template = React.forwardRef(({ student, schoolInfo }, ref) => {
         <div ref={ref} className="score-card-print">
             <div className="score-card-container">
                 <div className="card-header">
-
                     <h2 className="card-title">《国家学生体质健康标准》登记卡（小学5～6年级样表）</h2>
                 </div>
 
@@ -547,9 +573,9 @@ const Primary56Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">姓  名</span>
                                     <span className="info-value-wide">{student?.name || ''}</span>
                                     <span className="info-label-narrow">性  别</span>
-                                    <span className="info-value-wide">{student?.gender || ''}</span>
-                                    <span className="info-label-narrow">学  号</span>
-                                    <span className="info-value-wide">{student?.student_code || ''}</span>
+                                    <span className="info-value-narrow">{student?.gender || ''}</span>
+                                    <span className="info-label-wide">学  号</span>
+                                    <span className="info-value-wide">{student?.student_no || ''}</span>
                                 </div>
                             </td>
                         </tr>
@@ -560,8 +586,8 @@ const Primary56Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">班  级</span>
                                     <span className="info-value-wide">{student?.class_name || ''}</span>
                                     <span className="info-label-narrow">民  族</span>
-                                    <span className="info-value-wide">{student?.ethnicity || ''}</span>
-                                    <span className="info-label-narrow">出生日期</span>
+                                    <span className="info-value-narrow">{student?.ethnicity || ''}</span>
+                                    <span className="info-label-wide">出生日期</span>
                                     <span className="info-value-wide">{student?.birthday || ''}</span>
                                 </div>
                             </td>
@@ -639,25 +665,29 @@ const Primary56Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                         </tr>
                         {/* 学年总分 */}
                         <tr>
-                            <td className="summary-label">学年总分</td>
+                            <td className="section-label">学年总分</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 1 ? testData?.composite_score : ''}</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 2 ? testData?.composite_score : ''}</td>
                         </tr>
                         {/* 等级评定 */}
                         <tr>
-                            <td className="summary-label">等级评定</td>
+                            <td className="section-label">等级评定</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 1 ? gradeToText(testData?.grade) : ''}</td>
                             <td colSpan="6" className="summary-value">{gradePosition === 2 ? gradeToText(testData?.grade) : ''}</td>
                         </tr>
                         {/* 体育教师签字 */}
                         <tr>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="14" className="summary-value"></td>
+                            <td colSpan="14" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         {/* 班主任签字 */}
                         <tr>
                             <td className="summary-label">班主任签字</td>
-                            <td colSpan="14" className="summary-value"></td>
+                            <td colSpan="14" className="summary-value">
+                                <span className="signature-text">{showClassTeacher ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         {/* 家长签字 */}
                         <tr>
@@ -668,8 +698,14 @@ const Primary56Template = React.forwardRef(({ student, schoolInfo }, ref) => {
                 </table>
 
                 <div className="card-footer">
+                    {showQRCode && student?.student_no && (
+                        <div className="qrcode-container-footer">
+                            <QRCodeSVG value={student.student_no} size={60} renderAs="svg" />
+                            <div className="qrcode-label">{student.student_no}</div>
+                        </div>
+                    )}
                     <div className="stamp-area">学校签章：</div>
-                    <div className="date-area">年    月    日</div>
+                    <div className="date-area">{new Date().getFullYear()}年{new Date().getMonth() + 1}月{new Date().getDate()}日</div>
                 </div>
             </div>
         </div>
@@ -677,7 +713,7 @@ const Primary56Template = React.forwardRef(({ student, schoolInfo }, ref) => {
 })
 
 // 初中登记卡模版（附表4）- 21列结构：单项指标(1) + 初一(6) + 初二(6) + 初三(6) + 毕业成绩(2)
-const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
+const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo, showClassTeacher, showSportsTeacher, showQRCode }, ref) => {
     // 计算rowSpan: 7项目 + 1标准分 + 1加分表头 + 2加分项目 + 1学年总分 + 1等级评定 = 13行
     const graduationRowSpan = 13
     // 获取当前学年的测试数据
@@ -689,7 +725,6 @@ const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => 
         <div ref={ref} className="score-card-print landscape">
             <div className="score-card-container">
                 <div className="card-header">
-
                     <h2 className="card-title">《国家学生体质健康标准》登记卡（初中样表）</h2>
                 </div>
 
@@ -724,9 +759,9 @@ const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => 
                                     <span className="info-label-narrow">姓  名</span>
                                     <span className="info-value-wide">{student?.name || ''}</span>
                                     <span className="info-label-narrow">性  别</span>
-                                    <span className="info-value-wide">{student?.gender || ''}</span>
-                                    <span className="info-label-narrow">学  号</span>
-                                    <span className="info-value-wide">{student?.student_code || ''}</span>
+                                    <span className="info-value-narrow">{student?.gender || ''}</span>
+                                    <span className="info-label-wide">学  号</span>
+                                    <span className="info-value-wide">{student?.student_no || ''}</span>
                                 </div>
                             </td>
                         </tr>
@@ -737,8 +772,8 @@ const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => 
                                     <span className="info-label-narrow">班  级</span>
                                     <span className="info-value-wide">{student?.class_name || ''}</span>
                                     <span className="info-label-narrow">民  族</span>
-                                    <span className="info-value-wide">{student?.ethnicity || ''}</span>
-                                    <span className="info-label-narrow">出生日期</span>
+                                    <span className="info-value-narrow">{student?.ethnicity || ''}</span>
+                                    <span className="info-label-wide">出生日期</span>
                                     <span className="info-value-wide">{student?.birthday || ''}</span>
                                 </div>
                             </td>
@@ -827,24 +862,28 @@ const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => 
                         ))}
                         {/* 学年总分 */}
                         <tr>
-                            <td className="summary-label">学年总分</td>
+                            <td className="section-label">学年总分</td>
                             <td colSpan="6" className="summary-value"></td>
                             <td colSpan="6" className="summary-value"></td>
                             <td colSpan="6" className="summary-value"></td>
                         </tr>
                         {/* 等级评定 */}
                         <tr>
-                            <td className="summary-label">等级评定</td>
+                            <td className="section-label">等级评定</td>
                             <td colSpan="18" className="summary-value"></td>
                         </tr>
                         {/* 签字行 */}
                         <tr>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="20" className="summary-value"></td>
+                            <td colSpan="20" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         <tr>
                             <td className="summary-label">班主任签字</td>
-                            <td colSpan="20" className="summary-value"></td>
+                            <td colSpan="20" className="summary-value">
+                                <span className="signature-text">{showClassTeacher ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         <tr>
                             <td className="summary-label">家长签字</td>
@@ -854,8 +893,14 @@ const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => 
                 </table>
 
                 <div className="card-footer">
+                    {showQRCode && student?.student_no && (
+                        <div className="qrcode-container-footer">
+                            <QRCodeSVG value={student.student_no} size={60} renderAs="svg" />
+                            <div className="qrcode-label">{student.student_no}</div>
+                        </div>
+                    )}
                     <div className="stamp-area">学校签章：</div>
-                    <div className="date-area">年    月    日</div>
+                    <div className="date-area">{new Date().getFullYear()}年{new Date().getMonth() + 1}月{new Date().getDate()}日</div>
                 </div>
             </div>
         </div>
@@ -863,7 +908,7 @@ const MiddleSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => 
 })
 
 // 高中登记卡模版（附表5）- 结构与初中相同
-const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
+const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo, showClassTeacher, showSportsTeacher, showQRCode }, ref) => {
     const graduationRowSpan = 13
     // 获取当前学年的测试数据
     const testData = student?.tests ? Object.values(student.tests)[0] : null
@@ -874,7 +919,6 @@ const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
         <div ref={ref} className="score-card-print landscape">
             <div className="score-card-container">
                 <div className="card-header">
-
                     <h2 className="card-title">《国家学生体质健康标准》登记卡（高中样表）</h2>
                 </div>
 
@@ -908,9 +952,9 @@ const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">姓  名</span>
                                     <span className="info-value-wide">{student?.name || ''}</span>
                                     <span className="info-label-narrow">性  别</span>
-                                    <span className="info-value-wide">{student?.gender || ''}</span>
-                                    <span className="info-label-narrow">学  号</span>
-                                    <span className="info-value-wide">{student?.student_code || ''}</span>
+                                    <span className="info-value-narrow">{student?.gender || ''}</span>
+                                    <span className="info-label-wide">学  号</span>
+                                    <span className="info-value-wide">{student?.student_no || ''}</span>
                                 </div>
                             </td>
                         </tr>
@@ -920,8 +964,8 @@ const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">班  级</span>
                                     <span className="info-value-wide">{student?.class_name || ''}</span>
                                     <span className="info-label-narrow">民  族</span>
-                                    <span className="info-value-wide">{student?.ethnicity || ''}</span>
-                                    <span className="info-label-narrow">出生日期</span>
+                                    <span className="info-value-narrow">{student?.ethnicity || ''}</span>
+                                    <span className="info-label-wide">出生日期</span>
                                     <span className="info-value-wide">{student?.birthday || ''}</span>
                                 </div>
                             </td>
@@ -1014,11 +1058,15 @@ const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
                         </tr>
                         <tr>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="20" className="summary-value"></td>
+                            <td colSpan="20" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         <tr>
                             <td className="summary-label">班主任签字</td>
-                            <td colSpan="20" className="summary-value"></td>
+                            <td colSpan="20" className="summary-value">
+                                <span className="signature-text">{showClassTeacher ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         <tr>
                             <td className="summary-label">家长签字</td>
@@ -1028,8 +1076,14 @@ const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
                 </table>
 
                 <div className="card-footer">
+                    {showQRCode && student?.student_no && (
+                        <div className="qrcode-container-footer">
+                            <QRCodeSVG value={student.student_no} size={60} renderAs="svg" />
+                            <div className="qrcode-label">{student.student_no}</div>
+                        </div>
+                    )}
                     <div className="stamp-area">学校签章：</div>
-                    <div className="date-area">年    月    日</div>
+                    <div className="date-area">{new Date().getFullYear()}年{new Date().getMonth() + 1}月{new Date().getDate()}日</div>
                 </div>
             </div>
         </div>
@@ -1037,14 +1091,13 @@ const HighSchoolTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
 })
 
 // 大学登记卡模版（附表6）- 27列结构：单项指标(1) + 大一(6) + 大二(6) + 大三(6) + 大四(6) + 毕业成绩(2)
-const UniversityTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
+const UniversityTemplate = React.forwardRef(({ student, schoolInfo, showClassTeacher, showSportsTeacher, showQRCode }, ref) => {
     // 计算rowSpan: 7项目 + 1标准分 + 1加分表头 + 2加分项目 + 1学年总分 + 1等级评定 = 13行
     const graduationRowSpan = 13
     return (
         <div ref={ref} className="score-card-print landscape">
             <div className="score-card-container">
                 <div className="card-header">
-
                     <h2 className="card-title">《国家学生体质健康标准》登记卡（大学样表）</h2>
                 </div>
 
@@ -1082,9 +1135,9 @@ const UniversityTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">姓  名</span>
                                     <span className="info-value-wide">{student?.name || ''}</span>
                                     <span className="info-label-narrow">性  别</span>
-                                    <span className="info-value-wide">{student?.gender || ''}</span>
-                                    <span className="info-label-narrow">学  号</span>
-                                    <span className="info-value-wide">{student?.student_code || ''}</span>
+                                    <span className="info-value-narrow">{student?.gender || ''}</span>
+                                    <span className="info-label-wide">学  号</span>
+                                    <span className="info-value-wide">{student?.student_no || ''}</span>
                                 </div>
                             </td>
                         </tr>
@@ -1094,8 +1147,8 @@ const UniversityTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
                                     <span className="info-label-narrow">院（系）</span>
                                     <span className="info-value-wide">{student?.department || ''}</span>
                                     <span className="info-label-narrow">民  族</span>
-                                    <span className="info-value-wide">{student?.ethnicity || ''}</span>
-                                    <span className="info-label-narrow">出生日期</span>
+                                    <span className="info-value-narrow">{student?.ethnicity || ''}</span>
+                                    <span className="info-label-wide">出生日期</span>
                                     <span className="info-value-wide">{student?.birthday || ''}</span>
                                 </div>
                             </td>
@@ -1197,18 +1250,28 @@ const UniversityTemplate = React.forwardRef(({ student, schoolInfo }, ref) => {
                         </tr>
                         <tr>
                             <td className="summary-label">体育教师签字</td>
-                            <td colSpan="26" className="summary-value"></td>
+                            <td colSpan="26" className="summary-value">
+                                <span className="signature-text">{showSportsTeacher ? (student?.sports_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                         <tr>
                             <td className="summary-label">辅导员签字</td>
-                            <td colSpan="26" className="summary-value"></td>
+                            <td colSpan="26" className="summary-value">
+                                <span className="signature-text">{showClassTeacher ? (student?.class_teacher_name || '') : ''}</span>
+                            </td>
                         </tr>
                     </tbody>
                 </table>
 
                 <div className="card-footer">
+                    {showQRCode && student?.student_no && (
+                        <div className="qrcode-container-footer">
+                            <QRCodeSVG value={student.student_no} size={60} renderAs="svg" />
+                            <div className="qrcode-label">{student.student_no}</div>
+                        </div>
+                    )}
                     <div className="stamp-area">学校签章：</div>
-                    <div className="date-area">年    月    日</div>
+                    <div className="date-area">{new Date().getFullYear()}年{new Date().getMonth() + 1}月{new Date().getDate()}日</div>
                 </div>
             </div>
         </div>
@@ -1242,7 +1305,7 @@ const ExemptionApplicationTemplate = React.forwardRef(({ student, schoolInfo }, 
                             <td className="info-label">性    别</td>
                             <td className="info-value">{student?.gender || ''}</td>
                             <td className="info-label">学    号</td>
-                            <td className="info-value">{student?.student_code || ''}</td>
+                            <td className="info-value">{student?.education_id || ''}</td>
                         </tr>
                         {/* 学生信息行2 */}
                         <tr>
@@ -1318,9 +1381,10 @@ const ScoreReportCard = () => {
     // 学校信息
     const [schoolInfo, setSchoolInfo] = useState({ name: '' })
 
-    // 打印说明模态框
-    const [showPrintHelp, setShowPrintHelp] = useState(false)
-
+    // 教师签名开关
+    const [showClassTeacher, setShowClassTeacher] = useState(false)  // 班主任签名
+    const [showSportsTeacher, setShowSportsTeacher] = useState(false)  // 体育老师签名
+    const [showQRCode, setShowQRCode] = useState(false)  // 二维码显示开关
     // 获取学校信息
     useEffect(() => {
         const fetchSchoolInfo = async () => {
@@ -1607,12 +1671,12 @@ const ScoreReportCard = () => {
                                 <col style="width: 8.33%" />
                                 <col style="width: 8.33%" />
                                 <col style="width: 8.33%" />
+                                <col style="width: 6%" />
+                                <col style="width: 6%" />
                                 <col style="width: 8.33%" />
                                 <col style="width: 8.33%" />
-                                <col style="width: 8.33%" />
-                                <col style="width: 8.33%" />
-                                <col style="width: 8.33%" />
-                                <col style="width: 8.37%" />
+                                <col style="width: 10.5%" />
+                                <col style="width: 10.5%" />
                             </colgroup>
                             <tbody>
                                 <tr>
@@ -1621,7 +1685,7 @@ const ScoreReportCard = () => {
                                     <td colspan="2" style="border: 1px solid #000; padding: 8px; text-align: center;">性　　别</td>
                                     <td colspan="2" style="border: 1px solid #000; padding: 8px; text-align: center;">${student.gender || ''}</td>
                                     <td colspan="2" style="border: 1px solid #000; padding: 8px; text-align: center;">学　　号</td>
-                                    <td colspan="2" style="border: 1px solid #000; padding: 8px; text-align: center;">${student.student_code || ''}</td>
+                                    <td colspan="2" style="border: 1px solid #000; padding: 8px; text-align: center;">${student.education_id || ''}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="2" style="border: 1px solid #000; padding: 8px; text-align: center; line-height: 1.4;">班　　级<br/>/院(系)</td>
@@ -1748,14 +1812,17 @@ const ScoreReportCard = () => {
         return cls ? cls.class_name : ''
     }
 
-    // 显示打印帮助
-    const handleShowPrintHelp = () => {
-        setShowPrintHelp(true)
-    }
+
 
     const getTemplateComponent = (student, schoolInfo) => {
         const templateType = student.template_type || 'primary12'
-        const props = { student, schoolInfo }
+        const props = {
+            student,
+            schoolInfo,
+            showClassTeacher,
+            showSportsTeacher,
+            showQRCode
+        }
 
         switch (templateType) {
             case 'primary12': return <Primary12Template {...props} />
@@ -1812,11 +1879,28 @@ const ScoreReportCard = () => {
                                 <Button icon={<PrinterOutlined />} onClick={handlePrintExemption}>
                                     免测申请表{selectedStudentIds.length > 0 ? `(${selectedStudentIds.length})` : '(空白)'}
                                 </Button>
-                                <Button icon={<QuestionCircleOutlined />} onClick={handleShowPrintHelp}>
-                                    保存为PDF说明
-                                </Button>
+
                             </Space>
                         </Form.Item>
+                    </Col>
+                </Row>
+                <Row gutter={16} style={{ marginBottom: 16 }}>
+                    <Col span={24}>
+                        <Space size="large">
+                            <span style={{ color: '#666' }}>签名设置：</span>
+                            <Space>
+                                <Switch checked={showClassTeacher} onChange={setShowClassTeacher} size="small" />
+                                <span>班主任签名</span>
+                            </Space>
+                            <Space>
+                                <Switch checked={showSportsTeacher} onChange={setShowSportsTeacher} size="small" />
+                                <span>体育老师签名</span>
+                            </Space>
+                            <Space>
+                                <Switch checked={showQRCode} onChange={setShowQRCode} size="small" />
+                                <span>显示二维码</span>
+                            </Space>
+                        </Space>
                     </Col>
                 </Row>
 
@@ -1824,40 +1908,57 @@ const ScoreReportCard = () => {
                     <>
                         <Divider orientation="left">学生列表 (共{students.length}人，已选{selectedStudentIds.length}人)</Divider>
                         <div style={{ maxHeight: 250, overflow: 'auto', marginBottom: 16 }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                                 <thead>
-                                    <tr style={{ background: '#fafafa' }}>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>
+                                    <tr style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', width: 40 }}>
                                             <input type="checkbox" checked={selectedStudentIds.length === students.length} onChange={handleSelectAll} />
                                         </th>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>姓名</th>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>学号</th>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>性别</th>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>班级</th>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>模版</th>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>总分</th>
-                                        <th style={{ padding: 6, border: '1px solid #e8e8e8' }}>等级</th>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', textAlign: 'center' }}>姓名</th>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', textAlign: 'center' }}>学号</th>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', textAlign: 'center', width: 50 }}>性别</th>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', textAlign: 'center' }}>班级</th>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', textAlign: 'center', width: 80 }}>模版</th>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', textAlign: 'center', width: 60 }}>总分</th>
+                                        <th style={{ padding: '10px 6px', border: '1px solid #5a67d8', textAlign: 'center', width: 70 }}>等级</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {students.map(s => {
                                         const testData = Object.values(s.tests || {})[0] || {}
+                                        // 模版名称映射
+                                        const templateNameMap = {
+                                            'primary12': '小学1-2年级',
+                                            'primary34': '小学3-4年级',
+                                            'primary56': '小学5-6年级',
+                                            'middle': '初中',
+                                            'high': '高中',
+                                            'university': '大学'
+                                        }
+                                        // 等级颜色映射
+                                        const gradeColorMap = {
+                                            'A': { text: '优秀', color: '#52c41a', bg: '#f6ffed' },
+                                            'B': { text: '良好', color: '#1890ff', bg: '#e6f7ff' },
+                                            'C': { text: '及格', color: '#faad14', bg: '#fffbe6' },
+                                            'D': { text: '不及格', color: '#ff4d4f', bg: '#fff2f0' }
+                                        }
+                                        const gradeInfo = gradeColorMap[testData.grade] || { text: testData.grade || '-', color: '#999', bg: 'transparent' }
                                         return (
                                             <tr key={s.id} style={{ background: selectedStudentIds.includes(s.id) ? '#e6f7ff' : 'white' }}>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8', textAlign: 'center' }}>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center' }}>
                                                     <input type="checkbox" checked={selectedStudentIds.includes(s.id)}
                                                         onChange={(e) => {
                                                             if (e.target.checked) setSelectedStudentIds([...selectedStudentIds, s.id])
                                                             else setSelectedStudentIds(selectedStudentIds.filter(id => id !== s.id))
                                                         }} />
                                                 </td>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8' }}>{s.name}</td>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8' }}>{s.student_no}</td>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8' }}>{s.gender}</td>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8' }}>{s.class_name}</td>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8' }}>{s.template_type}</td>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8' }}>{testData.composite_score || '-'}</td>
-                                                <td style={{ padding: 6, border: '1px solid #e8e8e8' }}>{testData.grade || '-'}</td>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center', fontWeight: 500 }}>{s.name}</td>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center', fontFamily: 'monospace', fontSize: 12 }}>{s.student_no}</td>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center' }}>{s.gender}</td>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center' }}>{s.class_name}</td>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center', fontSize: 11, color: '#666' }}>{templateNameMap[s.template_type] || s.template_type}</td>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center', fontWeight: 600 }}>{testData.composite_score || '-'}</td>
+                                                <td style={{ padding: '8px 6px', border: '1px solid #e8e8e8', textAlign: 'center', color: gradeInfo.color, background: gradeInfo.bg, fontWeight: 500 }}>{gradeInfo.text}</td>
                                             </tr>
                                         )
                                     })}
@@ -1886,41 +1987,7 @@ const ScoreReportCard = () => {
                 </div>
             </Card>
 
-            {/* 打印说明模态框 */}
-            <Modal
-                title="📋 如何保存为PDF"
-                open={showPrintHelp}
-                onCancel={() => setShowPrintHelp(false)}
-                footer={[
-                    <Button key="ok" type="primary" onClick={() => setShowPrintHelp(false)}>
-                        我知道了
-                    </Button>
-                ]}
-                width={600}
-            >
-                <Alert
-                    message="使用浏览器打印功能保存PDF"
-                    description="浏览器打印功能支持自由缩放、多页打印，效果最佳"
-                    type="info"
-                    showIcon
-                    style={{ marginBottom: 16 }}
-                />
-                <div style={{ fontSize: 14, lineHeight: 2 }}>
-                    <p><strong>操作步骤：</strong></p>
-                    <ol style={{ paddingLeft: 20 }}>
-                        <li>点击上方 <strong>"打印"</strong> 按钮</li>
-                        <li>在弹出的打印对话框中，将 <strong>"目标打印机"</strong> 选择为 <strong>"另存为PDF"</strong> 或 <strong>"Microsoft Print to PDF"</strong></li>
-                        <li>调整 <strong>"缩放比例"</strong> 使内容适合页面</li>
-                        <li>设置 <strong>"页边距"</strong> 为 <strong>"无"</strong> 或 <strong>"最小"</strong></li>
-                        <li>点击 <strong>"保存"</strong> 选择保存位置</li>
-                    </ol>
-                    <p style={{ marginTop: 16 }}><strong>提示：</strong></p>
-                    <ul style={{ paddingLeft: 20 }}>
-                        <li>推荐使用 <strong>Chrome</strong> 或 <strong>Edge</strong> 浏览器</li>
-                        <li>横向登记卡可在打印设置中选择 <strong>"横向"</strong> 布局</li>
-                    </ul>
-                </div>
-            </Modal>
+
         </div>
     )
 }

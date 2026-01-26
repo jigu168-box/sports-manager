@@ -192,7 +192,7 @@ const SplitScoreManagement = () => {
     // 增加请求ID，用于追踪最新请求
     requestIdRef.current += 1
     const thisRequestId = requestIdRef.current
-    console.log(`[学年切换] 开始加载 ${currentYear}, 请求ID: ${thisRequestId}`)
+
 
     // 学年变化时，重置筛选条件和选中状态
     setFilters({ grade: '', class_code: '', search: '', untestedOnly: false })
@@ -213,7 +213,6 @@ const SplitScoreManagement = () => {
       .then(response => {
         // 检查这是否仍然是最新的请求
         if (thisRequestId !== requestIdRef.current) {
-          console.log(`[学年切换] 忽略过期响应, 请求ID: ${thisRequestId}, 当前: ${requestIdRef.current}`)
           return
         }
 
@@ -248,13 +247,11 @@ const SplitScoreManagement = () => {
 
   // 处理导入完成 - 导入已在 PhysicalTestImportExport 组件中完成，这里只需刷新数据
   const handleImportComplete = useCallback((result) => {
-    console.log('handleImportComplete 被调用，导入结果:', result)
 
     // result 是导入结果对象，包含 success, updated, failed 等统计信息
     // 导入已经在 PhysicalTestImportExport 组件中完成，这里只需要刷新数据
 
     if (result && (result.success > 0 || result.updated > 0)) {
-      console.log('导入成功，重新加载数据')
       // 重新加载体测记录和学生列表
       loadTestRecords()
       loadStudents({ page: 1 })
@@ -322,6 +319,8 @@ const SplitScoreManagement = () => {
       if (existingRecord) {
         return {
           ...baseFields,
+          id: existingRecord.id,  // 使用体测记录ID，而非学生ID
+          studentId: student.id,  // 保留学生ID用于其他用途
           testDate: existingRecord.test_date || '',
           testItems: existingRecord.testItems,
           itemScores: existingRecord.item_scores || {},  // 后端计算的各项得分
@@ -335,6 +334,8 @@ const SplitScoreManagement = () => {
       } else {
         return {
           ...baseFields,
+          id: `temp_${student.id}`,  // 使用temp_前缀表示需要新建体测记录
+          studentId: student.id,  // 保留学生ID用于创建记录
           testDate: '',
           testItems: {},
           totalScore: 0,
@@ -709,46 +710,67 @@ const SplitScoreManagement = () => {
     setEditingId(null)
   }
 
-  const handleOk = () => {
-    form.validateFields().then(values => {
+  const handleOk = async () => {
+    try {
+      const values = await form.validateFields()
       setLoading(true)
-      setTimeout(() => {
-        const { testDate, educationId, studentName, gender, grade, className, isExempt, exemptReason, remark, ...itemScores } = values
 
-        const updatedRecord = {
-          educationId,
-          studentName,
-          gender,
-          grade,
-          className,
-          testDate: testDate ? testDate.format('YYYY-MM-DD') : '',
-          testItems: isExempt ? {} : { ...itemScores },
-          totalScore: 0,
-          gradeLevel: '',
-          studentStatus: isExempt && exemptReason ? exemptReason : '正常',
-          remark: remark || ''
-        }
+      const { testDate, educationId, studentName, gender, grade, className, isExempt, exemptReason, remark, ...itemScores } = values
 
-        if (editingId) {
-          const isTempRecord = String(editingId).startsWith('temp_')
-          if (isTempRecord) {
-            dispatch(createTestRecord({ ...updatedRecord, id: Date.now() }))
-            message.success('体测记录添加成功')
-          } else {
-            dispatch(updateTestRecord({ ...updatedRecord, id: editingId }))
-            message.success('体测记录更新成功')
+      // 构建后端期望的数据格式（PhysicalTestUpdate schema）
+      const updateData = {
+        id: editingId,
+        test_date: testDate ? testDate.format('YYYY-MM-DD') : undefined,
+        test_notes: remark || undefined,
+        // 体测成绩字段映射
+        height: itemScores.height || undefined,
+        weight: itemScores.weight || undefined,
+        vital_capacity: itemScores.vitalCapacity || undefined,
+        run_50m: itemScores.run50m || undefined,
+        sit_and_reach: itemScores.sitAndReach || undefined,
+        standing_long_jump: itemScores.standingLongJump || undefined,
+        skip_rope: itemScores.ropeSkipping || undefined,
+        sit_up: itemScores.sitUps || undefined,
+        pull_up: itemScores.pullUps || undefined,
+        run_50m_8x: itemScores.run50m8x || undefined,
+        run_800m: itemScores.run800m || undefined,
+        run_1000m: itemScores.run1000m || undefined
+      }
+
+
+
+      if (editingId) {
+        const isTempRecord = String(editingId).startsWith('temp_')
+        if (isTempRecord) {
+          // 创建新的体测记录，使用studentId关联学生
+          const createData = {
+            ...updateData,
+            student_id: selectedStudent?.studentId,  // 使用学生ID创建记录
           }
+          delete createData.id  // 删除临时ID
+          await dispatch(createTestRecord(createData)).unwrap()
+          message.success('体测记录添加成功')
+        } else {
+          // 使用 unwrap() 等待结果并捕获错误
+          await dispatch(updateTestRecord(updateData)).unwrap()
+          message.success('体测记录更新成功，请重新选择学生查看最新数据')
+          // 重新加载数据
+          loadTestRecords()
+          loadStudents({ page: pagination.current })
+          // 清空选中状态，让用户重新选择以查看最新数据
+          setSelectedStudent(null)
         }
+      }
 
-        if (selectedStudent && selectedStudent.educationId === educationId) {
-          setSelectedStudent({ ...updatedRecord, id: editingId || Date.now() })
-        }
+      setIsModalVisible(false)
+      setLoading(false)
+      setEditingId(null)
 
-        setIsModalVisible(false)
-        setLoading(false)
-        setEditingId(null)
-      }, 500)
-    }).catch(() => setLoading(false))
+    } catch (error) {
+      console.error('保存失败:', error)
+      message.error('保存失败: ' + (error.message || '未知错误'))
+      setLoading(false)
+    }
   }
 
   // 导出成绩 - 使用后端API，按照国家标准模板格式
@@ -762,7 +784,6 @@ const SplitScoreManagement = () => {
       queryParams.append('format', 'excel')
 
       const apiUrl = `/api/sports/tests/export?${queryParams.toString()}`
-      console.log('导出API URL:', apiUrl)
 
       // 调用后端导出API
       const response = await fetch(apiUrl, {

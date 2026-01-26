@@ -29,13 +29,13 @@ class SimpleSecurityMiddleware(BaseHTTPMiddleware):
         
         # 为开发环境放宽CSP策略，允许Swagger UI资源
         if request.url.path.startswith("/docs") or request.url.path.startswith("/redoc"):
-            # 允许Swagger UI需要的外部资源
+            # 允许Swagger UI和ReDoc需要的外部资源
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; "
                 "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
                 "img-src 'self' data: https://fastapi.tiangolo.com; "
-                "font-src 'self' https://cdn.jsdelivr.net"
+                "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com"
             )
         else:
             # 其他页面使用严格的CSP

@@ -7,11 +7,11 @@ export const loginUser = createAsyncThunk(
   'auth/login',
   async ({ username, password }, { rejectWithValue }) => {
     try {
-      console.log('开始登录请求:', { username })
+
       const response = await authService.login(username, password)
-      
+
       const { access_token, user_info } = response
-      
+
       // 安全地存储到本地存储
       try {
         if (typeof window !== 'undefined') {
@@ -21,15 +21,15 @@ export const loginUser = createAsyncThunk(
       } catch (error) {
         console.warn('无法保存到localStorage:', error)
       }
-      
+
       return response
     } catch (error) {
       console.error('登录失败:', error)
-      const errorMessage = error.response?.data?.error || 
-                          error.response?.data?.detail || 
-                          error.response?.data?.message || 
-                          error.message || 
-                          '登录失败'
+      const errorMessage = error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.response?.data?.message ||
+        error.message ||
+        '登录失败'
       return rejectWithValue(errorMessage)
     }
   }
@@ -39,19 +39,17 @@ export const registerUser = createAsyncThunk(
   'auth/register',
   async (userData, { rejectWithValue }) => {
     try {
-      console.log('开始注册请求:', userData)
       const response = await authService.register(userData)
-      console.log('注册成功:', response)
       return response
     } catch (error) {
       console.error('注册失败:', error)
-      
+
       let errorMessage = '注册失败'
-      
+
       if (error.response) {
         const { status, data } = error.response
         console.error('服务器错误:', status, data)
-        
+
         if (data?.error) {
           errorMessage = data.error
         } else if (data?.detail) {
@@ -70,7 +68,7 @@ export const registerUser = createAsyncThunk(
         console.error('请求配置错误:', error.message)
         errorMessage = error.message || '请求失败'
       }
-      
+
       return rejectWithValue(errorMessage)
     }
   }
@@ -84,11 +82,11 @@ export const getCurrentUser = createAsyncThunk(
       return response
     } catch (error) {
       console.error('获取用户信息失败:', error)
-      const errorMessage = error.response?.data?.error || 
-                          error.response?.data?.detail || 
-                          error.response?.data?.message || 
-                          error.message || 
-                          '获取用户信息失败'
+      const errorMessage = error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.response?.data?.message ||
+        error.message ||
+        '获取用户信息失败'
       return rejectWithValue(errorMessage)
     }
   }
@@ -102,11 +100,11 @@ export const updateUserProfile = createAsyncThunk(
       return response
     } catch (error) {
       console.error('更新用户信息失败:', error)
-      const errorMessage = error.response?.data?.error || 
-                          error.response?.data?.detail || 
-                          error.response?.data?.message || 
-                          error.message || 
-                          '更新用户信息失败'
+      const errorMessage = error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.response?.data?.message ||
+        error.message ||
+        '更新用户信息失败'
       return rejectWithValue(errorMessage)
     }
   }
@@ -123,11 +121,11 @@ export const changePassword = createAsyncThunk(
       return response
     } catch (error) {
       console.error('修改密码失败:', error)
-      const errorMessage = error.response?.data?.error || 
-                          error.response?.data?.detail || 
-                          error.response?.data?.message || 
-                          error.message || 
-                          '修改密码失败'
+      const errorMessage = error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.response?.data?.message ||
+        error.message ||
+        '修改密码失败'
       return rejectWithValue(errorMessage)
     }
   }
@@ -138,9 +136,9 @@ export const refreshToken = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await authService.refreshToken()
-      
+
       const { access_token, user_info } = response
-      
+
       // 更新本地存储
       try {
         if (typeof window !== 'undefined') {
@@ -150,15 +148,15 @@ export const refreshToken = createAsyncThunk(
       } catch (error) {
         console.warn('无法更新localStorage:', error)
       }
-      
+
       return response
     } catch (error) {
       console.error('刷新令牌失败:', error)
-      const errorMessage = error.response?.data?.error || 
-                          error.response?.data?.detail || 
-                          error.response?.data?.message || 
-                          error.message || 
-                          '刷新令牌失败'
+      const errorMessage = error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.response?.data?.message ||
+        error.message ||
+        '刷新令牌失败'
       return rejectWithValue(errorMessage)
     }
   }
@@ -198,7 +196,7 @@ const authSlice = createSlice({
       state.user = null
       state.token = null
       state.error = null
-      
+
       // 安全地清除本地存储
       try {
         if (typeof window !== 'undefined') {
@@ -218,12 +216,12 @@ const authSlice = createSlice({
         if (typeof window !== 'undefined') {
           const token = localStorage.getItem('access_token')
           const userInfo = localStorage.getItem('user_info')
-          
+
           if (token && userInfo) {
             state.isAuthenticated = true
             state.token = token
             state.user = JSON.parse(userInfo)
-            console.log('从localStorage恢复认证状态:', state.user)
+
           }
         }
       } catch (error) {
@@ -259,7 +257,7 @@ const authSlice = createSlice({
         state.user = null
         state.error = action.payload
       })
-      
+
       // 注册
       .addCase(registerUser.pending, (state) => {
         state.loading = true
@@ -273,7 +271,7 @@ const authSlice = createSlice({
         state.loading = false
         state.error = action.payload
       })
-      
+
       // 获取当前用户
       .addCase(getCurrentUser.pending, (state) => {
         state.loading = true
@@ -294,7 +292,7 @@ const authSlice = createSlice({
         state.loading = false
         state.error = action.payload
       })
-      
+
       // 更新用户信息
       .addCase(updateUserProfile.pending, (state) => {
         state.loading = true
@@ -316,7 +314,7 @@ const authSlice = createSlice({
         state.loading = false
         state.error = action.payload
       })
-      
+
       // 修改密码
       .addCase(changePassword.pending, (state) => {
         state.loading = true
@@ -329,7 +327,7 @@ const authSlice = createSlice({
         state.loading = false
         state.error = action.payload
       })
-      
+
       // 刷新令牌
       .addCase(refreshToken.pending, (state) => {
         state.loading = true
@@ -344,7 +342,7 @@ const authSlice = createSlice({
         state.loading = false
         state.error = action.payload
       })
-      
+
       // 登出
       .addCase(logoutUser.pending, (state) => {
         state.loading = true
@@ -355,7 +353,7 @@ const authSlice = createSlice({
         state.user = null
         state.token = null
         state.error = null
-        
+
         // 清除本地存储
         try {
           if (typeof window !== 'undefined') {
@@ -372,7 +370,7 @@ const authSlice = createSlice({
         state.isAuthenticated = false
         state.user = null
         state.token = null
-        
+
         try {
           if (typeof window !== 'undefined') {
             localStorage.removeItem('access_token')

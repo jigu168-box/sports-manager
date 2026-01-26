@@ -27,7 +27,8 @@ def get_db():
 # JWT配置
 SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production-2024")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+# Token 过期时间 - 开发环境设置为 24 小时 (1440 分钟)，生产环境建议设置为更短时间并配合 refresh token
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
 class AuthService:
     """认证服务类"""
@@ -189,6 +190,7 @@ class PermissionType(Enum):
     SPORTS_MEET_DELETE = "sports_meet_delete"
     SPORTS_MEET_APPROVE = "sports_meet_approve"
     SPORTS_MEET_EXPORT = "sports_meet_export"
+    SPORTS_MEET_MANAGE = "sports_meet_manage"
     
     # 学校管理权限
     SCHOOL_READ = "school_read"
@@ -222,6 +224,7 @@ ROLE_PERMISSIONS = {
         PermissionType.SPORTS_MEET_DELETE,
         PermissionType.SPORTS_MEET_APPROVE,
         PermissionType.SPORTS_MEET_EXPORT,
+        PermissionType.SPORTS_MEET_MANAGE,
     ],
     "teacher": [
         # 教师权限
@@ -241,6 +244,7 @@ ROLE_PERMISSIONS = {
         PermissionType.SPORTS_MEET_READ,
         PermissionType.SPORTS_MEET_UPDATE,
         PermissionType.SPORTS_MEET_EXPORT,
+        PermissionType.SPORTS_MEET_MANAGE,
     ],
     "student": [
         # 学生权限（只能查看自己的信息）
@@ -263,10 +267,10 @@ from functools import wraps
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 def get_current_user_from_token(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(lambda: None)  # 这里会在路由中正确注入
 ):
     """从令牌获取当前用户信息"""
@@ -298,7 +302,7 @@ def get_current_user_from_token(
     return user
 
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db)
 ):
     """获取当前用户"""

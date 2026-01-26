@@ -1,6 +1,6 @@
 /* Physical Test Overview Dashboard V2 */
 
-.dashboard-container {
+.pt-dashboard-container {
     padding: 16px;
     background: #f0f2f5;
     height: calc(100vh - 64px);

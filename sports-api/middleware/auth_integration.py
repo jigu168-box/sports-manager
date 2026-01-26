@@ -33,6 +33,8 @@ class V2AuthIntegrationMiddleware(BaseHTTPMiddleware):
         self.protected_paths = [
             "/api/sports/tests",
             "/api/sports/data-sync",
+            "/api/sports/schedules",
+            "/api/sports/results",
             "/api/admin",
             "/api/academic"
         ]
@@ -169,6 +171,10 @@ class V2AuthIntegrationMiddleware(BaseHTTPMiddleware):
         """中间件主处理函数"""
         path = request.url.path
         method = request.method
+        
+        # 允许所有 OPTIONS 请求通过（CORS 预检）
+        if method == "OPTIONS":
+            return await call_next(request)
         
         # 检查是否需要认证
         if not self.needs_authentication(path):

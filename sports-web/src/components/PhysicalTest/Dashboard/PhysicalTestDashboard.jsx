@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react'
-import { Row, Col, Typography, Spin, Empty } from 'antd'
+import React, { useEffect, useState, useMemo } from 'react'
+import { Row, Col, Typography, Spin, Empty, Select, Space } from 'antd'
 import { useSelector, useDispatch } from 'react-redux'
 import { fetchPhysicalTestStatistics } from '../../../store/physicalTestSlice'
 
@@ -21,14 +21,29 @@ const PhysicalTestDashboard = () => {
 
   const statisticsLoading = statistics.loading
 
+  // 学年选择状态
+  const currentYear = new Date().getFullYear()
+  const academicYears = useMemo(() => [
+    `${currentYear}-${currentYear + 1}`,
+    `${currentYear - 1}-${currentYear}`,
+    `${currentYear - 2}-${currentYear - 1}`,
+  ], [currentYear])
+
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState(academicYears[0])
+
   useEffect(() => {
-    // 获取统计数据 (默认获取全校范围)
-    dispatch(fetchPhysicalTestStatistics({}))
-  }, [dispatch])
+    // 获取统计数据 - 传入学年参数
+    // 获取统计数据 - 传入学年参数
+    dispatch(fetchPhysicalTestStatistics({ academic_year: selectedAcademicYear }))
+  }, [dispatch, selectedAcademicYear])
+
+  const handleAcademicYearChange = (value) => {
+    setSelectedAcademicYear(value)
+  }
 
   if (statisticsLoading) {
     return (
-      <div className="dashboard-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+      <div className="pt-dashboard-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
         <Spin size="large" tip="正在加载实时监控数据...">
           <div style={{ padding: 50 }} />
         </Spin>
@@ -39,17 +54,40 @@ const PhysicalTestDashboard = () => {
   // 如果没有数据，显示缺省页
   if (!statistics.summary || statistics.summary.total_students === 0) {
     return (
-      <div className="dashboard-container">
-        <Empty description="暂无体测数据，请先录入成绩" />
+      <div className="pt-dashboard-container">
+        <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <Title level={2} style={{ margin: 0 }}>体测进度实时看板</Title>
+            <Typography.Text type="secondary">实时监控全校体测完成进度与质量</Typography.Text>
+          </div>
+          <Select
+            value={selectedAcademicYear}
+            onChange={handleAcademicYearChange}
+            style={{ width: 140 }}
+            options={academicYears.map(year => ({ value: year, label: year + ' 学年' }))}
+          />
+        </div>
+        <Empty description={`${selectedAcademicYear} 学年暂无体测数据，请先录入成绩`} />
       </div>
     )
   }
 
   return (
-    <div className="dashboard-container">
-      <div style={{ marginBottom: 24 }}>
-        <Title level={2} style={{ margin: 0 }}>体测进度实时看板</Title>
-        <Typography.Text type="secondary">实时监控全校体测完成进度与质量</Typography.Text>
+    <div className="pt-dashboard-container">
+      <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <Title level={2} style={{ margin: 0 }}>体测进度实时看板</Title>
+          <Typography.Text type="secondary">实时监控全校体测完成进度与质量</Typography.Text>
+        </div>
+        <Space>
+          <Typography.Text type="secondary">学年：</Typography.Text>
+          <Select
+            value={selectedAcademicYear}
+            onChange={handleAcademicYearChange}
+            style={{ width: 140 }}
+            options={academicYears.map(year => ({ value: year, label: year + ' 学年' }))}
+          />
+        </Space>
       </div>
 
       <Row gutter={[24, 24]} className="dashboard-main-row">

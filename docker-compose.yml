@@ -1,77 +1,88 @@
 version: '3.8'
 
 services:
-  # Redis服务（用于缓存和会话管理）
+  # 数据库服务
+  db:
+    image: postgres:15-alpine
+    container_name: sports-db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sports_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sports_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sports_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - sports-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sports_user} -d ${POSTGRES_DB:-sports_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis缓存服务
   redis:
     image: redis:7-alpine
-    container_name: sporttools-redis
-    ports:
-      - "6379:6379"
+    container_name: sports-redis
+    restart: always
     volumes:
       - redis_data:/data
+    ports:
+      - "6379:6379"
     networks:
-      - sporttools-network
-    restart: unless-stopped
+      - sports-network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # 后端API服务
+  # 后端服务
   backend:
-    build:
+    build: 
       context: ./sports-api
       dockerfile: Dockerfile
-    container_name: sporttools-backend
-    ports:
-      - "8000:8000"
+    container_name: sports-backend
+    restart: always
     environment:
-      - PYTHONUNBUFFERED=1
-      - DATABASE_URL=sqlite:///./sports_teaching.db
-      - REDIS_URL=redis://redis:6379
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sports_user}:${POSTGRES_PASSWORD:-sports_password}@db:5432/${POSTGRES_DB:-sports_db}
+      REDIS_URL: redis://redis:6379/0
+      # 生成随机密钥，生产环境应固定
+      SECRET_KEY: ${SECRET_KEY:-automatic_generated_secret_key_change_me_in_production}
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 1440
     volumes:
-      - ./sports-api/sports_teaching.db:/app/sports_teaching.db
       - ./sports-api/uploads:/app/uploads
       - ./sports-api/logs:/app/logs
-    networks:
-      - sporttools-network
-    restart: unless-stopped
     depends_on:
-      - redis
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sports-network
+    command: sh -c "python -m alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port 8000"
 
   # 前端服务
   frontend:
     build:
       context: ./sports-web
       dockerfile: Dockerfile
-    container_name: sporttools-frontend
+    container_name: sports-frontend
+    restart: always
     ports:
       - "80:80"
-    environment:
-      - VITE_API_BASE_URL=http://backend:8000/api
     depends_on:
       - backend
     networks:
-      - sporttools-network
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      - sports-network
 
-# 数据卷配置
 volumes:
+  postgres_data:
   redis_data:
 
-# 网络配置
 networks:
-  sporttools-network:
+  sports-network:
     driver: bridge
-    name: sporttools-network

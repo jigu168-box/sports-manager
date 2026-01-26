@@ -23,6 +23,10 @@ class SimpleV2AuthMiddleware(BaseHTTPMiddleware):
         # 需要认证的路径
         self.protected_paths = [
             "/api/sports/tests",
+            "/api/sports/meets",
+            "/api/sports/registrations",
+            # "/api/sports/schedules",
+            "/api/sports/results",
             "/api/admin",
             "/api/academic"
         ]
@@ -54,23 +58,41 @@ class SimpleV2AuthMiddleware(BaseHTTPMiddleware):
         return False
     
     async def authenticate_user(self, request: Request) -> Optional[dict]:
-        """认证用户"""
+        """认证用户 - 使用JWT验证"""
         try:
             auth_header = request.headers.get("Authorization")
+            # 调试：打印所有headers
+            logger.info(f"收到请求: {request.method} {request.url.path}")
+            logger.info(f"Authorization头: {auth_header[:50] if auth_header else '无'}...")
+            
             if not auth_header or not auth_header.startswith("Bearer "):
+                logger.debug(f"无Authorization头部: {request.url.path}")
                 return None
             
             token = auth_header.split(" ")[1]
             
-            # 简化的token验证 - 在实际应用中应该验证JWT
-            if token and len(token) > 10:  # 基本的token格式检查
-                return {
-                    "id": 1,
-                    "username": "admin", 
-                    "role": "admin"
-                }
+            # 使用真正的JWT验证
+            from auth import AuthService
+            payload = AuthService.verify_token(token)
+            if not payload:
+                logger.warning(f"JWT验证失败: {request.url.path}")
+                return None
             
-            return None
+            # 从payload中提取用户信息
+            user_id = payload.get("sub")
+            username = payload.get("username", "unknown")
+            role = payload.get("role", "user")
+            
+            if not user_id:
+                logger.warning(f"Token中缺少用户ID: {request.url.path}")
+                return None
+            
+            logger.debug(f"认证成功: user_id={user_id}, username={username}")
+            return {
+                "id": int(user_id),
+                "username": username, 
+                "role": role
+            }
             
         except Exception as e:
             logger.error(f"认证失败: {e}")
@@ -86,20 +108,15 @@ class SimpleV2AuthMiddleware(BaseHTTPMiddleware):
         
         # 执行认证
         user = await self.authenticate_user(request)
-        if not user:
-            return JSONResponse(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                content={
-                    "error": "未认证",
-                    "message": "需要有效的访问令牌"
-                },
-                headers={"WWW-Authenticate": "Bearer"}
-            )
-        
-        # 将用户信息存储到请求状态
-        request.state.user = user
-        request.state.user_id = user["id"]
-        request.state.username = user["username"]
+        if user:
+            # 将用户信息存储到请求状态
+            request.state.user = user
+            request.state.user_id = user["id"]
+            request.state.username = user["username"]
+        else:
+            # 即使认证失败，也让请求继续到路由层
+            # 路由层会进行自己的认证检查
+            logger.debug(f"中间件认证失败，继续到路由层: {path}")
         
         # 继续处理请求
         response = await call_next(request)

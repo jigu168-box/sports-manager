@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import {
   Table, Button, Space, Card, message, Modal, Form, Input, Select,
-  Popconfirm, Tag, Tooltip, Row, Col, Statistic, Switch
+  Popconfirm, Tag, Tooltip, Row, Col, Statistic, Switch, Drawer, Divider, Checkbox, Alert, Typography, Badge
 } from 'antd'
 import {
   UserOutlined, PlusOutlined, EditOutlined, DeleteOutlined,
-  ReloadOutlined, SearchOutlined
+  ReloadOutlined, SearchOutlined, SafetyCertificateOutlined, CheckCircleFilled
 } from '@ant-design/icons'
 
 import {
@@ -15,18 +15,34 @@ import {
 } from '../store/adminSlice'
 
 const { Option } = Select
+const { Title, Text } = Typography
 
 const UsersV2 = () => {
   const dispatch = useDispatch()
   const { users, loading, error, selectedUser } = useSelector(state => state.admin)
   const auth = useSelector(state => state.auth)
-  
+
   const [isModalVisible, setIsModalVisible] = useState(false)
+  const [isAuthDrawerVisible, setIsAuthDrawerVisible] = useState(false)
   const [modalType, setModalType] = useState('create')
   const [searchText, setSearchText] = useState('')
   const [filterRole, setFilterRole] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
   const [form] = Form.useForm()
+
+  // 模拟权限矩阵数据 (对应 MainLayout 中的配置)
+  const permissionMatrix = [
+    { key: 'dashboard', label: '仪表盘', admin: true, teacher: true, student: true },
+    { key: 'students', label: '学生管理', admin: true, teacher: true, student: false },
+    { key: 'classes', label: '班级管理', admin: true, teacher: true, student: false },
+    { key: 'users', label: '用户管理', admin: true, teacher: false, student: false },
+    { key: 'school_info', label: '学校信息', admin: true, teacher: false, student: false },
+    { key: 'physical_test', label: '体测系统', admin: true, teacher: true, student: true },
+    { key: 'score_calculator', label: '成绩计算器', admin: true, teacher: true, student: true },
+    { key: 'sports_meet', label: '运动会系统', admin: true, teacher: true, student: false },
+    { key: 'score_mgmt', label: '成绩管理', admin: true, teacher: true, student: false },
+    { key: 'reports', label: '报告生成', admin: true, teacher: true, student: false },
+  ]
 
   const fetchUsers = (params = {}) => {
     const searchParams = {
@@ -51,22 +67,14 @@ const UsersV2 = () => {
 
   const columns = [
     {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 60,
-      sorter: true
-    },
-    {
       title: '用户名',
       dataIndex: 'username',
       key: 'username',
-      width: 120,
       render: (text, record) => (
         <Space size="small">
           <UserOutlined />
-          <span>{text}</span>
-          {record.id === auth.user?.id && <Tag color="blue" style={{ marginLeft: 4 }}>我</Tag>}
+          <span style={{ fontWeight: 500 }}>{text}</span>
+          {record.id === auth.user?.id && <Tag color="blue">我</Tag>}
         </Space>
       )
     },
@@ -74,41 +82,25 @@ const UsersV2 = () => {
       title: '真实姓名',
       dataIndex: 'real_name',
       key: 'real_name',
-      width: 100,
-      render: (text) => text || <span style={{ color: '#ccc' }}>未设置</span>
-    },
-    {
-      title: '邮箱',
-      dataIndex: 'email',
-      key: 'email',
-      width: 160,
-      ellipsis: true,
-      render: (text) => text || <span style={{ color: '#ccc' }}>未设置</span>
+      render: (text) => text || '--'
     },
     {
       title: '角色',
       dataIndex: 'role',
       key: 'role',
-      width: 90,
       render: (role) => {
         const config = {
           admin: { color: 'red', text: '管理员' },
           teacher: { color: 'blue', text: '教师' },
           student: { color: 'green', text: '学生' }
         }[role] || { color: 'default', text: role }
-        return <Tag color={config.color}>{config.text}</Tag>
-      },
-      filters: [
-        { text: '管理员', value: 'admin' },
-        { text: '教师', value: 'teacher' },
-        { text: '学生', value: 'student' }
-      ]
+        return <Tag color={config.color} style={{ borderRadius: 4 }}>{config.text}</Tag>
+      }
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
-      width: 90,
       render: (status, record) => (
         <Switch
           checked={status === 'active'}
@@ -121,30 +113,21 @@ const UsersV2 = () => {
       )
     },
     {
-      title: '最后登录',
-      dataIndex: 'last_login_at',
-      key: 'last_login_at',
-      width: 100,
-      render: (time) => time ? new Date(time).toLocaleDateString() : <span style={{ color: '#ccc' }}>从未</span>
-    },
-    {
       title: '操作',
       key: 'actions',
-      width: 100,
-      fixed: 'right',
+      width: 120,
+      align: 'right',
       render: (_, record) => (
         <Space size="small">
-          <Tooltip title="编辑">
-            <Button type="link" icon={<EditOutlined />} onClick={() => handleEdit(record)} size="small" />
-          </Tooltip>
+          <Button type="text" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
           <Popconfirm
             title="确定删除此用户？"
             onConfirm={() => handleDelete(record.id)}
             disabled={record.id === auth.user?.id}
+            okText="确定"
+            cancelText="取消"
           >
-            <Tooltip title="删除">
-              <Button type="link" danger icon={<DeleteOutlined />} size="small" disabled={record.id === auth.user?.id} />
-            </Tooltip>
+            <Button type="text" danger icon={<DeleteOutlined />} disabled={record.id === auth.user?.id} />
           </Popconfirm>
         </Space>
       )
@@ -202,150 +185,167 @@ const UsersV2 = () => {
 
   const handleSearch = () => fetchUsers({ page: 1 })
 
-  const handleTableChange = (pagination, filters, sorter) => {
-    const params = { page: pagination.current, page_size: pagination.pageSize }
-    if (filters.role?.length > 0) params.role = filters.role[0]
-    if (filters.status?.length > 0) params.status = filters.status[0]
-    if (sorter.field) {
-      params.sort_by = sorter.field
-      params.sort_order = sorter.order === 'ascend' ? 'asc' : 'desc'
-    }
-    fetchUsers(params)
-  }
-
-  // 统计数据
-  const adminCount = users.items?.filter(u => u.role === 'admin').length || 0
-  const teacherCount = users.items?.filter(u => u.role === 'teacher').length || 0
-  const activeCount = users.items?.filter(u => u.status === 'active').length || 0
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '16px', overflow: 'hidden' }}>
-      {/* 页面标题 */}
-      <div style={{ marginBottom: '16px', flexShrink: 0 }}>
-        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 'bold' }}>
-          <UserOutlined style={{ marginRight: '8px' }} />
-          用户管理
-        </h1>
+    <div style={{ padding: '24px', background: '#f5f7fa', minHeight: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <div>
+          <Title level={3} style={{ margin: 0 }}>用户管理</Title>
+          <Text type="secondary">管理系统用户及其对应的角色权限范围</Text>
+        </div>
+        <Space>
+          <Button
+            icon={<SafetyCertificateOutlined />}
+            onClick={() => setIsAuthDrawerVisible(true)}
+            style={{ borderRadius: 8 }}
+          >
+            角色权限概览
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={handleCreate}
+            style={{ borderRadius: 8, background: '#1890ff' }}
+          >
+            新增用户
+          </Button>
+        </Space>
       </div>
 
-      {/* 统计信息 */}
-      <Row gutter={16} style={{ marginBottom: '16px', flexShrink: 0 }}>
-        <Col xs={12} sm={6}>
-          <Card size="small"><Statistic title="用户总数" value={users.total} prefix={<UserOutlined />} /></Card>
+      <Row gutter={16} style={{ marginBottom: 24 }}>
+        <Col span={6}>
+          <Card bordered={false} bodyStyle={{ padding: 16 }}>
+            <Statistic title="用户总数" value={users.total} prefix={<UserOutlined />} />
+          </Card>
         </Col>
-        <Col xs={12} sm={6}>
-          <Card size="small"><Statistic title="管理员" value={adminCount} valueStyle={{ color: '#cf1322' }} /></Card>
+        <Col span={6}>
+          <Card bordered={false} bodyStyle={{ padding: 16 }}>
+            <Statistic title="在线管理员" value={users.items?.filter(u => u.role === 'admin').length} valueStyle={{ color: '#cf1322' }} />
+          </Card>
         </Col>
-        <Col xs={12} sm={6}>
-          <Card size="small"><Statistic title="教师" value={teacherCount} valueStyle={{ color: '#1890ff' }} /></Card>
-        </Col>
-        <Col xs={12} sm={6}>
-          <Card size="small"><Statistic title="已启用" value={activeCount} valueStyle={{ color: '#52c41a' }} /></Card>
+        <Col span={12}>
+          <Card bordered={false} bodyStyle={{ padding: 16 }}>
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center', height: 48 }}>
+              <Input
+                placeholder="搜索用户名或姓名"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                onPressEnter={handleSearch}
+                prefix={<SearchOutlined />}
+                allowClear
+                style={{ width: 250, borderRadius: 8 }}
+              />
+              <Select placeholder="状态过滤" value={filterStatus || undefined} onChange={setFilterStatus} allowClear style={{ width: 120 }}>
+                <Option value="active">正常</Option>
+                <Option value="inactive">禁止</Option>
+              </Select>
+              <Button type="primary" onClick={handleSearch}>筛选</Button>
+            </div>
+          </Card>
         </Col>
       </Row>
 
-      {/* 搜索和操作区域 */}
-      <Card size="small" style={{ marginBottom: '16px', flexShrink: 0 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-          <Input
-            placeholder="搜索用户名或姓名"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            onPressEnter={handleSearch}
-            prefix={<SearchOutlined />}
-            allowClear
-            style={{ width: 180 }}
-          />
-          <Select placeholder="角色" value={filterRole || undefined} onChange={setFilterRole} allowClear style={{ width: 100 }}>
-            <Option value="admin">管理员</Option>
-            <Option value="teacher">教师</Option>
-            <Option value="student">学生</Option>
-          </Select>
-          <Select placeholder="状态" value={filterStatus || undefined} onChange={setFilterStatus} allowClear style={{ width: 100 }}>
-            <Option value="active">启用</Option>
-            <Option value="inactive">禁用</Option>
-          </Select>
-          <Button icon={<SearchOutlined />} type="primary" onClick={handleSearch}>搜索</Button>
-          <Button icon={<ReloadOutlined />} onClick={() => { setSearchText(''); setFilterRole(''); setFilterStatus(''); fetchUsers() }}>重置</Button>
-          <div style={{ flex: 1 }} />
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>添加用户</Button>
-        </div>
-      </Card>
-
-      {/* 用户表格 */}
-      <Card size="small" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }} bodyStyle={{ flex: 1, overflow: 'hidden', padding: 0 }}>
+      <Card bordered={false} bodyStyle={{ padding: 0 }}>
         <Table
           columns={columns}
           dataSource={users.items}
           loading={loading}
           rowKey="id"
-          onChange={handleTableChange}
           pagination={{
             current: users.page,
             pageSize: users.pageSize,
             total: users.total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
-            size: 'small'
+            size: 'default'
           }}
-          scroll={{ x: 900 }}
-          size="small"
+          scroll={{ x: 800 }}
         />
       </Card>
 
-      {/* 创建/编辑用户模态框 */}
+      {/* 权限概览 Drawer */}
+      <Drawer
+        title={<Space><SafetyCertificateOutlined /> 系统角色功能授权清单</Space>}
+        placement="right"
+        onClose={() => setIsAuthDrawerVisible(false)}
+        open={isAuthDrawerVisible}
+        width={600}
+      >
+        <Alert
+          message="权限说明"
+          description="超级管理员拥有系统所有权限。教师及学生角色的访问权限由下方矩阵预设。目前版本通过隐藏菜单方式实现。未来版本将支持自定义勾选。"
+          type="info"
+          showIcon
+          style={{ marginBottom: 24 }}
+        />
+
+        <Table
+          dataSource={permissionMatrix}
+          pagination={false}
+          size="small"
+          bordered
+          rowKey="key"
+          columns={[
+            { title: '系统/功能模块', dataIndex: 'label', key: 'label' },
+            {
+              title: '管理员',
+              key: 'admin',
+              align: 'center',
+              render: () => <CheckCircleFilled style={{ color: '#52c41a' }} />
+            },
+            {
+              title: '教师',
+              dataIndex: 'teacher',
+              key: 'teacher',
+              align: 'center',
+              render: (v) => v ? <CheckCircleFilled style={{ color: '#52c41a' }} /> : <Text type="disabled">--</Text>
+            },
+            {
+              title: '学生',
+              dataIndex: 'student',
+              key: 'student',
+              align: 'center',
+              render: (v) => v ? <CheckCircleFilled style={{ color: '#52c41a' }} /> : <Text type="disabled">--</Text>
+            },
+          ]}
+        />
+      </Drawer>
+
+      {/* 用户编辑 Modal */}
       <Modal
-        title={modalType === 'create' ? '添加用户' : '编辑用户'}
+        title={modalType === 'create' ? '新增系统用户' : '编辑用户信息'}
         open={isModalVisible}
-        onCancel={() => { setIsModalVisible(false); form.resetFields() }}
+        onCancel={() => setIsModalVisible(false)}
         footer={null}
-        width={480}
+        width={500}
+        centered
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="username" label="用户名" rules={[{ required: true, message: '请输入用户名' }, { min: 3, message: '至少3个字符' }]}>
-                <Input placeholder="用户名" />
+              <Form.Item name="username" label="用户名" rules={[{ required: true }]}>
+                <Input placeholder="建议使用拼音或英文" style={{ borderRadius: 6 }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="real_name" label="真实姓名" rules={[{ required: true, message: '请输入姓名' }]}>
-                <Input placeholder="真实姓名" />
+              <Form.Item name="real_name" label="真实姓名" rules={[{ required: true }]}>
+                <Input placeholder="请输入姓名" style={{ borderRadius: 6 }} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="email" label="邮箱" rules={[{ type: 'email', message: '请输入有效邮箱' }]}>
-            <Input placeholder="邮箱地址" />
+          <Form.Item name="role" label="分配角色" rules={[{ required: true }]}>
+            <Select placeholder="请选择该用户的职能角色">
+              <Option value="admin">超级管理员</Option>
+              <Option value="teacher">体育教师/裁判</Option>
+              <Option value="student">普通学生</Option>
+            </Select>
           </Form.Item>
           {modalType === 'create' && (
-            <Form.Item name="password" label="密码" rules={[{ required: true, message: '请输入密码' }, { min: 6, message: '至少6个字符' }]}>
-              <Input.Password placeholder="密码" />
+            <Form.Item name="password" label="初始登录密码" rules={[{ required: true, min: 6 }]}>
+              <Input.Password placeholder="至少6位长度" style={{ borderRadius: 6 }} />
             </Form.Item>
           )}
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="role" label="角色" rules={[{ required: true, message: '请选择角色' }]}>
-                <Select placeholder="选择角色">
-                  <Option value="admin">管理员</Option>
-                  <Option value="teacher">教师</Option>
-                  <Option value="student">学生</Option>
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="status" label="状态" initialValue="active" rules={[{ required: true }]}>
-                <Select placeholder="选择状态">
-                  <Option value="active">启用</Option>
-                  <Option value="inactive">禁用</Option>
-                </Select>
-              </Form.Item>
-            </Col>
-          </Row>
-          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+          <Form.Item style={{ textAlign: 'right', marginTop: 32, marginBottom: 0 }}>
             <Space>
               <Button onClick={() => setIsModalVisible(false)}>取消</Button>
-              <Button type="primary" htmlType="submit" loading={loading}>{modalType === 'create' ? '创建' : '更新'}</Button>
+              <Button type="primary" htmlType="submit" loading={loading} style={{ padding: '0 24px' }}>保存信息</Button>
             </Space>
           </Form.Item>
         </Form>

@@ -1,0 +1,244 @@
+.mobile-live-container {
+    min-height: 100vh;
+    background: #0a0a14;
+    color: #fff;
+    padding: 16px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding-bottom: 80px;
+}
+
+/* Header & Stats */
+.live-header {
+    margin-bottom: 24px;
+}
+
+.live-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #00f2ff, #0072ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.live-progress-container {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid rgba(0, 242, 255, 0.1);
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #a0a0c0;
+}
+
+.progress-bar-bg {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00f2ff, #00d2ff);
+    box-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+    transition: width 1s ease-out;
+}
+
+/* Tabs */
+.live-tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.live-tab {
+    padding: 8px 16px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+    font-size: 14px;
+    color: #a0a0c0;
+    border: 1px solid transparent;
+    transition: all 0.3s;
+}
+
+.live-tab.active {
+    background: rgba(0, 242, 255, 0.1);
+    color: #00f2ff;
+    border-color: rgba(0, 242, 255, 0.3);
+}
+
+/* Result Cards */
+.result-card {
+    background: #151525;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    animation: slideIn 0.5s ease-out forwards;
+}
+
+.result-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 8px;
+}
+
+.result-event-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.result-time {
+    font-size: 12px;
+    color: #606080;
+}
+
+.winner-row {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    gap: 12px;
+}
+
+.winner-rank {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.rank-1 {
+    background: #ffd700;
+    color: #000;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+
+.rank-2 {
+    background: #c0c0c0;
+    color: #000;
+}
+
+.rank-3 {
+    background: #cd7f32;
+    color: #000;
+}
+
+.winner-info {
+    flex: 1;
+}
+
+.winner-name {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.winner-class {
+    font-size: 12px;
+    color: #a0a0c0;
+}
+
+.winner-performance {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: #00f2ff;
+    font-weight: 700;
+}
+
+.record-tag {
+    font-size: 10px;
+    background: #ff4d4f;
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+/* Standings */
+.standing-row {
+    display: flex;
+    align-items: center;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    gap: 16px;
+}
+
+.standing-rank {
+    font-size: 18px;
+    font-weight: 800;
+    width: 24px;
+    color: #606080;
+}
+
+.rank-top {
+    color: #00f2ff;
+}
+
+.standing-name {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.standing-points {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.standing-points-unit {
+    font-size: 12px;
+    color: #a0a0c0;
+    margin-left: 4px;
+}
+
+/* Animations */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Skeleton Pulse */
+.skeleton-pulse {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 75%);
+    background-size: 200% 100%;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}

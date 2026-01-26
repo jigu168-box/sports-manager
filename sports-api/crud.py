@@ -1201,17 +1201,28 @@ class PhysicalTestCRUD:
         # 5. 班级进度分析 (Class Progress)
         class_progress = []
         if grade or not class_id: # 只有在大范围搜索时才显示班级列表
-            # 获取范围内的所有班级
+            # 获取范围内的所有班级 - 添加学年筛选
             class_query = db.query(ClassModel)
             if grade:
                 class_query = class_query.filter(ClassModel.grade == grade)
+            if academic_year:
+                class_query = class_query.filter(ClassModel.academic_year == academic_year)
             classes_in_scope = class_query.all()
             
             for cls in classes_in_scope:
-                cls_total = db.query(StudentClassRelation).filter(
-                    StudentClassRelation.class_id == cls.id,
-                    StudentClassRelation.is_current == True
-                ).count()
+                # 统计班级人数 - 按学年筛选
+                if academic_year:
+                    cls_total = db.query(StudentClassRelation).filter(
+                        StudentClassRelation.class_id == cls.id,
+                        StudentClassRelation.academic_year == academic_year,
+                        StudentClassRelation.status.in_(valid_statuses)
+                    ).count()
+                else:
+                    cls_total = db.query(StudentClassRelation).filter(
+                        StudentClassRelation.class_id == cls.id,
+                        StudentClassRelation.is_current == True,
+                        StudentClassRelation.status == 'active'
+                    ).count()
                 
                 cls_tested = db.query(PhysicalTest.student_id).filter(
                     PhysicalTest.class_id == cls.id,

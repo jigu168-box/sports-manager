@@ -681,27 +681,21 @@ function lookupBonusScore(extraValue, table) {
 export function calculateBonusScore(testItems, grade, gender, itemScores = {}, scoringStandards = null) {
   let bonusScore = 0
 
-  console.log('=== 加分计算开始 ===')
-  console.log('年级:', grade)
-  console.log('性别:', gender)
-  console.log('测试成绩:', testItems)
-  console.log('项目得分:', itemScores)
-  console.log('评分标准:', scoringStandards)
+
 
   // 判断学段
   const primaryGrades = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级']
   const isPrimary = primaryGrades.includes(grade)
 
-  console.log('是否小学:', isPrimary)
+
 
   if (isPrimary) {
     // 小学：1分钟跳绳，加分幅度为20分
-    console.log('检查跳绳加分...')
-    console.log('跳绳得分:', itemScores['ropeSkipping'])
+
 
     if (itemScores['ropeSkipping'] && itemScores['ropeSkipping'].score >= 100) {
       const actualValue = testItems.ropeSkipping
-      console.log('跳绳实际成绩:', actualValue)
+
 
       // 获取满分成绩（从评分表中获取100分对应的成绩）
       let excellentValue = null
@@ -709,25 +703,22 @@ export function calculateBonusScore(testItems, grade, gender, itemScores = {}, s
         const scoringTable = scoringStandards['skip_rope'].scoringTable
         if (scoringTable && scoringTable['100']) {
           excellentValue = parseFloat(scoringTable['100'])
-          console.log('跳绳满分标准:', excellentValue)
         }
       } else {
-        console.log('警告：没有找到跳绳评分标准')
-        console.log('scoringStandards keys:', scoringStandards ? Object.keys(scoringStandards) : 'null')
+        // console.log('警告：没有找到跳绳评分标准')
+        // console.log('scoringStandards keys:', scoringStandards ? Object.keys(scoringStandards) : 'null')
       }
 
       // 如果有满分标准，计算超过满分的额外次数
       if (excellentValue && actualValue > excellentValue) {
         const extraValue = actualValue - excellentValue
-        console.log('额外次数:', extraValue)
+
         const tableKey = gender === 'male' ? 'primary_male_ropeSkipping' : 'primary_female_ropeSkipping'
         bonusScore = lookupBonusScore(extraValue, BONUS_SCORE_TABLES[tableKey])
-        console.log('查表结果加分:', bonusScore)
-      } else {
-        console.log('不满足加分条件: excellentValue=', excellentValue, 'actualValue=', actualValue)
+
       }
     } else {
-      console.log('跳绳未达到100分，不加分')
+
     }
   } else {
     // 初中、高中、大学
@@ -810,8 +801,7 @@ export function calculateBonusScore(testItems, grade, gender, itemScores = {}, s
 
   // 附加分满分为20分
   const finalBonus = Math.min(20, bonusScore)
-  console.log('最终加分:', finalBonus)
-  console.log('=== 加分计算结束 ===')
+
   return finalBonus
 }
 

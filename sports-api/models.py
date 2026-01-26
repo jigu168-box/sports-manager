@@ -362,5 +362,5 @@ class SystemSetting(Base):
 # 导入运动会系统模型
 from models_sports_meet import (
     SportsMeet, Event, Registration, Schedule, Result, SportsMeetRecord,
-    SportsMeetStatusEnum, EventTypeEnum, RegistrationStatusEnum, ScheduleStatusEnum
+    SportsMeetStatusEnum, EventTypeEnum, RegistrationStatusEnum, ScheduleStatusEnum, ResultStatusEnum
 )

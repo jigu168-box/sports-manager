@@ -11,10 +11,13 @@ from .admin.system import router as admin_system_router
 from .admin.school import router as admin_school_router
 from .academic.students import router as academic_students_router
 from .academic.classes import router as academic_classes_router
+from .academic_year_promotion import router as academic_year_promotion_router
+from .sports.referees import router as sports_referees_router
 from .sports import router as sports_router
 from .academic_year_simple import router as academic_year_router
-from .academic_year_promotion import router as academic_year_promotion_router
+
 from .api_standards import router as api_standards_router
+from routes.venues import router as venues_router
 
 # 创建主路由器
 v2_router = APIRouter(prefix="/api")
@@ -93,12 +96,22 @@ v2_router.include_router(
     tags=["体育管理"]
 )
 
+# 注册裁判员管理路由
+v2_router.include_router(
+    sports_referees_router,
+    # prefix已经在router定义中包含 /sports/meets/{meet_id}/referees
+    tags=["裁判员管理"]
+)
+
 # 注册标准化API接口路由
 v2_router.include_router(
     api_standards_router, 
     prefix="/api-standards", 
     tags=["API标准化"]
 )
+
+# 注册场馆管理路由
+v2_router.include_router(venues_router)
 
 # API版本信息端点
 @v2_router.get("/")

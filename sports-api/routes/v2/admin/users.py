@@ -104,34 +104,16 @@ async def create_user(
     创建新用户（管理员专用）
     """
     try:
-        # 检查用户名是否已存在
-        existing_user = user_crud.get_user_by_username(db, user_data.username)
-        if existing_user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="用户名已存在"
-            )
-        
-        # 检查邮箱是否已存在
-        if user_data.email:
-            existing_email = user_crud.get_user_by_email(db, user_data.email)
-            if existing_email:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="邮箱已被使用"
-                )
-        
-        # 加密密码
-        from auth import AuthService
-        hashed_password = AuthService.get_password_hash(user_data.password)
-        user_data_dict = user_data.dict(exclude={"password"})
-        user_data_dict["hashed_password"] = hashed_password
-        
         # 创建用户
-        new_user = user_crud.create_user(db, user_data_dict)
+        new_user = user_crud.create_user(db, user_data)
         
         return UserResponse.model_validate(new_user)
         
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
     except HTTPException:
         raise
     except Exception as e:

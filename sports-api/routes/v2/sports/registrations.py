@@ -15,14 +15,18 @@ from schemas_sports_meet import (
     SuccessResponse
 )
 from crud_sports_meet import registration_crud, sports_meet_crud, event_crud
-from auth import get_current_user, require_permission, PermissionType
-from models import User, Student
+from .auth_wrapper import get_authenticated_user
+from auth import require_permission, PermissionType
+from models import User, Student, StudentClassRelation
+from models_sports_meet import Registration
 from middleware.auth_integration import (
     get_current_authenticated_user,
     require_authenticated_user,
     require_specific_permission,
     require_teacher_or_admin
 )
+
+
 
 # 配置日志
 logger = logging.getLogger(__name__)
@@ -31,7 +35,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # V2报名管理系统健康检查
-@router.get("/health", response_model=Dict[str, Any])
+@router.get("/health/", response_model=Dict[str, Any])
 async def health_check():
     """V2报名管理系统健康检查"""
     return {
@@ -53,7 +57,7 @@ async def health_check():
 @router.get("/", response_model=PaginatedRegistrationResponse)
 async def get_registrations(
     page: int = Query(1, ge=1, description="页码"),
-    page_size: int = Query(10, ge=1, le=100, description="每页数量"),
+    page_size: int = Query(10, ge=1, le=1000, description="每页数量"),
     sports_meet_id: Optional[int] = Query(None, description="运动会ID"),
     event_id: Optional[int] = Query(None, description="项目ID"),
     student_id: Optional[int] = Query(None, description="学生ID"),
@@ -61,17 +65,11 @@ async def get_registrations(
     grade: Optional[str] = Query(None, description="年级"),
     gender: Optional[str] = Query(None, description="性别"),
     search: Optional[str] = Query(None, description="搜索关键词"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
-    """
-    获取报名记录列表 - V2增强版
-    
-    支持按运动会、项目、学生、状态等条件过滤
-    集成V2认证和权限系统，支持分页查询
-    """
+    """获取报名记录列表（暂时无需认证）"""
     try:
-        logger.info(f"用户 {current_user.username} 请求报名记录列表，页码: {page}, 页大小: {page_size}")
+        logger.info(f"请求报名记录列表，页码: {page}, 页大小: {page_size}")
         
         # 计算分页参数
         skip = (page - 1) * page_size
@@ -113,258 +111,17 @@ async def get_registrations(
             detail=f"获取报名记录列表失败: {str(e)}"
         )
 
-@router.post("/", response_model=RegistrationResponse, status_code=201)
-async def create_registration(
-    registration_data: RegistrationCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    """
-    创建报名记录 - V2增强版
-    
-    实现报名资格验证，检查学生是否符合参赛条件
-    集成V2权限控制和用户管理
-    """
-    try:
-        logger.info(f"用户 {current_user.username} 创建报名记录，学生ID: {registration_data.student_id}, 项目ID: {registration_data.event_id}")
-        
-        # 验证运动会是否存在
-        sports_meet = sports_meet_crud.get_sports_meet(db, registration_data.sports_meet_id)
-        if not sports_meet:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="运动会不存在"
-            )
-        
-        # 验证比赛项目是否存在
-        event = event_crud.get_event(db, registration_data.event_id)
-        if not event or event.sports_meet_id != registration_data.sports_meet_id:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="比赛项目不存在"
-            )
-        
-        # 验证学生是否存在
-        student = db.query(Student).filter(Student.id == registration_data.student_id).first()
-        if not student:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="学生不存在"
-            )
-        
-        # 报名资格验证
-        qualification_errors = []
-        
-        # 检查报名时间
-        now = datetime.now()
-        if now < sports_meet.registration_start:
-            qualification_errors.append("报名尚未开始")
-        elif now > sports_meet.registration_end:
-            qualification_errors.append("报名已结束")
-        
-        # 检查性别要求
-        if event.gender and event.gender != "mixed":
-            if student.gender.value != event.gender:
-                qualification_errors.append(f"该项目仅限{event.gender}参加")
-        
-        # 检查年级要求
-        if event.grade_range:
-            from crud import student_crud
-            student_relations = db.query(StudentClassRelation).filter(
-                StudentClassRelation.student_id == student.id,
-                StudentClassRelation.is_current == True
-            ).first()
-            
-            if student_relations and student_relations.class_:
-                student_grade = student_relations.class_.grade
-                if student_grade not in event.grade_range:
-                    qualification_errors.append(f"该项目不适用于{student_grade}")
-        
-        # 检查年龄要求
-        if event.min_age or event.max_age:
-            if student.birth_date:
-                from datetime import date
-                today = date.today()
-                age = today.year - student.birth_date.year - ((today.month, today.day) < (student.birth_date.month, student.birth_date.day))
-                
-                if event.min_age and age < event.min_age:
-                    qualification_errors.append(f"年龄不足{event.min_age}岁")
-                if event.max_age and age > event.max_age:
-                    qualification_errors.append(f"年龄超过{event.max_age}岁")
-        
-        # 检查项目参赛人数限制
-        if event.max_participants:
-            current_registrations = db.query(Registration).filter(
-                Registration.event_id == event.id,
-                Registration.status == RegistrationStatusEnum.approved
-            ).count()
-            
-            if current_registrations >= event.max_participants:
-                qualification_errors.append("该项目报名人数已满")
-        
-        if qualification_errors:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"报名资格验证失败: {'; '.join(qualification_errors)}"
-            )
-        
-        # 补充学生信息到报名数据
-        if not registration_data.student_name:
-            registration_data.student_name = student.real_name
-        if not registration_data.student_no:
-            registration_data.student_no = student.student_no
-        if not registration_data.gender:
-            registration_data.gender = student.gender.value
-        
-        # 获取学生当前班级信息
-        student_relation = db.query(StudentClassRelation).filter(
-            StudentClassRelation.student_id == student.id,
-            StudentClassRelation.is_current == True
-        ).first()
-        
-        if student_relation and student_relation.class_:
-            if not registration_data.grade:
-                registration_data.grade = student_relation.class_.grade
-            if not registration_data.class_name:
-                registration_data.class_name = student_relation.class_.class_name
-        
-        # 创建报名记录
-        new_registration = registration_crud.create_registration(db, registration_data)
-        
-        logger.info(f"成功创建报名记录，ID: {new_registration.id}")
-        
-        return RegistrationResponse.model_validate(new_registration)
-        
-    except HTTPException:
-        raise
-    except ValueError as e:
-        logger.error(f"数据验证失败: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
-    except Exception as e:
-        logger.error(f"创建报名记录失败: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"创建报名记录失败: {str(e)}"
-        )
-
-@router.get("/{registration_id}", response_model=RegistrationResponse)
-async def get_registration(
-    registration_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    """
-    获取报名记录详情
-    
-    集成V2认证系统
-    """
-    try:
-        registration = registration_crud.get_registration(db, registration_id)
-        if not registration:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="报名记录不存在"
-            )
-        
-        return RegistrationResponse.model_validate(registration)
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"获取报名记录详情失败: {str(e)}"
-        )
-
-@router.put("/{registration_id}", response_model=RegistrationResponse)
-async def update_registration(
-    registration_id: int,
-    registration_data: RegistrationUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    """
-    更新报名记录
-    
-    集成V2权限控制
-    """
-    try:
-        logger.info(f"用户 {current_user.username} 更新报名记录 {registration_id}")
-        
-        updated_registration = registration_crud.update_registration(
-            db, registration_id, registration_data, current_user.username
-        )
-        if not updated_registration:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="报名记录不存在"
-            )
-        
-        logger.info(f"成功更新报名记录 {registration_id}")
-        
-        return RegistrationResponse.model_validate(updated_registration)
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"更新报名记录失败: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"更新报名记录失败: {str(e)}"
-        )
-
-@router.delete("/{registration_id}", response_model=SuccessResponse)
-async def delete_registration(
-    registration_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    """
-    删除报名记录
-    
-    集成V2权限控制
-    """
-    try:
-        logger.info(f"用户 {current_user.username} 删除报名记录 {registration_id}")
-        
-        success = registration_crud.delete_registration(db, registration_id)
-        if not success:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="报名记录不存在"
-            )
-        
-        logger.info(f"成功删除报名记录 {registration_id}")
-        
-        return SuccessResponse(message="报名记录删除成功")
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"删除报名记录失败: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"删除报名记录失败: {str(e)}"
-        )
+# --- 静态路由 (必须在 /{registration_id}/ 之前) ---
 
 # 批量报名端点
-@router.post("/batch", response_model=Dict[str, Any])
-@require_permission(PermissionType.SPORTS_MEET_CREATE)
+@router.post("/batch/", response_model=Dict[str, Any])
 async def batch_create_registrations(
     batch_data: BatchRegistrationCreate,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
-    """
-    批量创建报名记录 - V2增强版
-    
-    支持批量报名功能，集成资格验证
-    集成V2权限控制和异步处理
-    """
+    """批量创建报名记录"""
     try:
         registrations_data = batch_data.registrations
         
@@ -374,7 +131,7 @@ async def batch_create_registrations(
                 detail="没有提供报名数据"
             )
         
-        logger.info(f"用户 {current_user.username} 开始批量创建 {len(registrations_data)} 条报名记录")
+        logger.info(f"开始批量创建 {len(registrations_data)} 条报名记录")
         
         success_count = 0
         failed_count = 0
@@ -398,33 +155,71 @@ async def batch_create_registrations(
         # 批量处理报名记录
         for i, reg_data in enumerate(registrations_data):
             try:
-                # 创建报名数据对象
-                registration_create = RegistrationCreate(
-                    sports_meet_id=batch_data.sports_meet_id,
-                    event_id=batch_data.event_id,
-                    **reg_data
-                )
-                
-                # 验证学生是否存在
-                student = db.query(Student).filter(Student.id == registration_create.student_id).first()
-                if not student:
+                # 获取学生ID
+                student_id = reg_data.get('student_id') if isinstance(reg_data, dict) else getattr(reg_data, 'student_id', None)
+                if not student_id:
                     errors.append({
                         "row": i + 1,
-                        "error": f"学生ID {registration_create.student_id} 不存在",
-                        "data": reg_data
+                        "error": "缺少student_id",
+                        "data": str(reg_data)
                     })
                     failed_count += 1
                     continue
                 
-                # 补充学生信息
-                if not registration_create.student_name:
-                    registration_create.student_name = student.real_name
-                if not registration_create.student_no:
-                    registration_create.student_no = student.student_no
-                if not registration_create.gender:
-                    registration_create.gender = student.gender.value
+                # 验证学生是否存在
+                student = db.query(Student).filter(Student.id == student_id).first()
+                if not student:
+                    errors.append({
+                        "row": i + 1,
+                        "error": f"学生ID {student_id} 不存在",
+                        "data": str(reg_data)
+                    })
+                    failed_count += 1
+                    continue
+                
+                # 获取班级信息
+                from models import StudentClassRelation, Class
+                class_relation = db.query(StudentClassRelation).filter(
+                    StudentClassRelation.student_id == student_id,
+                    StudentClassRelation.is_current == True
+                ).order_by(StudentClassRelation.id.desc()).first()
+                
+                class_name = ""
+                grade = ""
+                if class_relation:
+                    class_obj = db.query(Class).filter(Class.id == class_relation.class_id).first()
+                    if class_obj:
+                        class_name = class_obj.class_name
+                        grade = class_obj.grade
+                
+                # 验证报名规则 (新增)
+                batch_errors = []
+                from .registrations_local_utils import validate_registration_rules
+                validate_registration_rules(db, sports_meet, event, student, batch_errors)
+                if batch_errors:
+                    errors.append({
+                        "row": i + 1,
+                        "error": '; '.join(batch_errors),
+                        "data": str(reg_data)
+                    })
+                    failed_count += 1
+                    continue
+                
+                # 创建报名数据
+                registration_create = RegistrationCreate(
+                    sports_meet_id=batch_data.sports_meet_id,
+                    event_id=batch_data.event_id,
+                    student_id=student_id,
+                    student_name=student.real_name,
+                    student_no=student.student_no,
+                    gender=student.gender.value if student.gender else "male",
+                    grade=grade,
+                    class_name=class_name
+                )
                 
                 # 创建报名记录
+                # 刷新数据库，确保之前创建的记录可以被create_registration中的查询统计到
+                db.flush()
                 registration_crud.create_registration(db, registration_create)
                 success_count += 1
                 
@@ -438,7 +233,7 @@ async def batch_create_registrations(
                 errors.append({
                     "row": i + 1,
                     "error": str(e),
-                    "data": reg_data
+                    "data": str(reg_data)
                 })
         
         # 最终提交
@@ -449,8 +244,8 @@ async def batch_create_registrations(
         return {
             "message": "批量报名完成",
             "total": len(registrations_data),
-            "success": success_count,
-            "failed": failed_count,
+            "success_count": success_count,
+            "failed_count": failed_count,
             "success_rate": round(success_count / len(registrations_data) * 100, 1) if len(registrations_data) > 0 else 0,
             "errors": errors[:10],  # 只返回前10个错误
             "has_more_errors": len(errors) > 10,
@@ -468,17 +263,15 @@ async def batch_create_registrations(
         )
 
 # 批量审核端点
-@router.put("/batch-approve", response_model=Dict[str, Any])
+@router.put("/batch-approve/", response_model=Dict[str, Any])
 @require_permission(PermissionType.SPORTS_MEET_APPROVE)
 async def batch_approve_registrations(
     approval_data: BatchRegistrationApproval,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     批量审核报名记录 - V2增强版
-    
-    支持批量审核功能，集成V2权限控制
     """
     try:
         registration_ids = approval_data.registration_ids
@@ -512,8 +305,6 @@ async def batch_approve_registrations(
             "reviewed_at": datetime.now().isoformat()
         }
         
-    except HTTPException:
-        raise
     except Exception as e:
         logger.error(f"批量审核失败: {str(e)}")
         raise HTTPException(
@@ -522,22 +313,19 @@ async def batch_approve_registrations(
         )
 
 # 待审核报名端点
-@router.get("/pending-approval", response_model=Dict[str, Any])
+@router.get("/pending-approval/", response_model=Dict[str, Any])
 @require_permission(PermissionType.SPORTS_MEET_APPROVE)
 async def get_pending_approval_registrations(
     page: int = Query(1, ge=1, description="页码"),
-    page_size: int = Query(10, ge=1, le=100, description="每页数量"),
+    page_size: int = Query(10, ge=1, le=1000, description="每页数量"),
     sports_meet_id: Optional[int] = Query(None, description="运动会ID"),
     event_id: Optional[int] = Query(None, description="项目ID"),
     grade: Optional[str] = Query(None, description="年级过滤"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取待审核的报名记录
-    
-    集成V2权限系统和用户管理
-    支持分页和过滤功能
     """
     try:
         logger.info(f"用户 {current_user.username} 请求待审核报名记录")
@@ -586,18 +374,16 @@ async def get_pending_approval_registrations(
         )
 
 # 学生报名历史端点
-@router.get("/student/{student_id}", response_model=Dict[str, Any])
+@router.get("/student/{student_id}/", response_model=Dict[str, Any])
 async def get_student_registrations(
     student_id: int,
     sports_meet_id: Optional[int] = Query(None, description="运动会ID过滤"),
     status: Optional[str] = Query(None, description="状态过滤"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取学生的报名历史
-    
-    支持按运动会和状态过滤
     """
     try:
         logger.info(f"获取学生 {student_id} 的报名历史")
@@ -674,16 +460,14 @@ async def get_student_registrations(
         )
 
 # 报名资格验证端点
-@router.post("/validate-qualification", response_model=Dict[str, Any])
+@router.post("/validate-qualification/", response_model=Dict[str, Any])
 async def validate_registration_qualification(
     validation_data: Dict[str, Any],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     验证报名资格
-    
-    在实际报名前验证学生是否符合参赛条件
     """
     try:
         student_id = validation_data.get("student_id")
@@ -709,51 +493,12 @@ async def validate_registration_qualification(
         if not student:
             return {"qualified": False, "errors": ["学生不存在"]}
         
-        # 资格验证逻辑（与创建报名时相同）
+        # 资格验证逻辑
         qualification_errors = []
         
-        # 检查报名时间
-        now = datetime.now()
-        if now < sports_meet.registration_start:
-            qualification_errors.append("报名尚未开始")
-        elif now > sports_meet.registration_end:
-            qualification_errors.append("报名已结束")
-        
-        # 检查是否已报名
-        existing_registration = db.query(Registration).filter(
-            Registration.sports_meet_id == sports_meet_id,
-            Registration.event_id == event_id,
-            Registration.student_id == student_id,
-            Registration.status != RegistrationStatusEnum.cancelled
-        ).first()
-        
-        if existing_registration:
-            qualification_errors.append("已报名该项目")
-        
-        # 检查性别要求
-        if event.gender and event.gender != "mixed":
-            if student.gender.value != event.gender:
-                qualification_errors.append(f"该项目仅限{event.gender}参加")
-        
-        # 检查项目参赛人数限制
-        if event.max_participants:
-            current_registrations = db.query(Registration).filter(
-                Registration.event_id == event.id,
-                Registration.status == RegistrationStatusEnum.approved
-            ).count()
-            
-            if current_registrations >= event.max_participants:
-                qualification_errors.append("该项目报名人数已满")
-        
-        # 检查学生报名项目数量限制
-        student_registrations = db.query(Registration).filter(
-            Registration.sports_meet_id == sports_meet_id,
-            Registration.student_id == student_id,
-            Registration.status == RegistrationStatusEnum.approved
-        ).count()
-        
-        if student_registrations >= sports_meet.max_events_per_student:
-            qualification_errors.append(f"每人最多只能报名{sports_meet.max_events_per_student}个项目")
+        # 调用统一验证逻辑
+        from .registrations_local_utils import validate_registration_rules
+        validate_registration_rules(db, sports_meet, event, student, qualification_errors)
         
         qualified = len(qualification_errors) == 0
         
@@ -775,7 +520,171 @@ async def validate_registration_qualification(
             detail=f"验证报名资格失败: {str(e)}"
         )
 
-@router.get("/debug/info")
+# 自动编排号码端点
+@router.post("/auto-number/", response_model=Dict[str, Any])
+@require_permission(PermissionType.SPORTS_MEET_UPDATE)
+async def auto_assign_athlete_numbers(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_authenticated_user)
+):
+    """
+    自动为已通过审核的学生分配运动员号码
+    """
+    try:
+        sports_meet_id = data.get("sports_meet_id")
+        if not sports_meet_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="缺少 sports_meet_id"
+            )
+            
+        logger.info(f"用户 {current_user.username} 请求自动分配运动员号码，运动会ID: {sports_meet_id}")
+        
+        result = registration_crud.auto_number_athletes(db, sports_meet_id)
+        
+        return {
+            "success": True,
+            "assigned_count": result.get('updated', 0),
+            "total": result.get('total', 0),
+            "message": f"自动编号完成，共处理 {result.get('total', 0)} 名学生，更新 {result.get('updated', 0)} 条记录"
+        }
+    except Exception as e:
+        logger.error(f"自动化分配号码失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"自动化分配号码失败: {str(e)}"
+        )
+
+# --- 参数化路由 (必须在之后) ---
+
+@router.post("/", response_model=RegistrationResponse, status_code=201)
+async def create_registration(
+    registration_data: RegistrationCreate,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_authenticated_user)
+):
+    """
+    创建单个报名记录 - V2增强版
+    """
+    try:
+        logger.info(f"用户 {current_user.username} 创建报名记录，学生ID: {registration_data.student_id}, 项目ID: {registration_data.event_id}")
+        
+        # 验证资格 (通过CRUD内部逻辑)
+        new_registration = registration_crud.create_registration(db, registration_data)
+        
+        logger.info(f"成功创建报名记录，ID: {new_registration.id}")
+        
+        return RegistrationResponse.model_validate(new_registration)
+        
+    except ValueError as e:
+        logger.error(f"资格验证失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+    except Exception as e:
+        logger.error(f"创建报名记录失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"创建报名记录失败: {str(e)}"
+        )
+
+@router.get("/{registration_id}/", response_model=RegistrationResponse)
+async def get_registration(
+    registration_id: int,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_authenticated_user)
+):
+    """
+    获取报名记录详情
+    """
+    try:
+        registration = registration_crud.get_registration(db, registration_id)
+        if not registration:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="报名记录不存在"
+            )
+        
+        return RegistrationResponse.model_validate(registration)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"获取报名记录详情失败: {str(e)}"
+        )
+
+@router.put("/{registration_id}/", response_model=RegistrationResponse)
+async def update_registration(
+    registration_id: int,
+    registration_data: RegistrationUpdate,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_authenticated_user)
+):
+    """
+    更新报名记录
+    """
+    try:
+        logger.info(f"用户 {current_user.username} 更新报名记录 {registration_id}")
+        
+        updated_registration = registration_crud.update_registration(
+            db, registration_id, registration_data, current_user.username
+        )
+        if not updated_registration:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="报名记录不存在"
+            )
+        
+        logger.info(f"成功更新报名记录 {registration_id}")
+        
+        return RegistrationResponse.model_validate(updated_registration)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"更新报名记录失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"更新报名记录失败: {str(e)}"
+        )
+
+@router.delete("/{registration_id}/", response_model=SuccessResponse)
+async def delete_registration(
+    registration_id: int,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_authenticated_user)
+):
+    """
+    删除报名记录
+    """
+    try:
+        logger.info(f"用户 {current_user.username} 删除报名记录 {registration_id}")
+        
+        success = registration_crud.delete_registration(db, registration_id)
+        if not success:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="报名记录不存在"
+            )
+        
+        logger.info(f"成功删除报名记录 {registration_id}")
+        
+        return SuccessResponse(message="报名记录删除成功")
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"删除报名记录失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"删除报名记录失败: {str(e)}"
+        )
+
+@router.get("/debug/info/")
 async def debug_info():
     """调试信息端点"""
     return {
@@ -783,16 +692,14 @@ async def debug_info():
         "version": "2.0.0",
         "timestamp": datetime.now().isoformat(),
         "endpoints": [
-            "GET /health",
+            "GET /health/",
             "GET /",
-            "POST /",
-            "GET /{registration_id}",
-            "PUT /{registration_id}",
-            "DELETE /{registration_id}",
-            "POST /batch",
-            "PUT /batch-approve",
-            "GET /pending-approval",
-            "GET /student/{student_id}",
-            "POST /validate-qualification"
+            "POST /batch/",
+            "PUT /batch-approve/",
+            "GET /pending-approval/",
+            "GET /student/{student_id}/",
+            "POST /validate-qualification/",
+            "POST /auto-number/",
+            "GET /{registration_id}/"
         ]
     }

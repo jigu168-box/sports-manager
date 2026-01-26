@@ -2,7 +2,7 @@
 # 运动会管理、比赛项目管理相关接口
 # 完整的V2实现，集成统一认证和权限控制
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks, Body
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date
@@ -12,9 +12,14 @@ from database import get_db
 from schemas_sports_meet import (
     SportsMeetCreate, SportsMeetUpdate, SportsMeetResponse, PaginatedSportsMeetResponse,
     EventCreate, EventUpdate, EventResponse, PaginatedEventResponse,
-    SportsMeetStatistics, EventStatistics, SuccessResponse
+    SportsMeetStatistics, EventStatistics, SuccessResponse,
+    ScheduleCreate, ScheduleUpdate, ResultCreate, ResultUpdate,
+    BatchRegistrationCreate, BatchRegistrationApproval, BatchResultCreate,
+    SportsMeetReport, ImportPresetEventsRequest, BatchEventDeleteRequest
 )
 from crud_sports_meet import sports_meet_crud, event_crud
+from models_sports_meet import Event
+from seed_events import seed_events_for_meet, get_preset_events as get_elementary_events
 from auth import get_current_user, require_permission, PermissionType
 from models import User
 from middleware.auth_integration import (
@@ -23,6 +28,7 @@ from middleware.auth_integration import (
     require_specific_permission,
     require_teacher_or_admin
 )
+from .auth_wrapper import get_authenticated_user
 # 性能优化中间件导入
 from middleware.pagination import PaginationService, PaginationParams
 from middleware.cache import cached, CacheKeys, cache_manager
@@ -56,6 +62,12 @@ async def health_check():
         ]
     }
 
+# 预设项目选项端点 (必须在动态ID路由之前)
+@router.get("/preset-options/elementary", response_model=List[Dict[str, Any]])
+async def get_elementary_preset_options():
+    """获取小学预设项目列表"""
+    return get_elementary_events()
+
 # 运动会管理端点
 @router.get("/", response_model=PaginatedSportsMeetResponse)
 async def get_sports_meets(
@@ -66,17 +78,15 @@ async def get_sports_meets(
     search: Optional[str] = Query(None, description="搜索关键词"),
     start_date: Optional[date] = Query(None, description="开始日期过滤"),
     end_date: Optional[date] = Query(None, description="结束日期过滤"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     """
-    获取运动会列表 - V2增强版
+    获取运动会列表 - V2增强版（暂时无需认证）
     
     支持按状态、学校、时间等条件过滤
-    集成V2认证和权限系统，支持分页查询
     """
     try:
-        logger.info(f"用户 {current_user.username} 请求运动会列表，页码: {page}, 页大小: {page_size}")
+        logger.info(f"请求运动会列表，页码: {page}, 页大小: {page_size}")
         
         # 计算分页参数
         skip = (page - 1) * page_size
@@ -117,17 +127,13 @@ async def get_sports_meets(
         )
 
 @router.post("/", response_model=SportsMeetResponse, status_code=201)
-@require_permission(PermissionType.SPORTS_MEET_CREATE)
 async def create_sports_meet(
     meet_data: SportsMeetCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     创建运动会 - V2增强版
-    
-    创建新的运动会，设置基本信息、时间安排和参赛规则
-    集成V2权限控制和用户管理
     """
     try:
         logger.info(f"用户 {current_user.username} 创建运动会: {meet_data.name}")
@@ -171,11 +177,11 @@ async def create_sports_meet(
             detail=f"创建运动会失败: {str(e)}"
         )
 
-@router.get("/{meet_id}", response_model=SportsMeetResponse)
+@router.get("/{meet_id}/", response_model=SportsMeetResponse)
 async def get_sports_meet(
     meet_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     获取运动会详情
@@ -200,13 +206,13 @@ async def get_sports_meet(
             detail=f"获取运动会详情失败: {str(e)}"
         )
 
-@router.put("/{meet_id}", response_model=SportsMeetResponse)
+@router.put("/{meet_id}/", response_model=SportsMeetResponse)
 @require_permission(PermissionType.SPORTS_MEET_UPDATE)
 async def update_sports_meet(
     meet_id: int,
     meet_data: SportsMeetUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     更新运动会信息
@@ -237,12 +243,12 @@ async def update_sports_meet(
             detail=f"更新运动会失败: {str(e)}"
         )
 
-@router.delete("/{meet_id}", response_model=SuccessResponse)
+@router.delete("/{meet_id}/", response_model=SuccessResponse)
 @require_permission(PermissionType.SPORTS_MEET_DELETE)
 async def delete_sports_meet(
     meet_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     删除运动会
@@ -272,8 +278,59 @@ async def delete_sports_meet(
             detail=f"删除运动会失败: {str(e)}"
         )
 
+
+
+# 预设项目导入端点
+@router.post("/{meet_id}/import-preset-events/", response_model=Dict[str, Any])
+async def import_preset_events(
+    meet_id: int,
+    request: ImportPresetEventsRequest = Body(default=None),
+    db: Session = Depends(get_db)
+):
+    """
+    一键导入小学运动会预设项目
+    
+    包含田径类（60米、100米、跳远等）和趣味类（跳绳、拔河等）共20个常用项目
+    """
+    try:
+        logger.info(f"为运动会 {meet_id} 导入预设项目")
+        
+        # 验证运动会是否存在
+        meet = sports_meet_crud.get_sports_meet(db, meet_id)
+        if not meet:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="运动会不存在"
+            )
+        
+        # 导入预设项目
+        selected_names = request.event_names if request else None
+        added_count = seed_events_for_meet(db, meet_id, selected_names)
+        
+        # 更新运动会的项目总数
+        meet.total_events = db.query(Event).filter(Event.sports_meet_id == meet_id).count()
+        db.commit()
+        
+        logger.info(f"成功为运动会 {meet_id} 导入 {added_count} 个预设项目")
+        
+        return {
+            "success": True,
+            "message": f"成功导入 {added_count} 个预设项目",
+            "added_count": added_count,
+            "total_events": meet.total_events
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"导入预设项目失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"导入预设项目失败: {str(e)}"
+        )
+
 # 比赛项目管理端点
-@router.get("/{meet_id}/events", response_model=PaginatedEventResponse)
+@router.get("/{meet_id}/events/", response_model=PaginatedEventResponse)
 async def get_events(
     meet_id: int,
     page: int = Query(1, ge=1, description="页码"),
@@ -283,17 +340,11 @@ async def get_events(
     gender: Optional[str] = Query(None, description="性别要求"),
     is_active: Optional[bool] = Query(None, description="是否启用"),
     search: Optional[str] = Query(None, description="搜索关键词"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
-    """
-    获取运动会的比赛项目列表
-    
-    支持按分类、类型、性别等条件过滤
-    集成V2认证和权限系统
-    """
+    """获取运动会的比赛项目列表（暂时无需认证）"""
     try:
-        logger.info(f"用户 {current_user.username} 请求运动会 {meet_id} 的比赛项目")
+        logger.info(f"请求运动会 {meet_id} 的比赛项目")
         
         # 验证运动会是否存在
         meet = sports_meet_crud.get_sports_meet(db, meet_id)
@@ -306,7 +357,7 @@ async def get_events(
         # 计算分页参数
         skip = (page - 1) * page_size
         
-        # 获取比赛项目列表
+        # 获取项目列表
         events, total = event_crud.get_events(
             db=db,
             sports_meet_id=meet_id,
@@ -344,20 +395,14 @@ async def get_events(
             detail=f"获取比赛项目列表失败: {str(e)}"
         )
 
-@router.post("/{meet_id}/events", response_model=EventResponse, status_code=201)
-@require_permission(PermissionType.SPORTS_MEET_CREATE)
+@router.post("/{meet_id}/events/", response_model=EventResponse, status_code=201)
 async def create_event(
     meet_id: int,
     event_data: EventCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
-    """
-    创建比赛项目
-    
-    为运动会添加新的比赛项目
-    集成V2权限控制
-    """
+    """创建比赛项目"""
     try:
         logger.info(f"用户 {current_user.username} 为运动会 {meet_id} 创建比赛项目: {event_data.name}")
         
@@ -394,12 +439,12 @@ async def create_event(
             detail=f"创建比赛项目失败: {str(e)}"
         )
 
-@router.get("/{meet_id}/events/{event_id}", response_model=EventResponse)
+@router.get("/{meet_id}/events/{event_id}/", response_model=EventResponse)
 async def get_event(
     meet_id: int,
     event_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     获取比赛项目详情
@@ -424,14 +469,14 @@ async def get_event(
             detail=f"获取比赛项目详情失败: {str(e)}"
         )
 
-@router.put("/{meet_id}/events/{event_id}", response_model=EventResponse)
+@router.put("/{meet_id}/events/{event_id}/", response_model=EventResponse)
 @require_permission(PermissionType.SPORTS_MEET_UPDATE)
 async def update_event(
     meet_id: int,
     event_id: int,
     event_data: EventUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     更新比赛项目
@@ -469,13 +514,13 @@ async def update_event(
             detail=f"更新比赛项目失败: {str(e)}"
         )
 
-@router.delete("/{meet_id}/events/{event_id}", response_model=SuccessResponse)
+@router.delete("/{meet_id}/events/{event_id}/", response_model=SuccessResponse)
 @require_permission(PermissionType.SPORTS_MEET_DELETE)
 async def delete_event(
     meet_id: int,
     event_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     删除比赛项目
@@ -491,6 +536,15 @@ async def delete_event(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="比赛项目不存在"
+            )
+        
+        # 验证是否有报名记录 (新增限制)
+        from models_sports_meet import Registration
+        reg_count = db.query(Registration).filter(Registration.event_id == event_id).count()
+        if reg_count > 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"该项目已有 {reg_count} 条报名记录，无法删除。请先在报名管理中清空相关报名。"
             )
         
         success = event_crud.delete_event(db, event_id)
@@ -513,14 +567,69 @@ async def delete_event(
             detail=f"删除比赛项目失败: {str(e)}"
         )
 
+@router.post("/{meet_id}/events/batch-delete/", response_model=SuccessResponse)
+@require_permission(PermissionType.SPORTS_MEET_DELETE)
+async def batch_delete_events(
+    meet_id: int,
+    request: BatchEventDeleteRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_authenticated_user)
+):
+    """
+    批量删除比赛项目
+    
+    集成V2权限控制
+    """
+    try:
+        logger.info(f"用户 {current_user.username} 批量删除运动会 {meet_id} 的比赛项目: {request.event_ids}")
+        
+        # 验证运动会是否存在
+        meet = sports_meet_crud.get_sports_meet(db, meet_id)
+        if not meet:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="运动会不存在"
+            )
+            
+        # 验证是否有报名记录 (新增批量限制)
+        from models_sports_meet import Registration
+        events_with_regs = db.query(Registration.event_id).filter(
+            Registration.event_id.in_(request.event_ids)
+        ).distinct().all()
+        
+        if events_with_regs:
+            event_ids_with_regs = [r[0] for r in events_with_regs]
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"部分项目(ID: {event_ids_with_regs}) 已有报名记录，无法批量删除。请先清空相关报名。"
+            )
+            
+        deleted_count = event_crud.delete_events_batch(db, meet_id, request.event_ids)
+        
+        logger.info(f"成功批量删除 {deleted_count} 个比赛项目")
+        
+        return SuccessResponse(
+            message=f"成功删除 {deleted_count} 个比赛项目",
+            data={"deleted_count": deleted_count}
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"批量删除比赛项目失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"批量删除比赛项目失败: {str(e)}"
+        )
+
 # 运动会状态管理端点
-@router.put("/{meet_id}/status", response_model=SportsMeetResponse)
+@router.put("/{meet_id}/status/", response_model=SportsMeetResponse)
 @require_permission(PermissionType.SPORTS_MEET_UPDATE)
 async def update_sports_meet_status(
     meet_id: int,
     status_data: Dict[str, str],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     更新运动会状态
@@ -573,11 +682,11 @@ async def update_sports_meet_status(
         )
 
 # 运动会统计端点
-@router.get("/{meet_id}/statistics", response_model=Dict[str, Any])
+@router.get("/{meet_id}/statistics/", response_model=Dict[str, Any])
 async def get_sports_meet_statistics(
     meet_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     获取运动会统计信息
@@ -669,13 +778,13 @@ async def get_sports_meet_statistics(
         )
 
 # 参赛规则配置端点
-@router.put("/{meet_id}/rules", response_model=SportsMeetResponse)
+@router.put("/{meet_id}/rules/", response_model=SportsMeetResponse)
 @require_permission(PermissionType.SPORTS_MEET_UPDATE)
 async def update_sports_meet_rules(
     meet_id: int,
     rules_data: Dict[str, Any],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_authenticated_user)
 ):
     """
     更新运动会参赛规则
@@ -715,6 +824,61 @@ async def update_sports_meet_rules(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"更新参赛规则失败: {str(e)}"
+        )
+
+@router.post("/{meet_id}/cleanup-orphans/", response_model=Dict[str, Any])
+@require_permission(PermissionType.SPORTS_MEET_DELETE)
+async def cleanup_orphans(
+    meet_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_authenticated_user)
+):
+    """
+    清理孤儿记录（关联项目已不存在的报名、赛程、成绩）
+    """
+    try:
+        logger.info(f"用户 {current_user.username} 请求清理运动会 {meet_id} 的孤儿记录")
+        
+        from models_sports_meet import Event, Registration, Schedule, Result
+        
+        # 获取所有现有的项目ID
+        existing_event_ids = [row[0] for row in db.query(Event.id).filter(Event.sports_meet_id == meet_id).all()]
+        
+        # 清理孤儿记录
+        reg_count = db.query(Registration).filter(
+            Registration.sports_meet_id == meet_id,
+            ~Registration.event_id.in_(existing_event_ids)
+        ).delete(synchronize_session=False)
+        
+        res_count = db.query(Result).filter(
+            Result.sports_meet_id == meet_id,
+            ~Result.event_id.in_(existing_event_ids)
+        ).delete(synchronize_session=False)
+        
+        sch_count = db.query(Schedule).filter(
+            Schedule.sports_meet_id == meet_id,
+            ~Schedule.event_id.in_(existing_event_ids)
+        ).delete(synchronize_session=False)
+        
+        db.commit()
+        
+        # 强制更新统计信息
+        sports_meet_crud.update_sports_meet_statistics(db, meet_id)
+        
+        logger.info(f"清理完成: 报名 {reg_count}, 成绩 {res_count}, 赛程 {sch_count}")
+        
+        return {
+            "message": "孤儿记录清理完成",
+            "registrations_cleaned": reg_count,
+            "results_cleaned": res_count,
+            "schedules_cleaned": sch_count
+        }
+    except Exception as e:
+        db.rollback()
+        logger.error(f"清理孤儿记录失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"清理孤儿记录失败: {str(e)}"
         )
 
 @router.get("/debug/info")

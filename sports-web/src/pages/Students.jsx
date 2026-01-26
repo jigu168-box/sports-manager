@@ -630,8 +630,7 @@ const Students = () => {
     }
   }
 
-  console.log('Students - students:', students)
-  console.log('Students - classes:', classes)
+
 
   // 获取学生列表
   const loadStudents = (params = {}) => {
@@ -663,7 +662,7 @@ const Students = () => {
       searchParams.gender = filterGender
     }
 
-    console.log('获取学生列表，参数:', searchParams)
+
     dispatch(fetchStudents(searchParams))
   }
 

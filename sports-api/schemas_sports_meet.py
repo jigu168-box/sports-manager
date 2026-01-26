@@ -1,6 +1,6 @@
 # 体育教学辅助系统 - 运动会系统Pydantic数据模式定义
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, validator, field_validator, computed_field
 from typing import Optional, List, Dict, Any
 from datetime import datetime, date
 from enum import Enum
@@ -9,6 +9,7 @@ from enum import Enum
 class SportsMeetStatusEnum(str, Enum):
     planning = "planning"
     registration = "registration"
+    scheduling = "scheduling"
     ongoing = "ongoing"
     finished = "finished"
     cancelled = "cancelled"
@@ -29,6 +30,61 @@ class ScheduleStatusEnum(str, Enum):
     ongoing = "ongoing"
     completed = "completed"
     cancelled = "cancelled"
+
+class ResultStatusEnum(str, Enum):
+    provisional = "provisional"
+    verified = "verified"
+    confirmed = "confirmed"
+    disputed = "disputed"
+    invalid = "invalid"
+
+# 积分规则预设枚举
+class ScoringPresetEnum(str, Enum):
+    elementary_6 = "elementary_6"      # 小学6人制
+    standard_8 = "standard_8"          # 标准8人制  
+    professional_10 = "professional_10" # 专业10人制
+    custom = "custom"                   # 自定义
+
+# 团体计分配置Schema
+class TeamScoringConfig(BaseModel):
+    """团体积分规则配置"""
+    enabled: bool = True                                    # 是否启用团体计分
+    point_system: ScoringPresetEnum = ScoringPresetEnum.standard_8  # 积分预设
+    individual_points: List[float] = Field(
+        default=[9.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0],
+        description="各名次积分，索引0为第1名"
+    )
+    relay_multiplier: float = Field(default=1.5, ge=1.0, le=5.0, description="接力项目倍数")
+    team_event_multiplier: float = Field(default=2.0, ge=1.0, le=5.0, description="团体项目倍数")
+    participation_points: float = Field(default=0.0, ge=0.0, le=5.0, description="参与分")
+    
+    class Config:
+        from_attributes = True
+
+# 积分预设模板常量
+SCORING_PRESETS = {
+    ScoringPresetEnum.elementary_6: {
+        "name": "小学6人制",
+        "individual_points": [7.0, 5.0, 4.0, 3.0, 2.0, 1.0],
+        "relay_multiplier": 1.5,
+        "team_event_multiplier": 2.0,
+        "participation_points": 1.0
+    },
+    ScoringPresetEnum.standard_8: {
+        "name": "标准8人制",
+        "individual_points": [9.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0],
+        "relay_multiplier": 1.5,
+        "team_event_multiplier": 2.0,
+        "participation_points": 0.0
+    },
+    ScoringPresetEnum.professional_10: {
+        "name": "专业10人制",
+        "individual_points": [10.0, 8.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.5, 1.0, 0.5],
+        "relay_multiplier": 2.0,
+        "team_event_multiplier": 2.0,
+        "participation_points": 0.0
+    }
+}
 
 # 基础模式
 class BaseSchema(BaseModel):
@@ -92,6 +148,56 @@ class SportsMeetResponse(SportsMeetBase):
     created_at: datetime
     updated_at: datetime
 
+# 场地相关模式
+class VenueBase(BaseSchema):
+    name: str = Field(..., min_length=1, max_length=100)
+    type: Optional[str] = Field(None, max_length=50)
+    capacity: Optional[int] = Field(default=1, ge=1)
+    status: Optional[str] = Field(default="可用", max_length=50)
+
+class VenueCreate(VenueBase):
+    pass
+
+class VenueUpdate(BaseSchema):
+    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    type: Optional[str] = Field(None, max_length=50)
+    capacity: Optional[int] = Field(None, ge=1)
+    status: Optional[str] = Field(None, max_length=50)
+
+class VenueResponse(VenueBase):
+    id: int
+    sports_meet_id: int
+    created_at: datetime
+    updated_at: datetime
+
+# 裁判员相关模式
+class RefereeBase(BaseSchema):
+    name: str = Field(..., min_length=1, max_length=100)
+    gender: Optional[str] = Field(None, max_length=10)
+    phone: Optional[str] = Field(None, max_length=20)
+    specialty: Optional[str] = Field(None, max_length=50)
+    work_type: Optional[str] = Field(None, max_length=50)
+    assigned_events: Optional[List[int]] = None
+    remarks: Optional[str] = None
+
+class RefereeCreate(RefereeBase):
+    sports_meet_id: int
+
+class RefereeUpdate(BaseSchema):
+    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    gender: Optional[str] = Field(None, max_length=10)
+    phone: Optional[str] = Field(None, max_length=20)
+    specialty: Optional[str] = Field(None, max_length=50)
+    work_type: Optional[str] = Field(None, max_length=50)
+    assigned_events: Optional[List[int]] = None
+    remarks: Optional[str] = None
+
+class RefereeResponse(RefereeBase):
+    id: int
+    sports_meet_id: int
+    created_at: datetime
+    updated_at: datetime
+
 # 比赛项目相关模式
 class EventBase(BaseSchema):
     name: str = Field(..., min_length=1, max_length=100)
@@ -101,10 +207,15 @@ class EventBase(BaseSchema):
     grade_range: Optional[List[str]] = None
     min_age: Optional[int] = Field(None, ge=6, le=18)
     max_age: Optional[int] = Field(None, ge=6, le=18)
+    referee_code: Optional[str] = Field(None, max_length=20)
     max_participants: Optional[int] = Field(None, ge=1)
+    max_participants_per_class_male: Optional[int] = Field(None, ge=0)
+    max_participants_per_class_female: Optional[int] = Field(None, ge=0)
+    # max_participants_per_class_gender: Optional[int] = Field(None, ge=0)
     team_size: Optional[int] = Field(None, ge=2, le=20)
     qualification_rules: Optional[Dict[str, Any]] = None
     scoring_rules: Optional[Dict[str, Any]] = None
+    scheduling_rules: Optional[Dict[str, Any]] = None
     description: Optional[str] = None
     rules: Optional[str] = None
     equipment_needed: Optional[str] = None
@@ -126,10 +237,15 @@ class EventUpdate(BaseSchema):
     grade_range: Optional[List[str]] = None
     min_age: Optional[int] = Field(None, ge=6, le=18)
     max_age: Optional[int] = Field(None, ge=6, le=18)
+    referee_code: Optional[str] = Field(None, max_length=20)
     max_participants: Optional[int] = Field(None, ge=1)
+    max_participants_per_class_male: Optional[int] = Field(None, ge=0)
+    max_participants_per_class_female: Optional[int] = Field(None, ge=0)
+    # max_participants_per_class_gender: Optional[int] = Field(None, ge=0)
     team_size: Optional[int] = Field(None, ge=2, le=20)
     qualification_rules: Optional[Dict[str, Any]] = None
     scoring_rules: Optional[Dict[str, Any]] = None
+    scheduling_rules: Optional[Dict[str, Any]] = None
     description: Optional[str] = None
     rules: Optional[str] = None
     equipment_needed: Optional[str] = None
@@ -145,7 +261,7 @@ class EventResponse(EventBase):
 
 # 报名相关模式
 class RegistrationBase(BaseSchema):
-    student_name: str = Field(..., min_length=1, max_length=100)
+    student_name: Optional[str] = Field(None, max_length=100)  # 可选，批量报名时自动填充
     student_no: Optional[str] = Field(None, max_length=50)
     grade: Optional[str] = Field(None, max_length=20)
     class_name: Optional[str] = Field(None, max_length=100)
@@ -197,11 +313,28 @@ class ScheduleBase(BaseSchema):
     estimated_duration: Optional[int] = Field(None, ge=1)
     venue: Optional[str] = Field(None, max_length=200)
     track_field: Optional[str] = Field(None, max_length=50)
+
+    # New fields for explicit grouping
+    grade: Optional[str] = Field(None, max_length=20)
+    gender: Optional[str] = Field(None, max_length=10)
+
     participants: Optional[List[int]] = None
+    lane_assignments: Optional[List[Dict[str, Any]]] = None
     referee_name: Optional[str] = Field(None, max_length=100)
     assistant_referees: Optional[List[str]] = None
     notes: Optional[str] = None
     weather_conditions: Optional[str] = Field(None, max_length=100)
+
+    @field_validator('participants', 'lane_assignments', 'assistant_referees', mode='before')
+    @classmethod
+    def parse_json_fields(cls, v):
+        if isinstance(v, str):
+            try:
+                import json
+                return json.loads(v)
+            except json.JSONDecodeError:
+                return None
+        return v
 
 class ScheduleCreate(ScheduleBase):
     sports_meet_id: int
@@ -217,6 +350,7 @@ class ScheduleUpdate(BaseSchema):
     venue: Optional[str] = Field(None, max_length=200)
     track_field: Optional[str] = Field(None, max_length=50)
     participants: Optional[List[int]] = None
+    lane_assignments: Optional[List[Dict[str, Any]]] = None
     referee_name: Optional[str] = Field(None, max_length=100)
     assistant_referees: Optional[List[str]] = None
     status: Optional[ScheduleStatusEnum] = None
@@ -224,6 +358,7 @@ class ScheduleUpdate(BaseSchema):
     actual_end_time: Optional[datetime] = None
     notes: Optional[str] = None
     weather_conditions: Optional[str] = Field(None, max_length=100)
+
 
 class ScheduleResponse(ScheduleBase):
     id: int
@@ -235,6 +370,40 @@ class ScheduleResponse(ScheduleBase):
     actual_end_time: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
+    
+    # 关联对象(不直接序列化，用于计算字段)
+    event: Optional[EventResponse] = Field(default=None, exclude=True)
+
+    @computed_field
+    def eventName(self) -> Optional[str]:
+        return self.event.name if self.event else None
+
+    @computed_field
+    def date(self) -> Optional[str]:
+        return self.scheduled_date.isoformat() if self.scheduled_date else None
+
+    @computed_field
+    def startTime(self) -> Optional[str]:
+        return self.scheduled_time.strftime('%H:%M') if self.scheduled_time else None
+
+    @computed_field
+    def endTime(self) -> Optional[str]:
+        if self.scheduled_time and self.estimated_duration:
+            from datetime import timedelta
+            end_time = self.scheduled_time + timedelta(minutes=self.estimated_duration)
+            return end_time.strftime('%H:%M')
+        return None
+
+    @computed_field(alias="裁判")
+    def referee(self) -> Optional[str]:
+        return self.referee_name
+
+
+
+    @computed_field
+    def groupCount(self) -> Optional[int]:
+        # 组数通常指 heat_number，或者是总组数？这里假设显示 heat_number
+        return self.heat_number
 
 # 成绩相关模式
 class ResultBase(BaseSchema):
@@ -251,12 +420,13 @@ class ResultBase(BaseSchema):
     notes: Optional[str] = None
     wind_speed: Optional[float] = None
     reaction_time: Optional[float] = None
+    status: Optional[ResultStatusEnum] = ResultStatusEnum.provisional
 
 class ResultCreate(ResultBase):
     sports_meet_id: int
     event_id: int
     schedule_id: Optional[int] = None
-    registration_id: int
+    registration_id: Optional[int] = 0  # 可选，裁判工作台场景可能没有报名记录
     student_id: int
 
 class ResultUpdate(BaseSchema):
@@ -272,6 +442,7 @@ class ResultUpdate(BaseSchema):
     notes: Optional[str] = None
     wind_speed: Optional[float] = None
     reaction_time: Optional[float] = None
+    status: Optional[ResultStatusEnum] = None
 
 class ResultResponse(ResultBase):
     id: int
@@ -285,8 +456,12 @@ class ResultResponse(ResultBase):
     verified: bool
     verified_by: Optional[str] = None
     verified_time: Optional[datetime] = None
+    status: ResultStatusEnum
     created_at: datetime
     updated_at: datetime
+    
+    # 班级信息：通过 ORM @property class_name 获取，Pydantic from_attributes=True 可自动读取
+    class_name: Optional[str] = None
 
 # 分页响应模式
 class PaginatedSportsMeetResponse(BaseSchema):
@@ -382,7 +557,38 @@ class CertificateData(BaseSchema):
     date: date
     template_type: str = "standard"
 
+class ImportPresetEventsRequest(BaseSchema):
+    event_names: Optional[List[str]] = None
+
+class BatchEventDeleteRequest(BaseSchema):
+    event_ids: List[int]
+
 # 成功响应模式
 class SuccessResponse(BaseSchema):
     message: str
     data: Optional[Dict[str, Any]] = None
+
+# 赛事广播动态相关模式
+class BroadcastBase(BaseSchema):
+    content: str
+    type: str = "announcement"
+    priority: int = 1
+    targets: List[str] = ["big_screen", "mobile_live"]
+    is_active: bool = True
+    end_time: Optional[datetime] = None
+
+class BroadcastCreate(BroadcastBase):
+    sports_meet_id: int
+
+class BroadcastUpdate(BaseSchema):
+    content: Optional[str] = None
+    type: Optional[str] = None
+    priority: Optional[int] = None
+    targets: Optional[List[str]] = None
+    is_active: Optional[bool] = None
+    end_time: Optional[datetime] = None
+
+class BroadcastResponse(BroadcastBase):
+    id: int
+    sports_meet_id: int
+    created_at: datetime

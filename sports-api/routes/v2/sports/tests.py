@@ -16,7 +16,8 @@ from schemas import (
     PhysicalTestStatistics, PaginatedPhysicalTestResponse, SuccessResponse
 )
 from crud import physical_test_crud
-from auth import get_current_user, require_permission, PermissionType
+from .auth_wrapper import get_authenticated_user
+from auth import require_permission, PermissionType
 from models import PhysicalTest, User, StudentClassRelation
 from middleware.auth_integration import (
     get_current_authenticated_user,
@@ -81,7 +82,7 @@ async def get_physical_tests(
     academic_year: Optional[str] = Query(None, description="学年"),
     is_official: Optional[bool] = Query(None, description="是否正式测试"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取体测记录列表 - V2增强版（集成性能优化）
@@ -210,7 +211,7 @@ async def get_print_data(
     student_ids: Optional[str] = Query(None, description="学生ID列表（逗号分隔）"),
     academic_year: Optional[str] = Query(None, description="学年"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取打印数据 - 用于成绩登记卡打印
@@ -229,18 +230,19 @@ async def get_print_data(
         if student_ids:
             student_id_list = [int(sid.strip()) for sid in student_ids.split(",") if sid.strip()]
         
-        # 构建查询
-        query = db.query(PhysicalTest).join(
-            Student, PhysicalTest.student_id == Student.id
-        ).outerjoin(
-            ClassModel, PhysicalTest.class_id == ClassModel.id
+        # 关键修改：从StudentClassRelation开始查询，确保无成绩学生也显示
+        # 构建基础查询：学生 + 班级关系 + 班级信息
+        base_query = db.query(Student, StudentClassRelation, ClassModel).join(
+            StudentClassRelation, Student.id == StudentClassRelation.student_id
+        ).join(
+            ClassModel, StudentClassRelation.class_id == ClassModel.id
         )
         
         # 应用筛选条件
         if student_id_list:
-            query = query.filter(PhysicalTest.student_id.in_(student_id_list))
+            base_query = base_query.filter(Student.id.in_(student_id_list))
         elif class_id:
-            query = query.filter(PhysicalTest.class_id == class_id)
+            base_query = base_query.filter(StudentClassRelation.class_id == class_id)
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -248,16 +250,33 @@ async def get_print_data(
             )
         
         if academic_year:
-            # 根据学年筛选（通过班级学年或测试日期）
-            query = query.filter(
-                or_(
-                    ClassModel.academic_year == academic_year,
-                    func.extract('year', PhysicalTest.test_date) == int(academic_year.split('-')[0])
-                )
-            )
+            base_query = base_query.filter(ClassModel.academic_year == academic_year)
         
-        # 获取数据
-        tests = query.all()
+        # 获取学生列表
+        student_relations = base_query.all()
+        
+        # 收集学生ID和班级ID，用于批量查询体测数据
+        student_class_map = {}  # {student_id: (student, class_info)}
+        for student, relation, class_info in student_relations:
+            student_class_map[student.id] = (student, class_info)
+        
+        # 批量获取这些学生的体测数据
+        if student_class_map:
+            class_ids = set(class_info.id for _, class_info in student_class_map.values())
+            tests_query = db.query(PhysicalTest).filter(
+                PhysicalTest.student_id.in_(student_class_map.keys()),
+                PhysicalTest.class_id.in_(class_ids)
+            )
+            tests = tests_query.all()
+        else:
+            tests = []
+        
+        # 构建学生ID -> 体测数据的映射
+        student_tests_map = {}  # {student_id: [test1, test2, ...]}
+        for test in tests:
+            if test.student_id not in student_tests_map:
+                student_tests_map[test.student_id] = []
+            student_tests_map[test.student_id].append(test)
         
         # 辅助函数：计算年级位置（在模板内的相对位置：1或2）
         def calculate_grade_position(grade_code: str) -> int:
@@ -317,116 +336,116 @@ async def get_print_data(
             except:
                 return "primary12"
         
-        # 构建打印数据
+        # 构建打印数据 - 从学生列表开始，确保无成绩学生也显示
         students_data = {}
-        for test in tests:
-            student = test.student
-            student_id = student.id
+        for student_id, (student, class_info) in student_class_map.items():
+            grade_code = class_info.grade_code if class_info else "11"
+            grade_name = class_info.grade if class_info else ""
+            class_name = class_info.class_name if class_info else ""
             
-            if student_id not in students_data:
-                # 获取班级信息
-                class_info = test.class_
-                grade_code = class_info.grade_code if class_info else "11"
-                grade_name = class_info.grade if class_info else ""
-                class_name = class_info.class_name if class_info else ""
-                
-                # 计算年级位置（当前是该学段的第几年）
-                grade_position = calculate_grade_position(grade_code)
-                
-                students_data[student_id] = {
-                    "id": student_id,
-                    "name": student.real_name,
-                    "gender": "男" if student.gender.value == "male" else "女",
-                    "student_no": student.student_no,
-                    "class_name": class_name,
-                    "ethnicity": student.ethnicity or "",
-                    "birthday": student.birth_date.strftime("%Y-%m-%d") if student.birth_date else "",
-                    "grade_code": grade_code,
-                    "grade_name": grade_name,
-                    "grade_position": grade_position,
-                    "template_type": get_template_type(grade_code),
-                    "tests": {}
-                }
+            # 计算年级位置（当前是该学段的第几年）
+            grade_position = calculate_grade_position(grade_code)
             
-            # 获取学年
-            test_year = class_info.academic_year if class_info else str(test.test_date.year)
-            
-            # 计算BMI
-            bmi = None
-            if test.height and test.weight and test.height > 0:
-                height_m = test.height / 100
-                bmi = round(test.weight / (height_m * height_m), 1)
-            
-            # 获取各项单项分数
-            item_scores = test.item_scores or {}
-            
-            students_data[student_id]["tests"][test_year] = {
-                "test_date": test.test_date.strftime("%Y-%m-%d") if test.test_date else "",
-                "bmi": {
-                    "value": bmi,
-                    "score": item_scores.get("bmi", {}).get("score"),
-                    "grade": item_scores.get("bmi", {}).get("grade")
-                },
-                "vital_capacity": {
-                    "value": test.vital_capacity,
-                    "score": item_scores.get("vital_capacity", {}).get("score"),
-                    "grade": item_scores.get("vital_capacity", {}).get("grade")
-                },
-                "run_50m": {
-                    "value": test.run_50m,
-                    "score": item_scores.get("run_50m", {}).get("score"),
-                    "grade": item_scores.get("run_50m", {}).get("grade")
-                },
-                "sit_and_reach": {
-                    "value": test.sit_and_reach,
-                    "score": item_scores.get("sit_and_reach", {}).get("score"),
-                    "grade": item_scores.get("sit_and_reach", {}).get("grade")
-                },
-                "standing_long_jump": {
-                    "value": test.standing_long_jump,
-                    "score": item_scores.get("standing_long_jump", {}).get("score"),
-                    "grade": item_scores.get("standing_long_jump", {}).get("grade")
-                },
-                "skip_rope": {
-                    "value": test.skip_rope,
-                    "score": item_scores.get("skip_rope", {}).get("score"),
-                    "grade": item_scores.get("skip_rope", {}).get("grade"),
-                    "bonus": item_scores.get("skip_rope", {}).get("bonus", 0)
-                },
-                "sit_up": {
-                    "value": test.sit_up,
-                    "score": item_scores.get("sit_up", {}).get("score"),
-                    "grade": item_scores.get("sit_up", {}).get("grade"),
-                    "bonus": item_scores.get("sit_up", {}).get("bonus", 0)
-                },
-                "pull_up": {
-                    "value": test.pull_up,
-                    "score": item_scores.get("pull_up", {}).get("score"),
-                    "grade": item_scores.get("pull_up", {}).get("grade"),
-                    "bonus": item_scores.get("pull_up", {}).get("bonus", 0)
-                },
-                "run_50m_8x": {
-                    "value": test.run_50m_8x,
-                    "score": item_scores.get("run_50m_8x", {}).get("score"),
-                    "grade": item_scores.get("run_50m_8x", {}).get("grade")
-                },
-                "run_800m": {
-                    "value": test.run_800m,
-                    "score": item_scores.get("run_800m", {}).get("score"),
-                    "grade": item_scores.get("run_800m", {}).get("grade"),
-                    "bonus": item_scores.get("run_800m", {}).get("bonus", 0)
-                },
-                "run_1000m": {
-                    "value": test.run_1000m,
-                    "score": item_scores.get("run_1000m", {}).get("score"),
-                    "grade": item_scores.get("run_1000m", {}).get("grade"),
-                    "bonus": item_scores.get("run_1000m", {}).get("bonus", 0)
-                },
-                "total_score": (test.composite_score or test.total_score or 0) - (test.bonus_score or 0),  # 标准分 = 学年总分 - 加分
-                "bonus_score": test.bonus_score or 0,
-                "composite_score": test.composite_score or test.total_score,  # 学年总分
-                "grade": test.grade
+            students_data[student_id] = {
+                "id": student_id,
+                "name": student.real_name,
+                "gender": "男" if student.gender.value == "male" else "女",
+                "student_no": student.student_no,
+                "education_id": student.education_id or "",
+                "class_name": class_name,
+                "ethnicity": student.ethnicity or "",
+                "birthday": student.birth_date.strftime("%Y-%m-%d") if student.birth_date else "",
+                "grade_code": grade_code,
+                "grade_name": grade_name,
+                "grade_position": grade_position,
+                "template_type": get_template_type(grade_code),
+                "class_teacher_name": class_info.class_teacher_name if class_info else "",
+                "sports_teacher_name": class_info.sports_teacher_name if class_info else "",
+                "tests": {}
             }
+            
+            # 添加该学生的体测数据（如果有）
+            student_tests = student_tests_map.get(student_id, [])
+            for test in student_tests:
+                test_class_info = test.class_
+                test_year = test_class_info.academic_year if test_class_info else str(test.test_date.year) if test.test_date else ""
+                
+                # 计算BMI
+                bmi = None
+                if test.height and test.weight and test.height > 0:
+                    height_m = test.height / 100
+                    bmi = round(test.weight / (height_m * height_m), 1)
+                
+                # 获取各项单项分数
+                item_scores = test.item_scores or {}
+                
+                students_data[student_id]["tests"][test_year] = {
+                    "test_date": test.test_date.strftime("%Y-%m-%d") if test.test_date else "",
+                    "bmi": {
+                        "value": bmi,
+                        "score": item_scores.get("bmi", {}).get("score"),
+                        "grade": item_scores.get("bmi", {}).get("grade")
+                    },
+                    "vital_capacity": {
+                        "value": test.vital_capacity,
+                        "score": item_scores.get("vital_capacity", {}).get("score"),
+                        "grade": item_scores.get("vital_capacity", {}).get("grade")
+                    },
+                    "run_50m": {
+                        "value": test.run_50m,
+                        "score": item_scores.get("run_50m", {}).get("score"),
+                        "grade": item_scores.get("run_50m", {}).get("grade")
+                    },
+                    "sit_and_reach": {
+                        "value": test.sit_and_reach,
+                        "score": item_scores.get("sit_and_reach", {}).get("score"),
+                        "grade": item_scores.get("sit_and_reach", {}).get("grade")
+                    },
+                    "standing_long_jump": {
+                        "value": test.standing_long_jump,
+                        "score": item_scores.get("standing_long_jump", {}).get("score"),
+                        "grade": item_scores.get("standing_long_jump", {}).get("grade")
+                    },
+                    "skip_rope": {
+                        "value": test.skip_rope,
+                        "score": item_scores.get("skip_rope", {}).get("score"),
+                        "grade": item_scores.get("skip_rope", {}).get("grade"),
+                        "bonus": item_scores.get("skip_rope", {}).get("bonus", 0)
+                    },
+                    "sit_up": {
+                        "value": test.sit_up,
+                        "score": item_scores.get("sit_up", {}).get("score"),
+                        "grade": item_scores.get("sit_up", {}).get("grade"),
+                        "bonus": item_scores.get("sit_up", {}).get("bonus", 0)
+                    },
+                    "pull_up": {
+                        "value": test.pull_up,
+                        "score": item_scores.get("pull_up", {}).get("score"),
+                        "grade": item_scores.get("pull_up", {}).get("grade"),
+                        "bonus": item_scores.get("pull_up", {}).get("bonus", 0)
+                    },
+                    "run_50m_8x": {
+                        "value": test.run_50m_8x,
+                        "score": item_scores.get("run_50m_8x", {}).get("score"),
+                        "grade": item_scores.get("run_50m_8x", {}).get("grade")
+                    },
+                    "run_800m": {
+                        "value": test.run_800m,
+                        "score": item_scores.get("run_800m", {}).get("score"),
+                        "grade": item_scores.get("run_800m", {}).get("grade"),
+                        "bonus": item_scores.get("run_800m", {}).get("bonus", 0)
+                    },
+                    "run_1000m": {
+                        "value": test.run_1000m,
+                        "score": item_scores.get("run_1000m", {}).get("score"),
+                        "grade": item_scores.get("run_1000m", {}).get("grade"),
+                        "bonus": item_scores.get("run_1000m", {}).get("bonus", 0)
+                    },
+                    "total_score": (test.composite_score or test.total_score or 0) - (test.bonus_score or 0),
+                    "bonus_score": test.bonus_score or 0,
+                    "composite_score": test.composite_score or test.total_score,
+                    "grade": test.grade
+                }
         
         # 为毕业年级（六年级/初三/高三）计算毕业成绩
         def calculate_graduation_score(student_id: int, current_composite_score: float, grade_code: str) -> dict:
@@ -525,13 +544,14 @@ async def get_print_data(
 
 # 统计接口 - 必须在 /{test_id} 之前定义
 @router.get("/statistics", response_model=Dict[str, Any])
-@cached(ttl=600, key_prefix=CacheKeys.STATISTICS)
+# 暂时禁用缓存以支持学年切换（后续可优化为在缓存key中包含academic_year）
+# @cached(ttl=600, key_prefix=CacheKeys.STATISTICS)
 async def get_test_statistics(
     class_id: Optional[int] = Query(None, description="班级ID"),
     grade: Optional[str] = Query(None, description="年级"),
     academic_year: Optional[str] = Query(None, description="学年"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取体测统计信息 - 主接口
@@ -625,7 +645,7 @@ async def export_test_data_v2(
     end_date: Optional[date] = Query(None, description="结束日期"),
     include_statistics: bool = Query(False, description="是否包含统计信息"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     导出体测数据 - 国家标准模板格式
@@ -822,7 +842,7 @@ async def update_physical_test(
 async def batch_delete_records(
     delete_data: Dict[str, Any],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     批量删除体测记录
@@ -918,7 +938,7 @@ async def batch_import_tests(
     import_data: Dict[str, Any],
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     批量导入体测成绩 - V2增强版（支持学籍号匹配和覆盖模式）
@@ -1332,7 +1352,7 @@ def _async_batch_import(tests: List[Dict[str, Any]],
 @router.get("/import-status/{task_id}", response_model=Dict[str, Any])
 async def get_import_status(
     task_id: str,
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取导入任务状态
@@ -1363,7 +1383,7 @@ async def get_import_status(
 async def approve_tests(
     approval_data: Dict[str, Any],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     批量审核体测记录 - V2增强版
@@ -1447,7 +1467,7 @@ async def get_pending_approval_records(
     grade: Optional[str] = Query(None, description="年级过滤"),
     class_id: Optional[int] = Query(None, description="班级过滤"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取待审核的体测记录
@@ -1508,7 +1528,7 @@ async def get_pending_approval_records(
 async def batch_update_records(
     update_data: Dict[str, Any],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     批量更新体测记录
@@ -1580,7 +1600,7 @@ async def get_student_test_records(
     academic_year: Optional[str] = Query(None, description="学年过滤"),
     test_type: Optional[str] = Query(None, description="测试类型过滤"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取学生的体测记录历史
@@ -1662,7 +1682,7 @@ async def get_test_statistics_overview(
     academic_year: Optional[str] = Query(None, description="学年"),
     force_refresh: bool = Query(False, description="强制刷新，跳过缓存"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取体测统计概览 - 用于统计仪表盘
@@ -1700,7 +1720,7 @@ async def get_test_statistics_summary(
     grade: Optional[str] = Query(None, description="年级"),
     academic_year: Optional[str] = Query(None, description="学年"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取体测统计信息 - V2增强版（集成缓存机制）
@@ -1739,7 +1759,7 @@ async def get_statistics_table(
     start_date: Optional[str] = Query(None, description="开始日期"),
     end_date: Optional[str] = Query(None, description="结束日期"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取体测统计表格数据 - 按年级汇总
@@ -1839,7 +1859,7 @@ async def export_test_data(
     end_date: Optional[date] = Query(None, description="结束日期"),
     include_statistics: bool = Query(False, description="是否包含统计信息"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     导出体测数据 - V2增强版
@@ -1998,7 +2018,7 @@ async def get_detailed_statistics(
     academic_year: Optional[str] = Query(None, description="学年"),
     comparison_year: Optional[str] = Query(None, description="对比学年"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取详细统计分析
@@ -2110,7 +2130,7 @@ async def get_statistics_trends(
     class_id: Optional[int] = Query(None, description="班级ID"),
     months: int = Query(12, ge=1, le=36, description="统计月数"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取统计趋势分析
@@ -2213,7 +2233,7 @@ async def get_national_standards(
     gender: Optional[str] = Query(None, description="性别"),
     version_code: Optional[str] = Query(None, description="版本代码"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取国家体质健康标准
@@ -2370,7 +2390,7 @@ async def calculate_score_with_standards(
     weight: Optional[float] = Query(None, description="体重(kg)"),
     version_code: Optional[str] = Query(None, description="版本代码"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     使用国家标准版本管理系统计算成绩
@@ -2524,7 +2544,7 @@ async def debug_info():
 @router.get("/integration/academic-years", response_model=Dict[str, Any])
 async def get_academic_years_integration(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取学年管理系统集成信息
@@ -2569,7 +2589,7 @@ async def get_academic_years_integration(
 async def get_statistics_by_academic_year(
     academic_year_id: Optional[int] = Query(None, description="学年ID"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     按学年获取体测统计数据
@@ -2614,7 +2634,7 @@ async def get_test_items(
     gender: Optional[str] = Query(None, description="适用性别"),
     item_type: Optional[str] = Query(None, description="项目类型"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取体测项目列表 - V2增强版
@@ -2754,7 +2774,7 @@ async def get_test_items(
 async def get_test_item(
     item_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取体测项目详情
@@ -2805,7 +2825,7 @@ async def get_test_items_by_grade(
     grade: str,
     gender: Optional[str] = Query(None, description="性别过滤"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     按年级获取适用的体测项目
@@ -2861,7 +2881,7 @@ async def get_test_items_by_grade(
 async def configure_test_items(
     config_data: Dict[str, Any],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     配置体测项目
@@ -2928,7 +2948,7 @@ async def configure_test_items(
 async def calculate_test_score(
     test_data: Dict[str, Any],
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     计算体测成绩
@@ -3017,7 +3037,7 @@ async def calculate_test_score(
 # 性能优化管理端点
 @router.get("/performance/cache-status", response_model=Dict[str, Any])
 async def get_cache_status(
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取缓存状态
@@ -3068,7 +3088,7 @@ async def get_cache_status(
 @require_permission(PermissionType.PHYSICAL_TEST_DELETE)
 async def clear_cache(
     cache_pattern: str = Query("*", description="缓存模式"),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     清理缓存
@@ -3099,7 +3119,7 @@ async def clear_cache(
 @router.get("/performance/tasks", response_model=Dict[str, Any])
 async def get_async_tasks(
     status_filter: Optional[str] = Query(None, description="状态过滤"),
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     获取异步任务列表
@@ -3153,7 +3173,7 @@ async def get_async_tasks(
 @require_permission(PermissionType.PHYSICAL_TEST_DELETE)
 async def cancel_async_task(
     task_id: str,
-    current_user: User = Depends(get_current_user)
+    current_user: Any = Depends(get_authenticated_user)
 ):
     """
     取消异步任务

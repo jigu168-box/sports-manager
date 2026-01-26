@@ -15,7 +15,8 @@ import {
   TrophyOutlined,
   HeartOutlined,
   CalendarOutlined,
-  HomeOutlined
+  HomeOutlined,
+  SafetyCertificateOutlined
 } from '@ant-design/icons'
 
 const { Header, Sider, Content } = AntLayout
@@ -30,106 +31,184 @@ const MainLayoutV2 = ({ children }) => {
     token: { colorBgContainer },
   } = theme.useToken()
 
-  // 菜单项配置
-  const menuItems = [
+  // 菜单项配置 (增加 roles 字段用于权限控制)
+  const allMenuItems = [
     {
       key: '/',
       icon: <DashboardOutlined />,
       label: '仪表盘',
+      roles: ['admin', 'teacher', 'student']
     },
     {
-      key: '/students',
-      icon: <UserOutlined />,
-      label: '学生管理',
-    },
-    {
-      key: '/classes',
-      icon: <TeamOutlined />,
-      label: '班级管理',
-    },
-    {
-      key: '/users',
+      key: 'system-management',
       icon: <SettingOutlined />,
-      label: '用户管理',
-      style: user?.role !== 'admin' ? { display: 'none' } : {}
-    },
-    {
-      key: '/school-info',
-      icon: <BookOutlined />,
-      label: '学校信息',
-    },
-    {
-      key: '/school-year',
-      icon: <CalendarOutlined />,
-      label: '学年管理',
+      label: '系统管理',
+      roles: ['admin', 'teacher'],
+      children: [
+        {
+          key: '/students',
+          icon: <UserOutlined />,
+          label: '学生管理',
+          roles: ['admin', 'teacher']
+        },
+        {
+          key: '/classes',
+          icon: <TeamOutlined />,
+          label: '班级管理',
+          roles: ['admin', 'teacher']
+        },
+        {
+          key: '/users',
+          icon: <SettingOutlined />,
+          label: '用户管理',
+          roles: ['admin'] // 仅超级管理员
+        },
+        {
+          key: '/school-info',
+          icon: <BookOutlined />,
+          label: '学校信息',
+          roles: ['admin']
+        },
+        {
+          key: '/school-year',
+          icon: <CalendarOutlined />,
+          label: '学年管理',
+          roles: ['admin']
+        },
+      ]
     },
     {
       key: 'physical-test',
       icon: <HeartOutlined />,
       label: '体测系统',
+      roles: ['admin', 'teacher', 'student'],
       children: [
         {
           key: '/physical-test',
           label: '体测概览',
+          roles: ['admin', 'teacher']
         },
         {
           key: '/physical-test/test-items',
           label: '测试项目',
+          roles: ['admin', 'teacher']
         },
         {
           key: '/physical-test/score-management',
           label: '成绩管理',
+          roles: ['admin', 'teacher']
         },
         {
           key: '/physical-test/score-calculator',
           label: '成绩计算器',
+          roles: ['admin', 'teacher', 'student'],
+          // 预留更细粒度的权限位，如果需要针对特定用户关闭，可在此增加逻辑
         },
         {
           key: '/physical-test/score-report',
           label: '成绩登记卡',
+          roles: ['admin', 'teacher', 'student']
         },
         {
           key: '/physical-test/statistics',
           label: '统计分析',
+          roles: ['admin', 'teacher']
         },
       ],
+    },
+    {
+      key: 'class-match',
+      icon: <CalendarOutlined />,
+      label: '班级赛管理',
+      roles: ['admin', 'teacher'],
+      children: [
+        {
+          key: '/class-match/management',
+          label: '赛程编排',
+          roles: ['admin', 'teacher']
+        }
+      ]
     },
     {
       key: 'sports-meet',
       icon: <TrophyOutlined />,
       label: '运动会系统',
+      roles: ['admin', 'teacher'],
       children: [
         {
           key: '/sports-meet',
           label: '运动会概览',
+          roles: ['admin', 'teacher']
         },
         {
           key: '/sports-meet/management',
           label: '运动会管理',
+          roles: ['admin']
         },
         {
           key: '/sports-meet/events',
           label: '项目管理',
+          roles: ['admin', 'teacher']
+        },
+        {
+          key: '/sports-meet/venues',
+          label: '场地管理',
+          roles: ['admin']
+        },
+        {
+          key: '/sports-meet/referees',
+          label: '裁判管理',
+          roles: ['admin', 'teacher']
         },
         {
           key: '/sports-meet/registration',
           label: '报名管理',
+          roles: ['admin', 'teacher']
         },
         {
           key: '/sports-meet/scheduling',
           label: '赛程编排',
+          roles: ['admin']
+        },
+        {
+          key: '/sports-meet/referee-station',
+          label: '裁判工作台',
+          roles: ['teacher']
         },
         {
           key: '/sports-meet/results',
-          label: '成绩录入',
+          label: '成绩总记录',
+          roles: ['admin', 'teacher']
+        },
+        {
+          key: '/sports-meet/referee-dashboard',
+          label: '成绩公告中心',
+          roles: ['admin', 'teacher', 'student']
         },
         {
           key: '/sports-meet/reports',
           label: '报告生成',
+          roles: ['admin', 'teacher']
         },
       ],
     },
   ]
+
+  // 根据角色过滤菜单
+  const filterMenuItems = (items, userRole) => {
+    return items
+      .filter(item => !item.roles || item.roles.includes(userRole))
+      .map(item => {
+        if (item.children) {
+          const filteredChildren = filterMenuItems(item.children, userRole)
+          return filteredChildren.length > 0 ? { ...item, children: filteredChildren } : null
+        }
+        return item
+      })
+      .filter(Boolean)
+  }
+
+  const menuItems = filterMenuItems(allMenuItems, user?.role || 'student')
 
   // 面包屑配置
   const breadcrumbNameMap = {
@@ -148,10 +227,15 @@ const MainLayoutV2 = ({ children }) => {
     '/sports-meet': '运动会概览',
     '/sports-meet/management': '运动会管理',
     '/sports-meet/events': '项目管理',
+    '/sports-meet/venues': '场地管理',
     '/sports-meet/registration': '报名管理',
     '/sports-meet/scheduling': '赛程编排',
-    '/sports-meet/results': '成绩录入',
+    '/sports-meet/referee-station': '裁判工作台',
+    '/sports-meet/results': '成绩总记录',
     '/sports-meet/reports': '报告生成',
+    '/sports-meet/referees': '裁判管理',
+    '/sports-meet/referee-dashboard': '成绩公告中心',
+    '/class-match/management': '班级赛编排',
   }
 
   // 生成面包屑项目
@@ -224,46 +308,101 @@ const MainLayoutV2 = ({ children }) => {
         collapsible
         collapsed={collapsed}
         style={{
-          overflow: 'auto',
           height: '100vh',
           position: 'fixed',
           left: 0,
           top: 0,
           bottom: 0,
           boxShadow: '2px 0 8px rgba(0, 0, 0, 0.15)',
-          zIndex: 1000
+          zIndex: 1000,
+          overflow: 'hidden'
         }}
       >
-        <div style={{
-          height: 64,
-          margin: '16px 16px 24px 16px',
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%)',
-          borderRadius: 8,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
-          fontWeight: 'bold',
-          fontSize: collapsed ? 14 : 16,
-          transition: 'all 0.3s ease',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          cursor: 'pointer'
-        }}
-          onClick={() => navigate('/')}
-        >
-          {collapsed ? '体育V2' : '体育教学辅助系统V2'}
-        </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[location.pathname]}
-          items={menuItems}
-          onClick={handleMenuClick}
-          style={{
-            border: 'none',
-            background: 'transparent'
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          {/* Logo Area */}
+          <div style={{
+            height: 64,
+            margin: '16px 16px 24px 16px',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%)',
+            borderRadius: 8,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'white',
+            fontWeight: 'bold',
+            fontSize: collapsed ? 14 : 16,
+            transition: 'all 0.3s ease',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            cursor: 'pointer',
+            flexShrink: 0
           }}
-        />
+            onClick={() => navigate('/')}
+          >
+            {collapsed ? '体育' : '体育教学辅助系统'}
+          </div>
+
+          {/* Menu Area - Scrollable */}
+          <div style={{
+            flex: 1,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            minHeight: 0,
+            paddingBottom: 24,
+          }} className="sider-menu-container">
+            <style>
+              {`
+                .sider-menu-container::-webkit-scrollbar {
+                  width: 4px;
+                  display: block !important;
+                }
+                .sider-menu-container::-webkit-scrollbar-thumb {
+                  background: rgba(255, 255, 255, 0.2);
+                  border-radius: 10px;
+                }
+              `}
+            </style>
+            <Menu
+              theme="dark"
+              mode="inline"
+              selectedKeys={[location.pathname]}
+              items={menuItems}
+              onClick={handleMenuClick}
+              style={{
+                border: 'none',
+                background: 'transparent'
+              }}
+            />
+          </div>
+
+          {/* Signature Area - Fixed at bottom of flex container */}
+          <div style={{
+            paddingBottom: 24,
+            paddingTop: 12,
+            textAlign: 'center',
+            opacity: 0.3,
+            userSelect: 'none',
+            pointerEvents: 'none',
+            background: 'transparent',
+            transition: 'all 0.3s ease',
+            flexShrink: 0,
+            borderTop: '1px solid rgba(255, 255, 255, 0.05)'
+          }}>
+            <div style={{
+              fontSize: collapsed ? 16 : 20,
+              color: '#fff',
+              fontFamily: '"STKaiti", "KaiTi", serif',
+              letterSpacing: collapsed ? 0 : 8,
+              textIndent: collapsed ? 0 : 8
+            }}>
+              {collapsed ? '集' : '集古'}
+            </div>
+            {!collapsed && (
+              <div style={{ fontSize: 10, color: '#fff', marginTop: 4, letterSpacing: 1 }}>
+                DESIGNED BY JIGU
+              </div>
+            )}
+          </div>
+        </div>
       </Sider>
 
       <AntLayout style={{

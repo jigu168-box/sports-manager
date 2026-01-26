@@ -1,0 +1,183 @@
+/* MobileReferee.css - 裁判移动端专属赛博风格 */
+
+:root {
+    --mr-bg: #0a0a14;
+    --mr-card-bg: rgba(25, 25, 45, 0.8);
+    --mr-accent: #00f2ff;
+    --mr-success: #00ff9d;
+    --mr-text-main: #ffffff;
+    --mr-text-dim: #a0a0c0;
+    --mr-border: rgba(0, 242, 255, 0.2);
+}
+
+.mobile-referee-container {
+    background-color: var(--mr-bg);
+    min-height: 100vh;
+    color: var(--mr-text-main);
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+}
+
+/* 顶部信息栏 */
+.mr-header {
+    margin-bottom: 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--mr-border);
+}
+
+.mr-event-title {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--mr-accent);
+    text-shadow: 0 0 10px rgba(0, 242, 255, 0.3);
+}
+
+/* 运动员卡片 */
+.athlete-card {
+    background: var(--mr-card-bg);
+    border: 1px solid var(--mr-border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(5px);
+    transition: transform 0.2s ease;
+}
+
+.athlete-card:active {
+    transform: scale(0.98);
+}
+
+.athlete-info {
+    flex: 1;
+}
+
+.athlete-bib {
+    font-size: 12px;
+    color: var(--mr-accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.athlete-name {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 2px 0;
+}
+
+.athlete-class {
+    font-size: 13px;
+    color: var(--mr-text-dim);
+}
+
+/* 输入框区域 */
+.input-wrapper {
+    position: relative;
+    width: 100px;
+}
+
+.mr-input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.4) !important;
+    border: 1px solid var(--mr-border) !important;
+    color: var(--mr-accent) !important;
+    font-size: 20px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 8px !important;
+    padding: 8px 0 !important;
+    font-family: 'monospace';
+}
+
+.mr-input:focus {
+    border-color: var(--mr-accent) !important;
+    box-shadow: 0 0 10px rgba(0, 242, 255, 0.4) !important;
+}
+
+/* 状态指示 */
+.status-icon {
+    position: absolute;
+    right: -24px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--mr-success);
+    font-size: 18px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.status-icon.active {
+    opacity: 1;
+}
+
+/* 底部提交按钮 */
+.submit-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    background: linear-gradient(135deg, #00f2ff 0%, #00aaff 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(0, 242, 255, 0.5);
+    border: none;
+    cursor: pointer;
+    z-index: 1000;
+}
+
+.submit-fab span {
+    font-size: 10px;
+    font-weight: bold;
+    color: #000;
+    margin-top: 2px;
+}
+
+/* 同步状态栏 */
+.sync-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 4px 16px;
+    display: flex;
+    align-items: center;
+    font-size: 10px;
+    color: var(--mr-text-dim);
+}
+
+.sync-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 30%;
+    background-color: var(--mr-success);
+    margin-right: 6px;
+    box-shadow: 0 0 5px var(--mr-success);
+}
+
+/* 动画 */
+@keyframes pulse {
+    0% {
+        opacity: 0.6;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.6;
+    }
+}
+
+.pulse {
+    animation: pulse 2s infinite;
+}

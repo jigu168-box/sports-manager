@@ -1,14 +1,18 @@
+import styles from './Login.module.css'
+import loginBg from '../assets/login-bg.png'
 import { useEffect } from 'react'
-import { Form, Input, Button, Card, message, Spin } from 'antd'
-import { UserOutlined, LockOutlined } from '@ant-design/icons'
-import { useNavigate, Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { useNavigate, Link } from 'react-router-dom'
+import { Form, Input, Button, Typography, Card, Spin, message } from 'antd'
+import { UserOutlined, LockOutlined } from '@ant-design/icons'
 import { loginUser, clearError } from '../store/authSlice'
+
+const { Title, Text } = Typography
 
 const Login = () => {
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  
+
   const { loading, error, isAuthenticated } = useSelector(state => state.auth)
 
   useEffect(() => {
@@ -35,56 +39,71 @@ const Login = () => {
   }
 
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      minHeight: '100vh',
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-    }}>
-      <Card
-        title="体育教学辅助系统"
-        style={{ width: 400, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}
-      >
-        <Spin spinning={loading}>
+    <div className={styles.loginPage} style={{ backgroundImage: `url(${loginBg})` }}>
+      <Card className={styles.loginCard} bordered={false}>
+        <div className={styles.header}>
+          <Title className={styles.title} level={2}>
+            体育教学辅助系统
+          </Title>
+          <Text className={styles.subtitle}>
+            ATHLETIC ASSISTANT SYSTEM
+          </Text>
+        </div>
+
+        <Spin spinning={loading} tip="正在验证身份...">
           <Form
             name="login"
             onFinish={onFinish}
             autoComplete="off"
             size="large"
+            layout="vertical"
           >
             <Form.Item
               name="username"
               rules={[{ required: true, message: '请输入用户名' }]}
+              className={styles.inputField}
             >
               <Input
                 prefix={<UserOutlined />}
                 placeholder="用户名"
+                bordered={false}
               />
             </Form.Item>
 
             <Form.Item
               name="password"
               rules={[{ required: true, message: '请输入密码' }]}
+              className={styles.inputField}
             >
               <Input.Password
                 prefix={<LockOutlined />}
                 placeholder="密码"
+                bordered={false}
               />
             </Form.Item>
 
-            <Form.Item>
-              <Button type="primary" htmlType="submit" block>
-                登录
+            <Form.Item style={{ marginBottom: 12 }}>
+              <Button type="primary" htmlType="submit" block className={styles.submitBtn}>
+                立即登录
               </Button>
             </Form.Item>
 
             <div style={{ textAlign: 'center' }}>
-              还没有账号？ <Link to="/register">立即注册</Link>
+              <Link to="/register" className={styles.registerLink}>
+                还没有账号？点击此处快速注册
+              </Link>
             </div>
           </Form>
         </Spin>
+
+        <div className={styles.footer}>
+          PROFESSIONAL • RELIABLE • EFFICIENT
+        </div>
       </Card>
+
+      <div className={styles.signature}>
+        集古
+      </div>
     </div>
   )
 }

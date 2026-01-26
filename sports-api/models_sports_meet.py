@@ -12,6 +12,7 @@ class SportsMeetStatusEnum(enum.Enum):
     """运动会状态枚举"""
     planning = "planning"        # 筹备中
     registration = "registration"  # 报名中
+    scheduling = "scheduling"    # 编排中
     ongoing = "ongoing"         # 进行中
     finished = "finished"       # 已结束
     cancelled = "cancelled"     # 已取消
@@ -38,6 +39,16 @@ class ScheduleStatusEnum(enum.Enum):
     ongoing = "ongoing"        # 进行中
     completed = "completed"    # 已完成
     cancelled = "cancelled"    # 已取消
+
+# 成绩状态枚举
+class ResultStatusEnum(enum.Enum):
+    """成绩状态枚举"""
+    provisional = "provisional"  # 临时成绩 (初录)
+    verified = "verified"        # 已核实 (裁判确认)
+    confirmed = "confirmed"      # 已确认 (总裁判长签字/最终发布)
+    disputed = "disputed"        # 争议中 (提起申诉)
+    invalid = "invalid"          # 无效成绩
+
 
 # 运动会模型
 class SportsMeet(Base):
@@ -82,6 +93,33 @@ class SportsMeet(Base):
     events = relationship("Event", back_populates="sports_meet", cascade="all, delete-orphan")
     registrations = relationship("Registration", back_populates="sports_meet", cascade="all, delete-orphan")
     schedules = relationship("Schedule", back_populates="sports_meet", cascade="all, delete-orphan")
+    venues = relationship("Venue", back_populates="sports_meet", cascade="all, delete-orphan")
+    referees = relationship("Referee", back_populates="sports_meet", cascade="all, delete-orphan")
+
+
+# 裁判员模型
+class Referee(Base):
+    """裁判员信息表"""
+    __tablename__ = "referees"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sports_meet_id = Column(Integer, ForeignKey("sports_meets.id"), nullable=False, comment="运动会ID")
+    
+    name = Column(String(100), nullable=False, comment="姓名")
+    gender = Column(String(10), comment="性别")
+    phone = Column(String(20), comment="联系电话")
+    specialty = Column(String(50), comment="专业特长")
+    work_type = Column(String(50), comment="工作类型")
+    
+    # 分配的项目 (存储项目ID列表)
+    assigned_events = Column(JSON, comment="分配的项目ID列表")
+    remarks = Column(Text, comment="备注/分工详细说明")
+    
+    created_at = Column(DateTime, server_default=func.now(), comment="创建时间")
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间")
+    
+    # 关联关系
+    sports_meet = relationship("SportsMeet", back_populates="referees")
 
 # 比赛项目模型
 class Event(Base):
@@ -103,10 +141,15 @@ class Event(Base):
     max_age = Column(Integer, comment="最大年龄")
     
     # 项目设置
+    referee_code = Column(String(20), comment="免登录录入口令")
     max_participants = Column(Integer, comment="最大参赛人数")
     team_size = Column(Integer, comment="团队人数(团体项目)")
+    # max_participants_per_class_gender = Column(Integer, comment="每班每性别最大报名人数") # Deprecated
+    max_participants_per_class_male = Column(Integer, comment="每班男生最大报名人数")
+    max_participants_per_class_female = Column(Integer, comment="每班女生最大报名人数")
     qualification_rules = Column(JSON, comment="参赛资格规则")
     scoring_rules = Column(JSON, comment="计分规则")
+    scheduling_rules = Column(JSON, comment="编排规则")
     
     # 项目描述
     description = Column(Text, comment="项目描述")
@@ -194,9 +237,14 @@ class Schedule(Base):
     # 场地信息
     venue = Column(String(200), comment="比赛场地")
     track_field = Column(String(50), comment="跑道/场地号")
+
+    # 分组信息 - Explicitly store grouping metadata
+    grade = Column(String(20), comment="年级")
+    gender = Column(String(10), comment="性别")
     
     # 参赛者信息
     participants = Column(JSON, comment="参赛者ID列表")
+    lane_assignments = Column(JSON, comment="道次/分组详细信息")
     participant_count = Column(Integer, default=0, comment="参赛人数")
     
     # 裁判信息
@@ -250,10 +298,13 @@ class Result(Base):
     is_final = Column(Boolean, default=True, comment="是否最终成绩")
     is_disqualified = Column(Boolean, default=False, comment="是否被取消资格")
     
+    # 状态流转
+    status = Column(Enum(ResultStatusEnum), default=ResultStatusEnum.provisional, comment="成绩状态")
+
     # 记录信息
     recorded_by = Column(String(100), comment="记录人")
     recorded_time = Column(DateTime, server_default=func.now(), comment="记录时间")
-    verified = Column(Boolean, default=False, comment="是否已验证")
+    verified = Column(Boolean, default=False, comment="是否已验证") # Deprecated, use status
     verified_by = Column(String(100), comment="验证人")
     verified_time = Column(DateTime, comment="验证时间")
     
@@ -271,6 +322,10 @@ class Result(Base):
     schedule = relationship("Schedule", back_populates="results")
     registration = relationship("Registration", back_populates="results")
     student = relationship("Student")
+
+    @property
+    def class_name(self):
+        return self.registration.class_name if self.registration else None
 
 # 运动会记录模型
 class SportsMeetRecord(Base):
@@ -310,3 +365,48 @@ class SportsMeetRecord(Base):
     notes = Column(Text, comment="备注")
     created_at = Column(DateTime, server_default=func.now(), comment="创建时间")
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间")
+
+# 场地模型
+class Venue(Base):
+    """比赛场地表"""
+    __tablename__ = "venues"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    sports_meet_id = Column(Integer, ForeignKey("sports_meets.id"), nullable=False, comment="运动会ID")
+    
+    name = Column(String(100), nullable=False, comment="场地名称")
+    type = Column(String(50), comment="场地类型(track/field/court/other)")
+    capacity = Column(Integer, default=1, comment="容量(跑道数/同时比赛组数)")
+    status = Column(String(50), default="可用", comment="场地状态")
+    
+    created_at = Column(DateTime, server_default=func.now(), comment="创建时间")
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间")
+    
+    # 关联关系
+    sports_meet = relationship("SportsMeet", back_populates="venues")
+
+# 赛事广播动态模型
+class Broadcast(Base):
+    """赛事广播/公告表 - 支持大屏、直播间实时同步"""
+    __tablename__ = "broadcasts"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    sports_meet_id = Column(Integer, ForeignKey("sports_meets.id"), nullable=False, comment="运动会ID")
+    
+    content = Column(Text, nullable=False, comment="广播内容")
+    type = Column(String(50), default="announcement", comment="动态类型(announcement/activity/emergency)")
+    priority = Column(Integer, default=1, comment="优先级")
+    
+    # 投放终端 (JSON array, e.g. ["big_screen", "mobile_live"])
+    targets = Column(JSON, comment="投放终端")
+    
+    is_active = Column(Boolean, default=True, comment="是否激活(正在滚动显示)")
+    start_time = Column(DateTime, server_default=func.now(), comment="开始时间")
+    end_time = Column(DateTime, comment="过期时间")
+    
+    created_by = Column(String(100), comment="创建人")
+    created_at = Column(DateTime, server_default=func.now(), comment="创建时间")
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间")
+
+    # 关联关系
+    sports_meet = relationship("SportsMeet", backref="broadcasts")

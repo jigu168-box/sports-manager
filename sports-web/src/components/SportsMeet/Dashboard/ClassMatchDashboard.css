@@ -1,0 +1,537 @@
+.class-match-dashboard {
+    margin-bottom: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: transparent !important;
+    /* 跟随主体背景 */
+    border-radius: 0 !important;
+}
+
+.dashboard-header {
+    padding: 12px 0;
+    border-bottom: 2px solid var(--db-border);
+    display: flex;
+    justify-content: space-between;
+    /* 撑开标题和按钮 */
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.manage-btn {
+    color: #1890ff !important;
+    font-size: 13px !important;
+}
+
+.dashboard-header::after {
+    content: '';
+    margin-left: 20px;
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--db-border), transparent);
+}
+
+.dashboard-content {
+    display: flex;
+    flex-direction: row;
+    /* min-height removed to avoid conflict with fixed height below */
+    gap: 24px;
+}
+
+/* 装饰性角标 */
+.class-match-dashboard::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border-top: 2px solid var(--db-accent);
+    border-left: 2px solid var(--db-accent);
+    pointer-events: none;
+}
+
+/* 简约内部面板 - 提升显著度 */
+.glass-inner {
+    background: #ffffff;
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* 左侧日历面板 */
+.calendar-panel {
+    flex: 0 0 320px;
+    padding: 0;
+}
+
+.calendar-wrapper {
+    padding: 12px;
+}
+
+/* Ant Design Calendar 定制 - 修复淡色背景下的显著度 */
+.class-match-dashboard .ant-picker-calendar {
+    background: #ffffff !important;
+}
+
+.class-match-dashboard .ant-picker-calendar-header {
+    padding: 4px 0 !important;
+    border-bottom: 1px solid #f0f0f0;
+    margin-bottom: 8px;
+}
+
+.class-match-dashboard .ant-picker-cell {
+    color: #bfbfbf !important;
+    /* 禁用或非本月日期 */
+}
+
+.class-match-dashboard .ant-picker-cell-in-view {
+    color: #333333 !important;
+    /* 加深日期文字颜色 */
+    font-weight: 500;
+}
+
+.class-match-dashboard .ant-picker-cell-selected .ant-picker-calendar-date {
+    background: var(--db-accent, #00f2ff) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 0 8px var(--db-accent-glow, rgba(0, 242, 255, 0.4));
+}
+
+.class-match-dashboard .ant-picker-calendar-date:hover {
+    background: #f0faff !important;
+}
+
+.dashboard-content {
+    display: flex;
+    flex-direction: row;
+    height: 320px;
+    /* 适应日历和卡片完整内容 */
+    gap: 16px;
+    align-items: stretch;
+}
+
+/* 调整左侧日历面板宽度比例 */
+.calendar-panel {
+    flex: 0 0 300px;
+    padding: 0;
+}
+
+/* 右侧日程便签面板 */
+/* 这里的高度需要渗透 Ant Design 的 Spin 容器 */
+.schedule-panel-sticky .ant-spin-nested-loading,
+.schedule-panel-sticky .ant-spin-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.sticky-notes-container {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 0 0 8px 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 自定义滚动条样式 - 横向 */
+.sticky-notes-container::-webkit-scrollbar {
+    height: 4px;
+}
+
+.sticky-notes-container::-webkit-scrollbar-thumb {
+    background: #e0e0e0;
+    border-radius: 2px;
+}
+
+.notes-wrapper {
+    display: flex;
+    gap: 10px;
+    padding-bottom: 8px;
+    padding-right: 20px;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    flex: 1;
+}
+
+/* 纵向窄便签设计 - 增加自适应能力 */
+.sticky-note {
+    flex: 1;
+    /* 均等分配宽度 */
+    min-width: 120px;
+    max-width: 180px;
+    background: #ffffff;
+    border: 1px solid #f0f0f0;
+    border-top: 3px solid var(--db-accent, #1890ff);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.sticky-note:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    border-color: var(--db-accent, #1890ff);
+}
+
+.note-grade {
+    padding: 8px 8px;
+    background: rgba(24, 144, 255, 0.04);
+    color: var(--db-accent, #1890ff);
+    font-weight: bold;
+    font-size: 15px;
+    border-bottom: 1px dashed #f0f0f0;
+    text-align: center;
+}
+
+.note-body {
+    padding: 10px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+}
+
+.note-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.note-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1a1a;
+    line-height: 1.5;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.note-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.meta-item {
+    font-size: 11px;
+    color: #999;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* .note-status removed as it is now in header */
+.note-status-badge .ant-tag {
+    margin-right: 0;
+    font-size: 10px;
+    line-height: 16px;
+    height: 18px;
+    border-radius: 9px;
+    padding: 0 6px;
+    border: none;
+}
+
+.note-footer {
+    padding: 8px 10px;
+    background: linear-gradient(to bottom, #f5f5f5, #ebebeb);
+    /* 渐变背景提升可见度 */
+    border-top: 1px solid #e0e0e0;
+    font-size: 11px;
+    border-radius: 0 0 8px 8px;
+    /* 底部圆角 */
+    color: #555;
+    flex-shrink: 0;
+    /* Prevent footer from shrinking */
+    min-height: 36px;
+    /* 确保备注区域有最小高度 */
+}
+
+.note-remarks {
+    font-size: 11px;
+    line-height: 1.4;
+    color: #888;
+    font-style: italic;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed #e8e8e8;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+}
+
+/* 赋予不同年级微妙的色差 (可选) */
+.sticky-note:nth-child(2n) {
+    border-top-color: #52c41a;
+}
+
+.sticky-note:nth-child(2n) .note-grade {
+    color: #52c41a;
+    background: rgba(82, 196, 26, 0.05);
+}
+
+.sticky-note:nth-child(3n) {
+    border-top-color: #fa8c16;
+}
+
+.sticky-note:nth-child(3n) .note-grade {
+    color: #fa8c16;
+    background: rgba(250, 140, 22, 0.05);
+}
+
+.sticky-note:nth-child(4n) {
+    border-top-color: #eb2f96;
+}
+
+.sticky-note:nth-child(4n) .note-grade {
+    color: #eb2f96;
+    background: rgba(235, 47, 150, 0.05);
+}
+
+/* 空状态适配 */
+.sticky-notes-container .ant-empty {
+    width: 100%;
+    margin-top: 40px !important;
+}
+
+/* 进场动画 */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animated-fade-in {
+    animation: fadeIn 0.4s ease forwards;
+}
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+    .calendar-panel {
+        flex: 0 0 280px;
+    }
+
+    .sticky-note {
+        flex: 0 0 140px;
+    }
+}
+
+@media (max-width: 992px) {
+    .dashboard-content {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .schedule-panel-sticky {
+        height: 400px;
+    }
+
+    .calendar-panel {
+        width: 100%;
+        margin-bottom: 16px;
+    }
+}
+
+/* 右侧日程列表面板 */
+.schedule-panel {
+    flex: 1;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 500px;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: flex-start;
+    /* Align items to the left */
+    gap: 12px;
+    /* Add space between text and badge */
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.selected-date-text {
+    font-size: 15px;
+    color: #333333;
+    /* 统一文字颜色 */
+    font-weight: 600;
+}
+
+.schedule-list-container {
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 8px;
+}
+
+/* 隐藏滚动条但保留功能 */
+.schedule-list-container::-webkit-scrollbar {
+    width: 4px;
+}
+
+.schedule-list-container::-webkit-scrollbar-thumb {
+    background: var(--db-border);
+    border-radius: 2px;
+}
+
+/* 日程项卡片 - 提升质感 */
+.schedule-item-card {
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    transition: all 0.2s ease;
+    border-radius: 4px;
+    border: 1px solid #f0f0f0 !important;
+    background: #ffffff;
+}
+
+.schedule-item-card:hover {
+    border-color: var(--db-accent, #00f2ff) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.schedule-item-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.schedule-item-time {
+    flex: 0 0 70px;
+    font-family: 'Digital-7', 'Helvetica Neue', sans-serif;
+    font-size: 18px;
+    color: var(--db-accent, #00b8c4);
+    font-weight: bold;
+}
+
+.schedule-item-info {
+    flex: 1;
+}
+
+.event-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+}
+
+.class-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #666666;
+    margin-bottom: 2px;
+    margin-top: 2px;
+}
+
+.grade-tag {
+    background: transparent;
+    border: 1px solid var(--db-border);
+    color: var(--db-text-secondary);
+    padding: 0 6px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.classes-text {
+    font-weight: 500;
+    color: var(--db-text-primary);
+}
+
+.venue-info {
+    font-size: 12px;
+    color: #a0a0c0;
+}
+
+.schedule-item-status {
+    flex: 0 0 80px;
+    text-align: right;
+}
+
+.status-tag {
+    font-size: 10px;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+}
+
+/* 统一空状态文字颜色 */
+.class-match-dashboard .ant-empty-description {
+    color: #666666 !important;
+}
+
+/* 进场动画 */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animated-fade-in {
+    animation: fadeIn 0.4s ease forwards;
+}
+
+/* 响应式调整 */
+@media (max-width: 992px) {
+    .dashboard-content {
+        flex-direction: column;
+    }
+
+    .calendar-panel {
+        flex: none;
+        border-right: none;
+        border-bottom: 1px solid var(--db-border);
+    }
+}
+
+/* 底部通知栏容器 */
+.dashboard-footer-notice {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f0f0f0;
+    flex-shrink: 0;
+}
+
+/* 调整日程面板以适应通知栏 */
+.schedule-panel-sticky {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.schedule-panel-sticky .ant-spin-nested-loading {
+    flex: 1;
+    overflow: hidden;
+}

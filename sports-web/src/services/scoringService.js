@@ -17,7 +17,7 @@ export const getScoringStandards = async (grade, gender) => {
     const primaryGrades = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级']
     const middleGrades = ['初一', '初二', '初三']
     const highGrades = ['高一', '高二', '高三']
-    
+
     if (primaryGrades.includes(grade)) {
       fullGrade = `小学${grade}`
     } else if (middleGrades.includes(grade)) {
@@ -25,18 +25,18 @@ export const getScoringStandards = async (grade, gender) => {
     } else if (highGrades.includes(grade)) {
       fullGrade = `高中${grade}`
     }
-    
-    console.log('查询评分标准:', { 原始年级: grade, 转换后年级: fullGrade, 性别: gender })
-    
+
+
+
     const response = await api.get('/national-standards/items', {
       params: {
         grade: fullGrade,
         gender: gender === 'male' ? '男' : '女'
       }
     })
-    
-    console.log('API响应:', response.data)
-    
+
+
+
     if (response.data.success) {
       // 将数组转换为对象，方便查询
       const standards = {}
@@ -46,10 +46,10 @@ export const getScoringStandards = async (grade, gender) => {
           scoringTable: item.scoring_table
         }
       })
-      console.log('转换后的评分标准:', standards)
+
       return standards
     }
-    
+
     return {}
   } catch (error) {
     console.error('获取评分标准失败:', error)
@@ -64,7 +64,7 @@ export const getScoringStandards = async (grade, gender) => {
 export const getAllScoringStandards = async () => {
   try {
     const response = await api.get('/national-standards/items')
-    
+
     if (response.data.success) {
       // 按年级和性别组织数据
       const allStandards = {}
@@ -80,7 +80,7 @@ export const getAllScoringStandards = async () => {
       })
       return allStandards
     }
-    
+
     return {}
   } catch (error) {
     console.error('获取所有评分标准失败:', error)
