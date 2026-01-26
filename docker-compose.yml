@@ -11,13 +11,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sports_password}
       POSTGRES_DB: ${POSTGRES_DB:-sports_db}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./data/postgres:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     networks:
       - sports-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sports_user} -d ${POSTGRES_DB:-sports_db}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sports_user} -d ${POSTGRES_DB:-sports_db}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,20 +28,20 @@ services:
     container_name: sports-redis
     restart: always
     volumes:
-      - redis_data:/data
+      - ./data/redis:/data
     ports:
       - "6379:6379"
     networks:
       - sports-network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 5
 
   # 后端服务
   backend:
-    build: 
+    build:
       context: ./sports-api
       dockerfile: Dockerfile
     container_name: sports-backend
@@ -61,6 +61,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    ports:
+      - "8002:8000"
     networks:
       - sports-network
     command: sh -c "python -m alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port 8000"
@@ -73,15 +75,11 @@ services:
     container_name: sports-frontend
     restart: always
     ports:
-      - "80:80"
+      - "5173:80"
     depends_on:
       - backend
     networks:
       - sports-network
-
-volumes:
-  postgres_data:
-  redis_data:
 
 networks:
   sports-network:
