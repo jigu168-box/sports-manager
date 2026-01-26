@@ -70,8 +70,12 @@ class AuthService:
             
             # 尝试bcrypt验证
             if hashed_password.startswith('$2b$'):
-                print("DEBUG: 尝试bcrypt验证")
-                return pwd_context.verify(plain_password, hashed_password)
+                print("DEBUG: 尝试直接使用bcrypt库验证")
+                import bcrypt
+                # 兼容处理：确保哈希值和密码都是 bytes 类型
+                password_bytes = plain_password.encode('utf-8')
+                hashed_bytes = hashed_password.encode('utf-8')
+                return bcrypt.checkpw(password_bytes, hashed_bytes)
                 
             print("DEBUG: 所有验证方法都失败")
             return False
