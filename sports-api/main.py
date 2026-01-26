@@ -26,6 +26,8 @@ from middleware.simple_auth import create_simple_auth_middleware
 from middleware.simple_security import create_simple_security_middleware
 from middleware.simple_audit import create_simple_audit_middleware
 from crud import UserCRUD
+from schemas import UserCreate, UserRoleEnum
+from database import SessionLocal, engine, Base, get_db
 
 # 配置日志
 logging.basicConfig(
@@ -51,7 +53,27 @@ async def lifespan(app: FastAPI):
     # 创建上传目录
     os.makedirs(settings.upload_dir, exist_ok=True)
     os.makedirs("logs", exist_ok=True)
+    os.makedirs("logs", exist_ok=True)
     logger.info("目录创建完成")
+    
+    # 初始化管理员用户
+    try:
+        db = SessionLocal()
+        user_crud = UserCRUD()
+        admin_user = user_crud.get_user_by_username(db, "admin")
+        if not admin_user:
+            logger.info("创建默认管理员账户...")
+            admin_data = UserCreate(
+                username="admin",
+                password="admin123",
+                real_name="系统管理员",
+                role=UserRoleEnum.admin
+            )
+            user_crud.create_user(db, admin_data)
+            logger.info("默认管理员账户创建成功")
+        db.close()
+    except Exception as e:
+        logger.error(f"创建默认管理员失败: {e}")
     
     yield
     
