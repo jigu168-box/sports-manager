@@ -5,7 +5,7 @@ from typing import List, Any
 from database import get_db
 from schemas_sports_meet import VenueCreate, VenueUpdate, VenueResponse
 from crud_sports_meet import venue_crud, sports_meet_crud
-from .v2.sports.auth_wrapper import get_authenticated_user
+from .auth_wrapper import get_authenticated_user
 
 router = APIRouter(
     prefix="/sports/meets/{meet_id}/venues",
