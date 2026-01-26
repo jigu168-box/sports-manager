@@ -97,12 +97,17 @@ class AuthService:
             # 确保密码长度不超过72字节
             if len(password.encode('utf-8')) > 72:
                 password = password[:72]
-            return pwd_context.hash(password)
+            
+            import bcrypt
+            # 直接使用 bcrypt 库生成哈希，不通过 passlib
+            salt = bcrypt.gensalt()
+            hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
+            return hashed.decode('utf-8')
         except Exception as e:
             print(f"bcrypt加密失败，使用SHA256: {str(e)}")
             # 回退到SHA256
             import hashlib
-            return hashlib.sha256(password.encode()).hexdigest()
+            return "sha256:" + hashlib.sha256(password.encode()).hexdigest()
     
     @staticmethod
     def validate_password_strength(password: str) -> tuple[bool, str]:
