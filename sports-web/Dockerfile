@@ -7,6 +7,9 @@ WORKDIR /app
 # 复制package文件
 COPY package*.json ./
 
+# 设置npm镜像
+RUN npm config set registry https://registry.npmmirror.com
+
 # 安装依赖
 RUN npm ci
 
