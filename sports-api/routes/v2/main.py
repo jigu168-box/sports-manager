@@ -15,9 +15,11 @@ from .academic_year_promotion import router as academic_year_promotion_router
 from .sports.referees import router as sports_referees_router
 from .sports import router as sports_router
 from .academic_year_simple import router as academic_year_router
+from .class_match import router as class_match_router
 
 from .api_standards import router as api_standards_router
-from routes.venues import router as venues_router
+from .sports.venues import router as venues_router
+from .national_standards import router as national_standards_router
 
 # 创建主路由器
 v2_router = APIRouter(prefix="/api")
@@ -96,6 +98,13 @@ v2_router.include_router(
     tags=["体育管理"]
 )
 
+# 注册独立班级赛路由
+v2_router.include_router(
+    class_match_router,
+    prefix="/sports",
+    tags=["独立班级赛"]
+)
+
 # 注册裁判员管理路由
 v2_router.include_router(
     sports_referees_router,
@@ -112,6 +121,9 @@ v2_router.include_router(
 
 # 注册场馆管理路由
 v2_router.include_router(venues_router)
+
+# 注册国家标准路由
+v2_router.include_router(national_standards_router, prefix="/national-standards", tags=["国家标准"])
 
 # API版本信息端点
 @v2_router.get("/")

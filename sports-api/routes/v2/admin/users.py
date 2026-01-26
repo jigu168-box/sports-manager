@@ -157,15 +157,17 @@ async def update_user_role(
     """
     try:
         # 检查目标用户是否存在
-        target_user = user_crud.get_user_by_id(db, user_id)
+        target_user = user_crud.get_user(db, user_id)
         if not target_user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="用户不存在"
             )
         
-        # 更新用户角色
-        updated_user = user_crud.update_user_role(db, user_id, role)
+        # 更新用户角色 - 使用通用的 update_user
+        from schemas import UserUpdate
+        user_update = UserUpdate(role=role)
+        updated_user = user_crud.update_user(db, user_id, user_update)
         
         return UserResponse.model_validate(updated_user)
         
@@ -194,9 +196,9 @@ async def toggle_user_status(
             raise HTTPException(status_code=404, detail="用户不存在")
         
         # 更新用户状态
-        success = user_crud.update_user_status(db, user_id, status)
+        success, message = user_crud.toggle_user_status(db, user_id, status)
         if not success:
-            raise HTTPException(status_code=500, detail="状态更新失败")
+            raise HTTPException(status_code=500, detail=message)
         
         return {"message": f"用户状态已更新为: {status.value}", "user_id": user_id, "status": status.value}
         
@@ -225,14 +227,10 @@ async def reset_user_password(
         if not new_password:
             raise HTTPException(status_code=400, detail="缺少新密码")
         
-        # 加密新密码
-        from auth import AuthService
-        hashed_password = AuthService.get_password_hash(new_password)
-        
-        # 更新密码
-        success = user_crud.update_user_password(db, user_id, hashed_password)
+        # 更新密码 - 使用重置密码功能
+        success, message, temp_pwd = user_crud.reset_password(db, user_id, new_password)
         if not success:
-            raise HTTPException(status_code=500, detail="密码重置失败")
+            raise HTTPException(status_code=500, detail=message)
         
         return {"message": "密码重置成功"}
         

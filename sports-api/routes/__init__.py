@@ -1,6 +1,6 @@
 """
 Routes package
 """
-from . import auth, users, students, classes, national_standards
+from .v2 import national_standards
 
-__all__ = ['auth', 'users', 'students', 'classes', 'national_standards']
+__all__ = ['national_standards']

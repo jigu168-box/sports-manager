@@ -11,7 +11,7 @@ from datetime import datetime
 from database import get_db
 from models_national_standards import NationalStandardVersion, NationalStandardItem
 
-router = APIRouter(prefix="/api/national-standards", tags=["national_standards"])
+router = APIRouter(prefix="", tags=["national_standards"])
 
 
 @router.get("/items")
