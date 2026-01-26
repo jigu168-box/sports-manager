@@ -37,8 +37,10 @@ class AuthService:
     def verify_password(plain_password: str, hashed_password: str) -> bool:
         """验证密码 - 支持bcrypt和SHA256向后兼容"""
         try:
-            print(f"DEBUG: 验证密码 - 输入密码长度: {len(plain_password)}, 哈希长度: {len(hashed_password)}")
-            print(f"DEBUG: 哈希值: {hashed_password}")
+            # 容错：去掉前后空格
+            plain_password = plain_password.strip()
+            print(f"DEBUG: 验证密码 - 输入长度: {len(plain_password)}, 哈希长度: {len(hashed_password)}")
+            print(f"DEBUG: 存储哈希: {hashed_password}")
             
             # 检查是否是SHA256格式
             if hashed_password.startswith('sha256:'):
